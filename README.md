@@ -1,0 +1,29 @@
+# Tattoo Orloff
+
+Private first release of the custom-commission studio. Vinext / React, Cloudflare D1 and R2. Owned source is synchronized by Sites. Do not change the Site audience as part of deployment.
+
+## Implemented
+- Original cream/ink/orange illustrated identity, responsive landing page and process FAQ.
+- Six-step custom application, device-local text draft, references, optional meaning/composition, marked body photo or front/back outline, budgets, travel preferences, other-artist disclosure, optional reuse consent and separate marketing consent.
+- Durable projects, private file uploads, artist review, personalized offer, design fee / tattoo credit / session deposit, first-version deadline and expiring offer.
+- Design versions, approval, two consolidated revision rounds, optional artist-controlled third round, annotated feedback and references. Rejecting a third round does not close the project.
+- Support, manual verification of external payments, pause checking at 6/7 days, three-month free return window.
+- Shared availability windows with local-city time conversion, duration checks and atomic overlap protection. Artist confirms final quote and session duration including setup.
+- Stripe Checkout and signed webhook integration, temporary session holds and payment verification. Credentials must be configured before real payments.
+- Email templates/outbox and optional Resend dispatch for configured mutations.
+
+## Not yet live / launch requirements
+This release is owner-private, not open to tattoo clients. First authenticated owner initializes the artist workspace. Do not make public until artist identity is explicitly provisioned and customer sign-in is reviewed. The runtime uses Sites-owned authenticated identity; client email magic-link access is not implemented.
+
+Stripe and outbound email keys have not been supplied. No money is collected and no external emails are sent without configuration. Configure the key names in `.env.example` via Sites runtime secrets; never commit credentials. Set a webhook for `/api/stripe`. Reconcile expiry, idempotency and async payment behavior in Stripe test mode before live use. Wallets depend on Stripe/domain configuration.
+
+Pause/reminder maintenance currently runs from the artist action. An unattended scheduler, pre-session reminders, review links and automated marketing delivery are not enabled yet. Email bodies and legal/care policies are drafts. External Google Calendar conflict sync is not connected; do not rely on the internal calendar for external appointments until connected or manually blocked.
+
+The initial city selector is provisional and explicitly promises no guest dates. Publish Alex’s real annual city list and confirmed visits before launch. Flash catalog is intentionally deferred.
+
+The example walkthrough is clearly marked and kept in memory. Its illustration is an original UI asset, not a real client commission or Alex’s portfolio.
+
+## Validation
+`node tests/workflow.mjs` executes route handlers against isolated SQLite + in-memory R2 fixtures. Covers owner/client boundaries, deadlines, uploads, revisions, optional-round refusal, approval, payment gates, slot length, overlaps, pause and expiry. No external transactions.
+`node node_modules/typescript/bin/tsc --noEmit`
+Build and source sync follow the Sites skill. Native preview is for internal QA only.
