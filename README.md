@@ -27,3 +27,6 @@ The example walkthrough is clearly marked and kept in memory. Its illustration i
 `node tests/workflow.mjs` executes route handlers against isolated SQLite + in-memory R2 fixtures. Covers owner/client boundaries, deadlines, uploads, revisions, optional-round refusal, approval, payment gates, slot length, overlaps, pause and expiry. No external transactions.
 `node node_modules/typescript/bin/tsc --noEmit`
 Build and source sync follow the Sites skill. Native preview is for internal QA only.
+
+## Editorial direction — agreed with Alex
+Develop and review the complete interface in Russian. English translation comes only after the final Russian version is approved. Brand remains Tattoo Orloff. Describe clients’ ideas with respect and without judging or categorizing them; never call them strange, weird, odd, or equivalent Russian labels. Use the headline «Твоя идея. Твоя татуировка.» and straightforward, warm language. This applies to examples, form prompts, states, email templates, and future features. City and placement IDs stay stable internally; display labels are Russian. Customer-authored content is not automatically translated or rewritten.
