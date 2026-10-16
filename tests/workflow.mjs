@@ -3,6 +3,7 @@ import {createRequire} from 'node:module';
 import {execFileSync} from 'node:child_process';
 import {readFileSync,rmSync} from 'node:fs';
 import vm from 'node:vm';
+import pathUtil from 'node:path';
 const require=createRequire(import.meta.url),ts=require('typescript');
 const dbFile='/tmp/orloff-workflow-qa.sqlite';rmSync(dbFile,{force:true});
 const sqlRunner=`import sqlite3,json,sys\nx=json.load(sys.stdin)\nc=sqlite3.connect(x['db'])\nc.row_factory=sqlite3.Row\nif x.get('script'):\n c.executescript(x['sql']); r={'results':[]}\nelse:\n k=c.execute(x['sql'],x.get('args',[])); r={'results':[dict(v) for v in k.fetchall()] if k.description else [],'meta':{'changes':max(k.rowcount,0)}}\nc.commit()\nprint(json.dumps(r))`;
@@ -11,14 +12,19 @@ sql(readFileSync('drizzle/0000_warm_starfox.sql','utf8').replaceAll('--> stateme
 const DB={prepare(query){let args=[];const q={bind(...values){args=values;return q},async first(){return sql(query,args).results[0]||null},async all(){return sql(query,args)},async run(){return sql(query,args)}};return q},async batch(items){return Promise.all(items.map(x=>x.run()))}};
 const objects=new Map();const BUCKET={async put(id,stream){objects.set(id,new Uint8Array(await new Response(stream).arrayBuffer()))},async get(id){return objects.has(id)?{body:objects.get(id)}:null}};
 let currentUser=null;
-function load(path){const exports={};const code=ts.transpileModule(readFileSync(path,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;const sandbox={exports,require(name){if(name==='cloudflare:workers')return{env:{DB,BUCKET}};if(name==='../../model')return load('app/model.ts');if(name.includes('chatgpt-auth'))return{getChatGPTUser:async()=>currentUser};throw Error(name)},Response,Request,File,FormData,Blob,URL,URLSearchParams,TextEncoder,crypto,console,fetch:()=>{throw Error('External calls must not occur in QA')}};vm.runInNewContext(code,sandbox,{filename:path});return exports;}
+function load(path){const exports={};const code=ts.transpileModule(readFileSync(path,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;const sandbox={exports,require(name){if(name==='cloudflare:workers')return{env:{DB,BUCKET}};if(name.startsWith('.')&&!name.includes('chatgpt-auth'))return load(pathUtil.join(pathUtil.dirname(path),name+'.ts'));if(name.includes('chatgpt-auth'))return{getChatGPTUser:async()=>currentUser};throw Error(name)},Response,Request,File,FormData,Blob,URL,URLSearchParams,TextEncoder,crypto,console,fetch:()=>{throw Error('External calls must not occur in QA')}};vm.runInNewContext(code,sandbox,{filename:path});return exports;}
 const route=load('app/api/workspace/route.ts'),assetRoute=load('app/api/assets/route.ts');
 const owner={userId:'qa-artist',email:'artist@example.invalid'},client={userId:'qa-client',email:'client@example.invalid'},stranger={userId:'qa-other',email:'other@example.invalid'};
 async function request(who,body){currentUser=who;const r=body?await route.POST(new Request('http://local/api/workspace',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})):await route.GET();return{r,d:await r.json()};}
 async function act(who,id,action,data={},status=200){const{r,d}=await request(who,{id,action,...data});assert.equal(r.status,status,JSON.stringify(d));return d.project||d;}
 assert.equal((await request(null)).r.status,401);assert.equal((await request(owner)).d.admin,true);
-const form={name:'QA client',email:'client@example.invalid',title:'QA rabbit',idea:'A rabbit with folk flowers',city:'Boston',placement:'Outer upper arm',size:'4 inches',budget:'$600–800',dates:'Flexible',terms:true,assets:[],reuse:false,marketing:false};
-let p=await act(client,null,'create',{data:form});assert.equal(p.status,'submitted');assert.equal(p.mail[0].status,'draft');
+const form={name:'QA client',email:'client@example.invalid',title:'QA rabbit',idea:'A rabbit with folk flowers',city:'Boston',placement:'Outer upper arm',size:'4 inches',budget:'$600–800',dates:'Flexible',dateStart:new Date(Date.now()+30*86400000).toISOString().slice(0,10),dateEnd:new Date(Date.now()+60*86400000).toISOString().slice(0,10),sizeInches:4,bodyRegion:'arm-r',bodySide:'front',instagram:'@qa_client',terms:true,assets:[],reuse:false,marketing:false};
+const invalid=await request(client,{action:'create',data:{...form,name:' ',email:'wrong-address',terms:false}});assert.equal(invalid.r.status,400);assert.deepEqual(Object.keys(invalid.d.fieldErrors).sort(),['email','name','terms']);
+const noRange=await request(client,{action:'create',data:{...form,dateEnd:form.dateStart}});assert.equal(noRange.r.status,400);assert.ok(noRange.d.fieldErrors.dates);
+const blocked=await request(client,{action:'create',data:{...form,bodyRegion:'hand-r'}});assert.equal(blocked.r.status,400);assert.ok(blocked.d.fieldErrors.placement);
+const small=await request(client,{action:'create',data:{...form,sizeInches:2}});assert.equal(small.r.status,400);assert.ok(small.d.fieldErrors.size);
+let p=await act(client,null,'create',{data:{...form,email:'  client@example.invalid  '}});assert.equal(p.instagram,'qa_client');assert.equal(p.email,'client@example.invalid');assert.equal(p.dateStart,form.dateStart);assert.equal(p.bodyRegion,'arm-r');assert.ok(p.placementDetail.includes('Правое'));assert.ok(p.size.includes('10,2'));
+assert.equal(p.status,'submitted');assert.equal(p.mail[0].status,'draft');
 await act(stranger,p.id,'client_message',{text:'not mine'},404);await act(client,p.id,'offer',{},403);await act(client,p.id,'approve',{},400);
 const due=new Date(Date.now()+20*86400000).toISOString(),offerExpires=new Date(Date.now()+3*86400000).toISOString();
 await act(owner,p.id,'offer',{fee:150,credit:50,deposit:100,duration:180,due:new Date(Date.now()+200*86400000).toISOString(),offerExpires,estimate:'$600–800'},400);

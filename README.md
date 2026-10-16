@@ -30,3 +30,11 @@ Build and source sync follow the Sites skill. Native preview is for internal QA 
 
 ## Editorial direction — agreed with Alex
 Develop and review the complete interface in Russian. English translation comes only after the final Russian version is approved. Brand remains Tattoo Orloff. Describe clients’ ideas with respect and without judging or categorizing them; never call them strange, weird, odd, or equivalent Russian labels. Use the headline «Твоя идея. Твоя татуировка.» and straightforward, warm language. This applies to examples, form prompts, states, email templates, and future features. City and placement IDs stay stable internally; display labels are Russian. Customer-authored content is not automatically translated or rewritten.
+
+## Application update
+- City and a desired date range are the first step. The calendar accepts multi-month ranges or whole weeks, and never treats them as a booked appointment.
+- Preliminary accessible SVG front/back body map: ordinary placement, coefficient areas, and unavailable areas. Alex will supply final boundaries. Zone geometry is in `app/body-zones.ts`.
+- Size slider from 3 to 12 inches with 0.5-inch steps, exact cm conversion and approximate familiar-object comparisons. Reference dimensions: iPhone 17 Pro height 150 mm (https://support.apple.com/en-bn/125090), A6 105 × 148 mm and A4 210 × 297 mm (https://publications.lexmark.com/publications/lexmark_hardware/Paper_and_Specialty_Media_Guide/html/en/GUID-2f529c85-1785-4fe9-a9ec-3180f93ca5fb-en.html). The displayed illustration is a ratio, not physical screen scale.
+- Optional Instagram handle, shared client/server field validation, inline errors, a linked error summary, and navigation/focus to the first invalid field. New submissions preserve the date range, body region/side, cm/inch size and Instagram.
+- Reuse remains a clear, optional, unchecked consent at the end; removed from homepage FAQ. External-artist questions are available only inside project support, not promoted in the application or homepage.
+- Uploaded original brand mark replaces the wordmark/footer star; JPG is used unchanged with CSS blend mode.
