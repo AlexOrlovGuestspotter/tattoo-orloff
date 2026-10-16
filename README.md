@@ -21,7 +21,7 @@ Pause/reminder maintenance currently runs from the artist action. An unattended 
 
 The initial city selector is provisional and explicitly promises no guest dates. Publish Alex’s real annual city list and confirmed visits before launch. Flash catalog is intentionally deferred.
 
-The example walkthrough is clearly marked and kept in memory. Its illustration is an original UI asset, not a real client commission or Alex’s portfolio.
+The example walkthrough is clearly marked and kept in memory. It uses Alex’s Pennsylvania Dutch bird as a demonstration, not a real client commission.
 
 ## Validation
 `node tests/workflow.mjs` executes route handlers against isolated SQLite + in-memory R2 fixtures. Covers owner/client boundaries, deadlines, uploads, revisions, optional-round refusal, approval, payment gates, slot length, overlaps, pause and expiry. No external transactions.
@@ -37,4 +37,11 @@ Develop and review the complete interface in Russian. English translation comes 
 - Size slider from 3 to 12 inches with 0.5-inch steps, exact cm conversion and approximate familiar-object comparisons. Reference dimensions: iPhone 17 Pro height 150 mm (https://support.apple.com/en-bn/125090), A6 105 × 148 mm and A4 210 × 297 mm (https://publications.lexmark.com/publications/lexmark_hardware/Paper_and_Specialty_Media_Guide/html/en/GUID-2f529c85-1785-4fe9-a9ec-3180f93ca5fb-en.html). The displayed illustration is a ratio, not physical screen scale.
 - Optional Instagram handle, shared client/server field validation, inline errors, a linked error summary, and navigation/focus to the first invalid field. New submissions preserve the date range, body region/side, cm/inch size and Instagram.
 - Reuse remains a clear, optional, unchecked consent at the end; removed from homepage FAQ. External-artist questions are available only inside project support, not promoted in the application or homepage.
-- Uploaded original brand mark replaces the wordmark/footer star; JPG is used unchanged with CSS blend mode.
+- Uploaded brand mark is a transparent PNG, preserving the original flower and stem. The original JPG is retained as source.
+
+## Entrance and original artwork
+- Homepage shows only branding and three destinations, in order: Flash, Custom, Merch. No process copy, FAQ, application, extra navigation or footer on this screen.
+- The existing custom introduction, process, FAQ and application are reached after choosing Custom. Flash catalog remains deferred; Merch is only a placeholder, with no shop implementation.
+- Transparent PNG assets: `public/brand/orloff-mark.png`, `public/artwork/pennsylvania-bird.png`, `public/artwork/bugs-leaves.png`. Preserve Alex’s motifs; do not replace with invented drawings.
+- Bird source: https://www.instagram.com/p/DImpE8Fuw7-/?img_index=4 (Pennsylvania Dutch). Leaves source: https://www.instagram.com/tattoo.orloff/p/DNsyUaRWtSS/ (Bugs sheet with spider and beetles).
+- Image edits used background extraction: preserve the exact black silhouette, hand-drawn edges and internal negative space; remove paper/other motifs to alpha; do not redraw or invent details.
