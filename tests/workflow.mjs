@@ -34,6 +34,15 @@ const due=new Date(Date.now()+20*86400000).toISOString(),offerExpires=new Date(D
 await act(owner,p.id,'offer',{fee:150,credit:50,deposit:100,duration:180,due:new Date(Date.now()+200*86400000).toISOString(),offerExpires,estimate:'$600–800'},400);
 p=await act(owner,p.id,'offer',{fee:150,credit:50,deposit:100,duration:180,due,offerExpires,estimate:'$600–800',text:'I’d love to draw this.'});assert.equal(p.status,'offered');
 await act(client,p.id,'checkout',{phase:'design'},503);
+await act(client,p.id,'venmo_proof',{assetId:'missing'},400);
+p=await act(client,p.id,'accept_venmo');
+assert.ok(p.venmoAccepted);
+await act(stranger,p.id,'venmo_proof',{assetId:'missing'},404);
+const proofForm=new FormData();proofForm.append('file',new Blob([new Uint8Array([1,2,3])],{type:'image/png'}),'qa-proof.png');currentUser=client;
+const proof=await (await assetRoute.POST(new Request('http://local/api/assets',{method:'POST',body:proofForm}))).json();
+p=await act(client,p.id,'venmo_proof',{assetId:proof.id});assert.equal(p.venmoProof.id,proof.id);assert.equal(p.paid,false);assert.equal(p.status,'offered');
+await act(client,p.id,'confirm_payment',{phase:'design',reference:'not authorized'},403);
+currentUser=owner;assert.equal((await assetRoute.GET(new Request('http://local/api/assets?id='+proof.id))).status,200);
 p=await act(owner,p.id,'confirm_payment',{phase:'design',reference:'QA ONLY — no money moved'});assert.equal(p.status,'queued');
 const fd=new FormData();fd.append('file',new Blob([new Uint8Array([1,2,3])],{type:'image/png'}),'qa-design.png');currentUser=owner;const ur=await assetRoute.POST(new Request('http://local/api/assets',{method:'POST',body:fd}));assert.equal(ur.status,200);const asset=await ur.json();
 p=await act(owner,p.id,'version',{asset,text:'First direction'});assert.equal(p.status,'review');currentUser=client;assert.equal((await assetRoute.GET(new Request('http://local/api/assets?id='+asset.id))).status,200);currentUser=stranger;assert.equal((await assetRoute.GET(new Request('http://local/api/assets?id='+asset.id))).status,403);
