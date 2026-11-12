@@ -22,6 +22,6 @@ export function Entry({onChoose}:{onChoose:(section:string)=>void}) {
 export function ComingSection({section,onBack}:{section:'flash'|'merch';onBack:()=>void}) {
   return <main className="coming-section">
     <button className="text-link" onClick={onBack}><ArrowLeft size={17}/> Все разделы</button>
-    <div><h1>{section==='flash'?'ФЛЕШИ':'МЕРЧ'}</h1><p>{section==='flash'?'Здесь появятся доступные флеш-дизайны.':'Скоро.'}</p></div>
+    <div><h1>{section==='flash'?'ФЛЕШИ':'МЕРЧ'}</h1><p>{section==='flash'?'Флеши скоро появятся. Депозит за запись — $100, он входит в стоимость татуировки. Если пропустить сеанс, депозит сгорает. Для новой записи нужен новый депозит $100, который входит в стоимость татуировки на новом сеансе.':'Скоро.'}</p></div>
   </main>;
 }
