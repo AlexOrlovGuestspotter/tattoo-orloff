@@ -39,11 +39,14 @@ p=await act(client,p.id,'accept_venmo');
 assert.ok(p.venmoAccepted);
 await act(stranger,p.id,'venmo_proof',{assetId:'missing'},404);
 const proofForm=new FormData();proofForm.append('file',new Blob([Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jDioAAAAASUVORK5CYII=','base64')],{type:'image/png'}),'qa-proof.png');currentUser=client;
+const {projectStatus}=load('app/model.ts');
+assert.equal(projectStatus({...p,status:'offered',venmoAccepted:undefined}),'Предложение отправлено');
+assert.equal(projectStatus(p),'Ожидается оплата через Venmo');
 const proof=await (await assetRoute.POST(new Request('http://local/api/assets',{method:'POST',body:proofForm}))).json();
-p=await act(client,p.id,'venmo_proof',{assetId:proof.id});assert.equal(p.venmoProof.id,proof.id);assert.equal(p.paid,false);assert.equal(p.status,'offered');
+p=await act(client,p.id,'venmo_proof',{assetId:proof.id});assert.equal(p.venmoProof.id,proof.id);assert.equal(projectStatus(p),'Скриншот Venmo отправлен');assert.equal(p.paid,false);assert.equal(p.status,'offered');
 await act(client,p.id,'confirm_payment',{phase:'design',reference:'not authorized'},403);
 currentUser=owner;assert.equal((await assetRoute.GET(new Request('http://local/api/assets?id='+proof.id))).status,200);
-p=await act(owner,p.id,'confirm_payment',{phase:'design'});assert.equal(p.status,'queued');
+p=await act(owner,p.id,'confirm_payment',{phase:'design'});assert.equal(p.status,'queued');assert.equal(projectStatus(p),'Оплата эскиза подтверждена');
 const fd=new FormData();fd.append('file',new Blob([new Uint8Array([1,2,3])],{type:'image/png'}),'qa-design.png');currentUser=owner;const ur=await assetRoute.POST(new Request('http://local/api/assets',{method:'POST',body:fd}));assert.equal(ur.status,200);const asset=await ur.json();
 p=await act(owner,p.id,'version',{asset,text:'First direction'});assert.equal(p.status,'review');assert.equal(p.versions.at(-1).asset.id,asset.id);currentUser=client;assert.equal((await assetRoute.GET(new Request('http://local/api/assets?id='+asset.id))).status,200);currentUser=stranger;assert.equal((await assetRoute.GET(new Request('http://local/api/assets?id='+asset.id))).status,403);
 for(let round=1;round<=2;round++){p=await act(client,p.id,'revision',{text:'Collected changes '+round});assert.equal(p.rounds,round);p=await act(owner,p.id,'version',{asset,text:'Revision '+round});assert.equal(p.status,'review');}

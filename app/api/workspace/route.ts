@@ -1,6 +1,6 @@
 import {env} from 'cloudflare:workers';
 import {getChatGPTUser,isStudioOwner} from '../../chatgpt-auth';
-import {cityName,statuses,type Project,type Mail} from '../../model';
+import {cityName,projectStatus,type Project,type Mail} from '../../model';
 import {validateIntake,normalizeInstagram,sizeLabel,rangeLabel} from '../../intake';
 import {findBodyZone} from '../../body-zones';
 export const dynamic='force-dynamic';
@@ -73,4 +73,4 @@ else if(b.action==='unbook'){await e.DB.prepare("UPDATE reservations SET status=
 else if(b.action==='maintenance'){if(p.lastClientWait){const days=(Date.now()-Date.parse(p.lastClientWait))/86400000;if(days>=6&&!p.history.some(h=>h.kind==='reminder'&&h.created>p.lastClientWait!)){await mail(p,"Напоминание о твоём проекте","Пожалуйста, ответь в проекте. После 7 дней без ответа он будет приостановлен. Вернуться можно в течение 3 месяцев, согласовав новый срок.");add('reminder',"Подготовлено напоминание на 6-й день.");}if(days>=7&&p.status!=='frozen'){p.status='frozen';p.frozenAt=new Date(Date.parse(p.lastClientWait)+7*86400000).toISOString();await mail(p,"Твой проект приостановлен","Проект приостановлен. В течение 3 месяцев со дня заморозки можно запросить возобновление без повторной оплаты разработки. Алекс подтвердит новый срок.");}}}
 else if(b.action==='complete'){if(p.status!=='booked')return fail("Завершить можно только забронированный сеанс.");p.status='completed';add('artist',"Сеанс завершён.");await mail(p,"Спасибо за доверие","Черновик рекомендаций по уходу: следуй инструкциям по повязке, которые получил на сеансе. Держи татуировку в чистоте, избегай замачивания и прямого солнца, пока она заживает. Если возникнут вопросы, напиши Алексу.");}
 else return fail("Неизвестное действие.");}
-if(p.status!==oldStatus&&p.mail.length===oldMailCount){await put(p,row.user_id);await mail(p,"Статус заказа обновился",`Текущий этап: ${statuses[p.status]||p.status}.`);}await put(p,row.user_id);return Response.json({project:p});}catch(x){return fail(x instanceof Error?x.message:"Не удалось сохранить изменения.");}}
+if(p.status!==oldStatus&&p.mail.length===oldMailCount){await put(p,row.user_id);await mail(p,"Статус заказа обновился",`Текущий этап: ${projectStatus(p)}.`);}await put(p,row.user_id);return Response.json({project:p});}catch(x){return fail(x instanceof Error?x.message:"Не удалось сохранить изменения.");}}
