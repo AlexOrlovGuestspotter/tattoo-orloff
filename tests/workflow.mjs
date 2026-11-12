@@ -22,8 +22,8 @@ const form={name:'QA client',email:'client@example.invalid',title:'QA rabbit',id
 const invalid=await request(client,{action:'create',data:{...form,name:' ',email:'wrong-address',terms:false}});assert.equal(invalid.r.status,400);assert.deepEqual(Object.keys(invalid.d.fieldErrors).sort(),['email','name','terms']);
 const noRange=await request(client,{action:'create',data:{...form,dateEnd:form.dateStart}});assert.equal(noRange.r.status,400);assert.ok(noRange.d.fieldErrors.dates);
 const blocked=await request(client,{action:'create',data:{...form,bodyRegion:'hand-r'}});assert.equal(blocked.r.status,400);assert.ok(blocked.d.fieldErrors.placement);
-const small=await request(client,{action:'create',data:{...form,sizeInches:2}});assert.equal(small.r.status,400);assert.ok(small.d.fieldErrors.size);
-let p=await act(client,null,'create',{data:{...form,email:'  client@example.invalid  '}});assert.equal(p.instagram,'qa_client');assert.equal(p.email,'client@example.invalid');assert.equal(p.dateStart,form.dateStart);assert.equal(p.bodyRegion,'arm-r');assert.ok(p.placementDetail.includes('Правое'));assert.ok(p.size.includes('10,2'));
+const small=await request(client,{action:'create',data:{...form,sizeInches:0.5}});assert.equal(small.r.status,400);assert.ok(small.d.fieldErrors.size);
+let p=await act(client,null,'create',{data:{...form,budget:undefined,dateStart:'',dateEnd:'',email:'  client@example.invalid  '}});assert.equal(p.instagram,'qa_client');assert.equal(p.email,'client@example.invalid');assert.equal(p.dateStart,'');assert.equal(p.bodyRegion,'arm-r');assert.ok(p.placementDetail.includes('Правое'));assert.ok(p.size.includes('10,2'));
 assert.equal(p.status,'submitted');assert.equal(p.mail[0].status,'draft');assert.match(p.orderNumber,/^\d{6}01$/);assert.ok(p.mail[0].text.includes(p.orderNumber));
 const trackRequest=new Request('http://local/api/workspace?track='+p.orderNumber);
 currentUser=client;assert.equal((await (await route.GET(trackRequest)).json()).project.id,p.id);

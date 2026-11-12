@@ -5,7 +5,8 @@ export function bodyZones(side:BodySide):BodyZone[]{
  const back=side==='back';
  const zones:BodyZone[]=[
   {id:'neck',label:'Шея',placement:'Neck',policy:'coefficient',path:'M164 82H196L199 106H161Z'},
-  {id:'torso',label:back?'Спина':'Грудь и живот',placement:'Back / torso',policy:'coefficient',path:'M149 107L161 102H199L211 107L215 165L205 205L210 281H150L155 205L145 165Z'},
+  {id:'torso-upper',label:back?'Верх спины':'Грудь',placement:'Back / torso',policy:'coefficient',path:'M149 107L161 102H199L211 107L215 165L209 191H151L145 165Z'},
+  {id:'torso-lower',label:back?'Низ спины':'Живот',placement:'Back / torso',policy:'coefficient',path:'M151 191H209L205 205L210 281H150L155 205Z'},
   {id:'ribs-r',label:back?'Левый бок / рёбра':'Правый бок / рёбра',placement:'Side / ribs',policy:'coefficient',path:'M145 165L157 173L162 218L155 258L149 278L150 209Z'},
   {id:'ribs-l',label:back?'Правый бок / рёбра':'Левый бок / рёбра',placement:'Side / ribs',policy:'coefficient',path:'M145 165L157 173L162 218L155 258L149 278L150 209Z',mirror:true},
  ];

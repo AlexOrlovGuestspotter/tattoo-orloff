@@ -2,7 +2,7 @@
 import {useState} from 'react';
 import {ArrowLeft,ArrowRight,Check,Smartphone,FileText} from 'lucide-react';
 import {bodyZones,type BodySide,type BodyZone} from './body-zones';
-import {isoDay,readDay,niceDay,rangeLabel,sizeLabel,todayForCity} from './intake';
+import {isoDay,readDay,niceDay,rangeLabel,sizeLabel,tattooPriceHint,todayForCity} from './intake';
 
 export function BodyMap({region,side,onChange,error}:{region:string;side:BodySide;onChange:(zone:BodyZone|undefined,side:BodySide)=>void;error?:string}){
  const [shown,setShown]=useState<BodySide>(side||'front');const [inspected,setInspected]=useState<BodyZone>();
@@ -25,8 +25,8 @@ function sizeReference(inches:number){
 export function SizePicker({value,onChange,error}:{value:number;onChange:(n:number)=>void;error?:string}){
  const cm=value*2.54;return <section className={'size-picker '+(error?'invalid':'')} id="field-size" tabIndex={-1}>
   <div className="control-heading"><div><label htmlFor="tattoo-size"><strong>Примерный размер <b>*</b></strong></label><small>Самая длинная сторона эскиза</small></div><output htmlFor="tattoo-size" className="size-output">{value.toLocaleString('ru-RU')}″<span>{cm.toLocaleString('ru-RU',{maximumFractionDigits:1})} см</span></output></div>
-  <input id="tattoo-size" aria-label="Примерный размер в дюймах" aria-valuetext={sizeLabel(value)} aria-invalid={!!error} aria-describedby="size-reference" className="size-slider" type="range" min="3" max="12" step="0.5" value={value} onChange={e=>onChange(Number(e.target.value))}/><div className="size-ticks" aria-hidden="true">{Array.from({length:10},(_,i)=><span key={i}>{i+3}″</span>)}</div>
-  <p className="fine" id="size-reference">Приложи линейку или сантиметровую ленту к месту, где хочешь татуировку, и посмотри в зеркало. Так проще понять, какая длина там смотрится лучше.</p>{error&&<p className="field-error" role="alert">{error}</p>}
+  <input id="tattoo-size" aria-label="Примерный размер в дюймах" aria-valuetext={sizeLabel(value)} aria-invalid={!!error} aria-describedby="size-reference" className="size-slider" type="range" min="1" max="12" step="0.5" value={value} onChange={e=>onChange(Number(e.target.value))}/><div className="size-ticks" aria-hidden="true">{Array.from({length:12},(_,i)=><span key={i}>{i+1}″</span>)}</div>
+  <p className="size-price" aria-live="polite">Татуировка: <strong>{tattooPriceHint(value)}</strong></p><p className="fine" id="size-reference">Приложи линейку или сантиметровую ленту к месту, где хочешь татуировку, и посмотри в зеркало. Так проще понять, какая длина там смотрится лучше.</p>{error&&<p className="field-error" role="alert">{error}</p>}
  </section>;
 }
 
@@ -40,7 +40,7 @@ export function PeriodCalendar({city,start,end,onChange,error}:{city:string;star
  const prevDisabled=month.getFullYear()===firstMonth.getFullYear()&&month.getMonth()===firstMonth.getMonth();
  const weeks=Array.from({length:6},(_,i)=>days.slice(i*7,i*7+7));
  return <section className={'period-picker '+(error?'invalid':'')} id="field-dates" tabIndex={-1} aria-describedby={error?'error-dates':'period-help'}>
-  <div className="control-heading"><div><strong>Когда тебе удобно? <b>*</b></strong><small id="period-help">Выбери период — от нескольких дней до нескольких месяцев.</small></div></div>
+  <div className="control-heading"><div><strong>Когда тебе удобно?</strong><small id="period-help">Необязательно. Выбери примерный период.</small></div></div>
   <div className="period-mode segmented"><button type="button" aria-pressed={mode==='range'} className={mode==='range'?'active':''} onClick={()=>{setMode('range');setAnchor('')}}>Диапазон дат</button><button type="button" aria-pressed={mode==='weeks'} className={mode==='weeks'?'active':''} onClick={()=>{setMode('weeks');setAnchor('')}}>Целые недели</button></div>
   <div className="calendar-nav"><button type="button" className="icon" disabled={prevDisabled} aria-label="Предыдущий месяц" onClick={()=>setMonth(new Date(month.getFullYear(),month.getMonth()-1,1,12))}><ArrowLeft size={18}/></button><h3 aria-live="polite">{monthLabel}</h3><button type="button" className="icon" aria-label="Следующий месяц" onClick={()=>setMonth(new Date(month.getFullYear(),month.getMonth()+1,1,12))}><ArrowRight size={18}/></button></div>
   <div className={"calendar-weekdays "+mode} aria-hidden="true">{['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(d=><span key={d}>{d}</span>)}{mode==='weeks'&&<span>Неделя</span>}</div>
