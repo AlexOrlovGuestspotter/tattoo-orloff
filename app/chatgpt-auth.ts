@@ -88,3 +88,7 @@ function safeDecodeURIComponent(value: string): string | null {
     return null;
   }
 }
+
+export function isStudioOwner(user: ChatGPTUser): boolean {
+  return user.email.trim().toLowerCase() === "a.bolotskih@gmail.com";
+}

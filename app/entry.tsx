@@ -13,7 +13,7 @@ export function Entry({onChoose}:{onChoose:(section:string)=>void}) {
       <ArrowUpRight className="entry-arrow" aria-hidden="true"/>
     </button>
     <button className="entry-choice merch-choice" onClick={()=>onChoose('merch')}>
-      <span className="entry-title"><strong>МЕРЧ</strong></span>
+      <span className="entry-title"><strong>МЕРЧ</strong></span><svg className="entry-shirt" viewBox="0 0 120 100" aria-hidden="true"><path d="M42 13 24 20 8 41 26 55 36 44 34 87Q60 91 88 87L85 44l13 10 16-15-18-21-20-6Q61 36 42 13Z" fill="none" stroke="currentColor" strokeWidth="4" strokeLinejoin="round" strokeLinecap="round"/></svg>
       <ArrowUpRight className="entry-arrow" aria-hidden="true"/>
     </button>
   </main>;
