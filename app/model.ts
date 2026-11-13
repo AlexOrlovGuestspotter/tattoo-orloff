@@ -56,7 +56,14 @@ const studioAddresses = new Map([
   ['San Francisco', 'Dynasty Design — 519 Bush St, San Francisco, CA 94108, USA'],
 ]);
 export function defaultStudioAddress(city:string){return studioAddresses.get(city)??'';}
-export const defaultSessionPrep='Перед сеансом выспись, поешь и надень удобную одежду, открывающую место татуировки.';
+export const defaultSessionPrep='';
+export const sessionPreparationGuide=[
+  'Avoid alcohol before your session. Get a good night’s sleep and have a hearty breakfast. Feel free to bring some light snacks and a regular soda.',
+  'Wear comfortable, loose-fitting clothes, or bring a change of clothes. Alex needs easy access to the tattoo area and about 2–3 inches around it, without tight waistbands or fabric in the way. If you’re getting a chest tattoo, please bring nipple covers and a stretchy shirt.',
+];
+export function additionalSessionPrep(prep?:string){
+  return prep==='Перед сеансом выспись, поешь и надень удобную одежду, открывающую место татуировки.'?'':prep?.trim()||'';
+}
 export function studioZone(city:string){return ({Portland:'America/Los_Angeles',Seattle:'America/Los_Angeles','San Francisco':'America/Los_Angeles','Los Angeles':'America/Los_Angeles',Chicago:'America/Chicago',Denver:'America/Denver','Salt Lake City':'America/Denver'} as Record<string,string>)[city]||'America/New_York';}
 export function localSessionTime(value:string,city:string){
  if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value))return '';
