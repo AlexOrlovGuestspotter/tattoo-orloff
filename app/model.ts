@@ -64,6 +64,15 @@ export const sessionPreparationGuide=[
 export function additionalSessionPrep(prep?:string){
   return prep==='Перед сеансом выспись, поешь и надень удобную одежду, открывающую место татуировки.'?'':prep?.trim()||'';
 }
+export function bookingChatText(text:string, prep?:string){
+  if(!text.startsWith('Ты подтвердил(а) сеанс: '))return text;
+  const footer='Если планы изменятся, напиши Алексу. До встречи!';
+  if(!text.endsWith(footer))return text;
+  const details=text.slice(0,-footer.length).trimEnd();
+  const legacyPrep='Перед сеансом выспись, поешь и надень удобную одежду, открывающую место татуировки.';
+  const repeated=[prep?.trim(),legacyPrep].find(note=>note&&details.endsWith('. '+note));
+  return repeated?details.slice(0,-repeated.length).trimEnd():details;
+}
 export function studioZone(city:string){return ({Portland:'America/Los_Angeles',Seattle:'America/Los_Angeles','San Francisco':'America/Los_Angeles','Los Angeles':'America/Los_Angeles',Chicago:'America/Chicago',Denver:'America/Denver','Salt Lake City':'America/Denver'} as Record<string,string>)[city]||'America/New_York';}
 export function localSessionTime(value:string,city:string){
  if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value))return '';
