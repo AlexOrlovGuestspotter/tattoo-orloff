@@ -30,16 +30,21 @@ currentUser=client;assert.equal((await (await route.GET(trackRequest)).json()).p
 currentUser=stranger;assert.equal((await route.GET(trackRequest)).status,404);
 currentUser=null;assert.equal((await route.GET(trackRequest)).status,401);
 await act(stranger,p.id,'client_message',{text:'not mine'},404);await act(client,p.id,'offer',{},403);await act(client,p.id,'approve',{},400);
-const due=new Date(Date.now()+20*86400000).toISOString(),offerExpires=new Date(Date.now()+3*86400000).toISOString();
+const due=new Date(Date.now()+20*86400000).toISOString().slice(0,10),offerExpires=new Date(Date.now()+3*86400000).toISOString();
 await act(owner,p.id,'offer',{fee:150,credit:50,deposit:100,duration:180,due:new Date(Date.now()+200*86400000).toISOString(),offerExpires,estimate:'$600–800'},400);
 p=await act(owner,p.id,'offer',{fee:150,credit:50,deposit:100,duration:180,due,offerExpires,estimate:'$600–800',text:'I’d love to draw this.'});assert.equal(p.status,'offered');
+assert.equal(p.offerExpires,load('app/model.ts').offerExpiry(due));
 await act(client,p.id,'checkout',{phase:'design'},503);
 await act(client,p.id,'venmo_proof',{assetId:'missing'},400);
 p=await act(client,p.id,'accept_venmo');
 assert.ok(p.venmoAccepted);
 await act(stranger,p.id,'venmo_proof',{assetId:'missing'},404);
 const proofForm=new FormData();proofForm.append('file',new Blob([Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jDioAAAAASUVORK5CYII=','base64')],{type:'image/png'}),'qa-proof.png');currentUser=client;
-const {projectStatus}=load('app/model.ts');
+const {projectStatus,offerExpiry,calendlyEvent,uniqueAttachments}=load('app/model.ts');
+assert.equal(offerExpiry('2027-01-31'),'2027-04-30');
+assert.equal(offerExpiry('2027-02-30'),'');
+assert.equal(calendlyEvent('https://calendly.com.example.org/artist/session'),'');
+assert.equal(uniqueAttachments([{id:'a',name:'pravki-eskiza.png',size:123},{id:'b',name:'pravki-eskiza.png',size:123}]).length,1);
 assert.equal(projectStatus({...p,status:'offered',venmoAccepted:undefined}),'Предложение отправлено');
 assert.equal(projectStatus(p),'Ожидается оплата через Venmo');
 const proof=await (await assetRoute.POST(new Request('http://local/api/assets',{method:'POST',body:proofForm}))).json();
@@ -51,6 +56,13 @@ const fd=new FormData();fd.append('file',new Blob([new Uint8Array([1,2,3])],{typ
 p=await act(owner,p.id,'version',{asset,text:'First direction'});assert.equal(p.status,'review');assert.equal(p.versions.at(-1).asset.id,asset.id);currentUser=client;assert.equal((await assetRoute.GET(new Request('http://local/api/assets?id='+asset.id))).status,200);currentUser=stranger;assert.equal((await assetRoute.GET(new Request('http://local/api/assets?id='+asset.id))).status,403);
 for(let round=1;round<=2;round++){p=await act(client,p.id,'revision',{text:'Collected changes '+round});assert.equal(p.rounds,round);p=await act(owner,p.id,'version',{asset,text:'Revision '+round});assert.equal(p.status,'review');}
 p=await act(client,p.id,'revision',{text:'Could we make another change?'});assert.equal(p.status,'extra_requested');p=await act(owner,p.id,'extra',{accept:false,text:'I prefer the current version. You can still approve it.'});assert.equal(p.status,'review');assert.equal(p.rounds,2);await act(client,p.id,'revision',{text:'Trying another 3rd-round request'},400);p=await act(client,p.id,'approve');assert.equal(p.status,'ready');assert.ok(p.approvedVersion);
+await act(client,p.id,'calendly_link',{url:'https://calendly.com/studio/three-hours'},403);
+await act(owner,p.id,'calendly_link',{url:'https://not-calendly.example/studio/event'},400);
+p=await act(owner,p.id,'calendly_link',{url:'https://calendly.com/studio/three-hours'});
+assert.equal(p.calendlyUrl,'https://calendly.com/studio/three-hours');
+assert.equal(p.status,'ready');
+p=await act(owner,p.id,'calendly_link',{url:''});
+assert.equal(p.calendlyUrl,undefined);
 await act(client,p.id,'book',{slotId:'fit'},400);
 const start=new Date(Date.now()+30*86400000).toISOString(),shortEnd=new Date(Date.parse(start)+120*60000).toISOString(),end=new Date(Date.parse(start)+240*60000).toISOString();await act(owner,null,'settings',{data:{slots:[{id:'short',city:'Boston',start,end:shortEnd,location:'QA studio'},{id:'fit',city:'Boston',start,end,location:'QA studio'}],visits:[]}});
 await act(owner,p.id,'confirm_payment',{phase:'session',reference:'QA ONLY session'},400);await act(client,p.id,'book',{slotId:'short'},400);p=await act(client,p.id,'book',{slotId:'fit'});assert.equal(p.status,'booked');assert.equal(Date.parse(p.appointment.end)-Date.parse(p.appointment.start),180*60000);await act(client,p.id,'book',{slotId:'fit'},400);await act(client,p.id,'close',{},400);

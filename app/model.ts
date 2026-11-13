@@ -2,7 +2,7 @@ export type Asset={id:string;name:string;type:string;size:number};
 export type Version={id:string;asset:Asset;note:string;created:string;round:number};
 export type Entry={id:string;kind:string;text:string;created:string;assets?:Asset[]};
 export type Mail={id:string;subject:string;text:string;created:string;status:string};
-export type Project={id:string;venmoAccepted?:string;venmoProof?:Asset;rebookingRequired?:boolean;rebookingProof?:Asset;orderNumber?:string;name:string;email:string;instagram?:string;dateStart?:string;dateEnd?:string;timingNotes?:string;bodyRegion?:string;bodySide?:'front'|'back';placementDetail?:string;sizeInches?:number;title:string;idea:string;meaning:string;composition:string;keep:string;avoid:string;links:string;examples:string;city:string;placement:string;size:string;budget:string;dates:string;otherArtist:boolean;artistDetails:string;reuse:boolean;marketing:boolean;assets:Asset[];body?:Asset;status:string;created:string;updated:string;fee:number;credit:number;estimate:string;deposit:number;due:string;offerExpires:string;duration:number;rounds:number;extraAllowed:boolean;extraDenied?:boolean;delivery?:Asset;paid:boolean;depositPaid:boolean;versions:Version[];approvedVersion?:string;history:Entry[];mail:Mail[];lastClientWait?:string;frozenAt?:string;appointment?:{start:string;end:string;city:string};support:boolean;demo?:boolean};
+export type Project={id:string;calendlyUrl?:string;venmoAccepted?:string;venmoProof?:Asset;rebookingRequired?:boolean;rebookingProof?:Asset;orderNumber?:string;name:string;email:string;instagram?:string;dateStart?:string;dateEnd?:string;timingNotes?:string;bodyRegion?:string;bodySide?:'front'|'back';placementDetail?:string;sizeInches?:number;title:string;idea:string;meaning:string;composition:string;keep:string;avoid:string;links:string;examples:string;city:string;placement:string;size:string;budget:string;dates:string;otherArtist:boolean;artistDetails:string;reuse:boolean;marketing:boolean;assets:Asset[];body?:Asset;status:string;created:string;updated:string;fee:number;credit:number;estimate:string;deposit:number;due:string;offerExpires:string;duration:number;rounds:number;extraAllowed:boolean;extraDenied?:boolean;delivery?:Asset;paid:boolean;depositPaid:boolean;versions:Version[];approvedVersion?:string;history:Entry[];mail:Mail[];lastClientWait?:string;frozenAt?:string;appointment?:{start:string;end:string;city:string};support:boolean;demo?:boolean};
 export type Slot={id:string;city:string;start:string;end:string;location:string};
 export const statuses:Record<string,string>={submitted:"Запрос отправлен",questions:"Алекс задал вопрос",offered:"Предложение отправлено",queued:"Оплата эскиза подтверждена",review:"Эскиз готов",revision:"Вносим изменения",extra_requested:"Запрошен дополнительный раунд",ready:"Можно выбрать сеанс",booked:"Сеанс забронирован",completed:"Татуировка получена",frozen:"Проект приостановлен",closed:"Проект закрыт",declined:"Заявка отклонена",support:"Обращение в поддержку"};
 export function projectStatus(p:Pick<Project,'status'|'venmoAccepted'|'venmoProof'|'rebookingRequired'|'rebookingProof'|'paid'>){
@@ -15,8 +15,30 @@ export function projectStatus(p:Pick<Project,'status'|'venmoAccepted'|'venmoProo
   }
   return statuses[p.status]||p.status;
 }
+export const declineReply='Спасибо, что поделился своей идеей! К сожалению, я не смогу взяться за этот проект.';
+export function offerExpiry(due:string){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(due))return '';
+  const d=new Date(due+'T12:00:00Z');
+  if(!Number.isFinite(+d)||d.toISOString().slice(0,10)!==due)return '';
+  const day=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+3);
+  const last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();
+  d.setUTCDate(Math.min(day,last));return d.toISOString().slice(0,10);
+}
+export function offerExpired(value:string){
+  if(/^\d{4}-\d{2}-\d{2}$/.test(value)){
+    const today=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+    return today>value;
+  }
+  return !(Date.parse(value)>Date.now());
+}
+export function uniqueAttachments(assets:Asset[]=[]){
+  return [...new Map(assets.map(a=>[a.name==='pravki-eskiza.png'?'marker:'+a.size:a.id,a])).values()];
+}
+export function calendlyEvent(value:string){
+  try{const u=new URL(value.trim());return u.origin==='https://calendly.com'&&!u.username&&!u.password&&/^\/[^/]+\/[^/]+\/?$/.test(u.pathname)?u.origin+u.pathname:''}catch{return ''}
+}
 export const cities=["Boston","Providence","Albany","New York","Philadelphia","Washington DC","Pittsburgh","Columbus","Cincinnati","Detroit","Chicago","Denver","Salt Lake City","Seattle","Portland","San Francisco"];
-export const rules={design:"Разработка индивидуального эскиза стоит $150. Оплата разовая, не возвращается и не входит в стоимость татуировки. Включены первый эскиз и до двух раундов правок. Третий раунд — по решению Алекса.",reuse:"Необязательно. Алекс сможет использовать рисунок в будущих флеш-сетах и татуировках для других людей. Это может значительно снизить стоимость эскиза.",freeze:"Если ты не отвечаешь 7 дней, проект приостанавливается. На 6-й день предусмотрено напоминание. В течение 3 месяцев со дня заморозки можно вернуться без повторной оплаты — с новым согласованным сроком.",booking:"За первую запись на кастом отдельного депозита нет. Полная стоимость татуировки оплачивается на сеансе. При неявке или отмене менее чем за 7 дней новая запись стоит $100. Эта плата не возвращается и не вычитается из цены татуировки. Перенос не менее чем за 7 дней бесплатный при наличии свободного времени в том же городе. Для флеша депозит $100 входит в цену татуировки; при неявке он сгорает, а для новой записи нужен новый депозит $100, который входит в цену нового сеанса."};
+export const rules={design:"Разработка индивидуального эскиза стоит $150. Оплата разовая, не возвращается и не входит в стоимость татуировки. Включены первый эскиз и до двух раундов правок. Третий раунд — по решению Алекса.",reuse:"Необязательно. Алекс сможет использовать рисунок в будущих флеш-сетах и татуировках для других людей. Это может значительно снизить стоимость эскиза.",freeze:"Если ты не отвечаешь 7 дней, проект приостанавливается. На 6-й день предусмотрено напоминание. В течение 3 месяцев со дня заморозки можно вернуться без повторной оплаты — с новым согласованным сроком.",booking:"Полная стоимость татуировки оплачивается на сеансе. При неявке или отмене менее чем за 7 дней новая запись стоит $100. Эта плата не возвращается и не вычитается из цены татуировки. Перенос не менее чем за 7 дней бесплатный при наличии свободного времени в том же городе. Для флеша депозит $100 входит в цену татуировки; при неявке он сгорает, а для новой записи нужен новый депозит $100, который входит в цену нового сеанса."};
 
 const cityNames:Record<string,string>={"Boston":"Бостон, MA","Providence":"Провиденс, RI","Albany":"Олбани, NY","New York":"Нью-Йорк-Сити, NY","Philadelphia":"Филадельфия, PA","Washington DC":"Вашингтон, DC","Pittsburgh":"Питтсбург, PA","Columbus":"Колумбус, OH","Cincinnati":"Цинциннати, OH","Detroit":"Детройт, MI","Chicago":"Чикаго, IL","Denver":"Денвер, CO","Salt Lake City":"Солт-Лейк-Сити, UT","Seattle":"Сиэтл, WA","Portland":"Портленд, OR","San Francisco":"Сан-Франциско, CA"};
 export const cityName=(value:string)=>cityNames[value]||value;
