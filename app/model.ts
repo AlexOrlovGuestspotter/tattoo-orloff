@@ -34,6 +34,13 @@ export function offerExpired(value:string){
 export function uniqueAttachments(assets:Asset[]=[]){
   return [...new Map(assets.map(a=>[a.name==='pravki-eskiza.png'?'marker:'+a.size:a.id,a])).values()];
 }
+export const sessionDurations: readonly number[]=[60,90,120,150,180,210,240,300,360,420,480];
+export function durationLabel(minutes:number){return new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2}).format(minutes/60)+' ч';}
+export type BookingSettings={slots:Slot[];visits:any[];calendlyTemplates?:Record<string,string>};
+export const defaultCalendlyTemplates:Record<string,string>={'480':'https://calendly.com/tattoo-orloff/alex-tattoo-session-8-hours'};
+export function calendlyForSession(city:string,minutes:number,settings:BookingSettings){
+  return city==='Boston'&&sessionDurations.includes(minutes)?calendlyEvent((settings.calendlyTemplates??defaultCalendlyTemplates)[String(minutes)]||''):'';
+}
 export function calendlyEvent(value:string){
   try{const u=new URL(value.trim());return u.origin==='https://calendly.com'&&!u.username&&!u.password&&/^\/[^/]+\/[^/]+\/?$/.test(u.pathname)?u.origin+u.pathname:''}catch{return ''}
 }

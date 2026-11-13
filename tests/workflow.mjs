@@ -78,3 +78,9 @@ p=await act(owner,p.id,'confirm_payment',{phase:'session',reference:'QA ONLY reb
 p=await act(client,p.id,'book',{slotId:'fit'});assert.equal(p.status,'booked');
 let paused=await act(client,null,'create',{data:{...form,title:'Pause QA'}});paused.status='review';paused.lastClientWait=new Date(Date.now()-8*86400000).toISOString();sql('UPDATE projects SET data=? WHERE id=?',[JSON.stringify(paused),paused.id]);paused=await act(owner,paused.id,'maintenance');assert.equal(paused.status,'frozen');paused=await act(client,paused.id,'resume');assert.equal(paused.status,'questions');paused.status='frozen';paused.frozenAt=new Date(Date.now()-120*86400000).toISOString();sql('UPDATE projects SET data=? WHERE id=?',[JSON.stringify(paused),paused.id]);await act(client,paused.id,'resume',{},400);
 console.log('PASS: ownership and admin authorization, valid application, deadline limits, payment gate, private uploads, 2 revision rounds, rejected optional 3rd round leaves approval possible, slot duration, payment requirement, duplicate/overlap protection, pause reminder, free resume and return expiry. No external email or payments.');
+
+const {sessionDurations,calendlyForSession}=load('app/model.ts');
+assert.equal(sessionDurations.length,11);
+assert.equal(calendlyForSession('Boston',150,{slots:[],visits:[],calendlyTemplates:{150:'https://calendly.com/studio/two-and-half',180:'https://calendly.com/studio/three'}}),'https://calendly.com/studio/two-and-half');
+assert.equal(calendlyForSession('Boston',180,{slots:[],visits:[],calendlyTemplates:{150:'https://calendly.com/studio/two-and-half'}}),'');
+assert.equal(calendlyForSession('Seattle',480,{slots:[],visits:[]}),'');
