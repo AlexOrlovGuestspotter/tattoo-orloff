@@ -37,6 +37,7 @@ export function uniqueAttachments(assets:Asset[]=[]){
 export const sessionDurations: readonly number[]=[60,90,120,150,180,210,240,300,360,420,480];
 export function durationLabel(minutes:number){return new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2}).format(minutes/60)+' ч';}
 export type SessionOffer={message:string;address:string;prep:string;slots:{id:string;start:string}[]};
+export function defaultStudioAddress(city:string){return city==='Boston'?'Ink About It — 314 W 2nd St, Boston, MA 02127, USA':'';}
 export const defaultSessionPrep='Перед сеансом выспись, поешь и надень удобную одежду, открывающую место татуировки.';
 export function studioZone(city:string){return ({Portland:'America/Los_Angeles',Seattle:'America/Los_Angeles','San Francisco':'America/Los_Angeles','Los Angeles':'America/Los_Angeles',Chicago:'America/Chicago',Denver:'America/Denver','Salt Lake City':'America/Denver'} as Record<string,string>)[city]||'America/New_York';}
 export function localSessionTime(value:string,city:string){
