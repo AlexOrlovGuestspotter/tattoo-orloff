@@ -71,3 +71,12 @@
 .chat-latest-label{color:#415439;font-weight:600}
 @keyframes chat-latest-pulse{0%,100%{box-shadow:0 0 0 0 transparent}45%{box-shadow:0 0 0 4px #87977855}}
 @media(prefers-reduced-motion:reduce){.chat-bubble.latest-message{animation:none}}
+.artist-stages{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 24px}
+.artist-stages button{border:1px solid #aaa89c;border-radius:5px;background:transparent;color:inherit;padding:9px 12px;cursor:pointer;text-align:left}
+.artist-stages button[aria-pressed=true]{background:#24241f;border-color:#24241f;color:#fff}
+.artist-stages button span{margin-left:5px;font-weight:700}
+.artist-row-status{font-weight:600}
+.artist-list-footer,.artist-list-footer nav{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.artist-list-footer{justify-content:space-between;margin-top:20px}
+.artist-list-footer>.btn:last-child{margin-left:auto}
+.artist-list-footer [aria-current=page]{background:#24241f;color:#fff}

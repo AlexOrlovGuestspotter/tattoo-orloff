@@ -1,0 +1,36 @@
+import {projectStatus,type Project} from './model';
+
+export const stages=[
+  ['all','Все проекты'],['submitted','Новые запросы'],['dialog','Текущие диалоги'],
+  ['proof','Скриншоты депозитов'],['design','Работа над эскизом'],
+  ['revision','Запросы на новый раунд'],['ready','Согласование даты'],
+  ['booked','Даты утверждены'],['completed','Законченные проекты'],['other','Прочие'],
+] as const;
+export type Stage=(typeof stages)[number][0];
+export function artistStage(p:Project):Exclude<Stage,'all'>{
+  if(p.status==='offered'&&!p.paid&&p.venmoProof||p.status==='ready'&&p.rebookingRequired&&p.rebookingProof)return 'proof';
+  switch(p.status){
+    case 'submitted':return 'submitted';
+    case 'questions':case 'offered':return 'dialog';
+    case 'queued':case 'review':return 'design';
+    case 'revision':case 'extra_requested':return 'revision';
+    case 'ready':return 'ready';
+    case 'booked':return 'booked';
+    case 'completed':return 'completed';
+    default:return 'other';
+  }
+}
+
+function csvCell(value:string|number){
+  const text=String(value);
+  const safe=/^[\s\uFEFF]*[=+@-]|^[\t\r\n]/.test(text)?"'"+text:text;
+  return '"'+safe.replace(/"/g,'""')+'"';
+}
+export function artistCsv(projects:Project[]){
+  const rows:(string|number)[][]=[['Проект','Имя клиента','Email','Этап','Статус','Стоимость татуировки','Оплата эскиза, USD','Депозит за сеанс, USD','Плата за повторную запись, USD','Тип']];
+  for(const p of projects)rows.push([
+    p.title||'Идея без названия',p.name,p.email,stages.find(([key])=>key===artistStage(p))![1],projectStatus(p),
+    p.estimate||'',p.offerExpires?p.fee:'',0,p.rebookingRequired?p.deposit:'','Кастом',
+  ]);
+  return '\uFEFF'+rows.map(row=>row.map(csvCell).join(',')).join('\r\n');
+}
