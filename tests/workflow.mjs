@@ -87,6 +87,9 @@ console.log('PASS: ownership and admin authorization, valid application, deadlin
 
 const {sessionDurations}=load('app/model.ts');
 assert.equal(sessionDurations.length,11);
-const {defaultStudioAddress}=load('app/model.ts');
+const {cities,defaultStudioAddress}=load('app/model.ts');
 assert.equal(defaultStudioAddress('Boston'),'Ink About It — 314 W 2nd St, Boston, MA 02127, USA');
-assert.equal(defaultStudioAddress('Seattle'),'');
+for (const city of cities) assert.match(defaultStudioAddress(city), / — .+, USA$/,city);
+assert.equal(defaultStudioAddress('San Francisco'),'Dynasty Design — 519 Bush St, San Francisco, CA 94108, USA');
+assert.match(defaultStudioAddress('Portland'), /Portland, OR/);
+assert.equal(defaultStudioAddress('Portland ME'),'');

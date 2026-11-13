@@ -37,7 +37,25 @@ export function uniqueAttachments(assets:Asset[]=[]){
 export const sessionDurations: readonly number[]=[60,90,120,150,180,210,240,300,360,420,480];
 export function durationLabel(minutes:number){return new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2}).format(minutes/60)+' ч';}
 export type SessionOffer={message:string;address:string;prep:string;slots:{id:string;start:string}[]};
-export function defaultStudioAddress(city:string){return city==='Boston'?'Ink About It — 314 W 2nd St, Boston, MA 02127, USA':'';}
+const studioAddresses = new Map([
+  ['Boston', 'Ink About It — 314 W 2nd St, Boston, MA 02127, USA'],
+  ['Providence', 'Angels Collective — 11 Aleppo St, Providence, RI 02909, USA'],
+  ['Albany', 'Make Your Mark Tattoo — 1314A Central Ave, Albany, NY 12205, USA'],
+  ['New York', 'Heeya Studio — 325 W 38th St, Rm 1105, New York, NY 10018, USA'],
+  ['Philadelphia', 'Central Studio — 301 Spring Garden St, 2nd Floor, Philadelphia, PA 19123, USA'],
+  ['Washington DC', 'ELSWAD — 2124 8th St NW, Washington, DC 20001, USA'],
+  ['Pittsburgh', 'Somewhere Good Tattoo — 5786 Butler St, Pittsburgh, PA 15201, USA'],
+  ['Columbus', 'Hollow Earth — 3240 W. Henderson Rd, Columbus, OH, USA'],
+  ['Cincinnati', 'White Whale Tattoo — 722 Main St, Cincinnati, OH 45202, USA'],
+  ['Detroit', '13th Hour Studio — 26065 Gratiot Ave, Roseville, MI 48066, USA'],
+  ['Chicago', 'Consulting Group Studio — 2233 S Throop St, Chicago, IL 60608, USA'],
+  ['Denver', 'Title Tattoo Studios — 8006 E Arapahoe Rd, Centennial, CO 80112, USA'],
+  ['Salt Lake City', 'The Garden Electric — 353 E 200 S, Suite 200, Salt Lake City, UT 84111, USA'],
+  ['Seattle', 'Yoosa Tattoo Studio — 3100 Airport Way S, Bldg 8, Unit 215, Seattle, WA 98134, USA'],
+  ['Portland', 'Tattoo Kadō — 4414 SE Hawthorne Blvd, Portland, OR 97215, USA'],
+  ['San Francisco', 'Dynasty Design — 519 Bush St, San Francisco, CA 94108, USA'],
+]);
+export function defaultStudioAddress(city:string){return studioAddresses.get(city)??'';}
 export const defaultSessionPrep='Перед сеансом выспись, поешь и надень удобную одежду, открывающую место татуировки.';
 export function studioZone(city:string){return ({Portland:'America/Los_Angeles',Seattle:'America/Los_Angeles','San Francisco':'America/Los_Angeles','Los Angeles':'America/Los_Angeles',Chicago:'America/Chicago',Denver:'America/Denver','Salt Lake City':'America/Denver'} as Record<string,string>)[city]||'America/New_York';}
 export function localSessionTime(value:string,city:string){
