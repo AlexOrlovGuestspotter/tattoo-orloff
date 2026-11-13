@@ -63,3 +63,5 @@
 .creative-details.idea-details{border-bottom:0;margin-bottom:18px}
 
 .form-actions.no-divider,.creative-details{border:0}.check-card input[type=checkbox]:focus:not(:focus-visible){outline:none}.proof-success{display:flex;gap:10px;align-items:center;background:#dcebcf;color:#254a24;padding:14px 18px;font-weight:700;margin-top:12px}
+
+.slot-options button[aria-pressed=true]{border:2px solid #52745a;background:#e3ead9}
