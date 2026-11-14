@@ -9,7 +9,7 @@ const dbFile='/tmp/orloff-workflow-qa.sqlite';rmSync(dbFile,{force:true});
 const sqlRunner=`import sqlite3,json,sys\nx=json.load(sys.stdin)\nc=sqlite3.connect(x['db'])\nc.row_factory=sqlite3.Row\nif x.get('script'):\n c.executescript(x['sql']); r={'results':[]}\nelse:\n k=c.execute(x['sql'],x.get('args',[])); r={'results':[dict(v) for v in k.fetchall()] if k.description else [],'meta':{'changes':max(k.rowcount,0)}}\nc.commit()\nprint(json.dumps(r))`;
 function sql(query,args=[],script=false){return JSON.parse(execFileSync('python3',['-c',sqlRunner],{input:JSON.stringify({db:dbFile,sql:query,args,script})}).toString());}
 sql(readFileSync('drizzle/0000_warm_starfox.sql','utf8').replaceAll('--> statement-breakpoint',''),[],true);
-const DB={prepare(query){let args=[];const q={bind(...values){args=values;return q},async first(){return sql(query,args).results[0]||null},async all(){return sql(query,args)},async run(){return sql(query,args)}};return q},async batch(items){return Promise.all(items.map(x=>x.run()))}};
+const DB={prepare(query){let args=[];const q={bind(...values){args=values;return q},async first(){return sql(query,args).results[0]||null},async all(){return sql(query,args)},async run(){return sql(query,args)}};return q},async batch(items){const results=[];for(const item of items)results.push(await item.run());return results}};
 const objects=new Map();const BUCKET={async put(id,stream){objects.set(id,new Uint8Array(await new Response(stream).arrayBuffer()))},async get(id){return objects.has(id)?{body:objects.get(id)}:null}};
 let currentUser=null;
 function load(path){const exports={};const code=ts.transpileModule(readFileSync(path,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;const sandbox={exports,require(name){if(name==='cloudflare:workers')return{env:{DB,BUCKET}};if(name.startsWith('.')&&!name.includes('chatgpt-auth'))return load(pathUtil.join(pathUtil.dirname(path),name+'.ts'));if(name.includes('chatgpt-auth'))return{getChatGPTUser:async()=>currentUser,isStudioOwner:user=>user.email==='artist@example.invalid'};throw Error(name)},Response,Request,File,FormData,Blob,URL,URLSearchParams,TextEncoder,crypto,console,fetch:()=>{throw Error('External calls must not occur in QA')}};vm.runInNewContext(code,sandbox,{filename:path});return exports;}
@@ -153,7 +153,16 @@ p=await act(owner,p.id,'offer_reschedule',{confirmFee:true,sessionOffer:{...prop
 assert.equal(p.reschedule.feeConfirmed,true);
 await act(client,p.id,'slots_unavailable',{text:'Tomorrow'},409);
 assert.ok(p.reschedule.offer.slots.length);
-p=await act(client,p.id,'book_reschedule',{slotId:p.reschedule.offer.slots[0].id});
+const legacySlot=p.reschedule.offer.slots[0];
+sql("INSERT INTO reservations(id,project_id,start,end,city,status) VALUES(?,?,?,?,?,'confirmed')",['legacy-urgent',p.id,p.appointment.start,p.appointment.end,p.city]);
+sql("INSERT INTO reservations(id,project_id,start,end,city,status) VALUES(?,?,?,?,?,'confirmed')",['urgent-conflict',second.id,legacySlot.start,new Date(Date.parse(legacySlot.start)+3600000).toISOString(),'Seattle']);
+await act(client,p.id,'book_reschedule',{slotId:legacySlot.id},409);
+assert.equal(sql("SELECT status FROM reservations WHERE id='legacy-urgent'").results[0].status,'confirmed');
+sql("UPDATE reservations SET status='cancelled' WHERE id='urgent-conflict'");
+p=await act(client,p.id,'book_reschedule',{slotId:legacySlot.id});
+assert.equal(sql("SELECT status FROM reservations WHERE id='legacy-urgent'").results[0].status,'cancelled');
+assert.equal(sql("SELECT start FROM reservations WHERE project_id=? AND status='confirmed'",[p.id]).results[0].start,legacySlot.start);
+assert.equal(p.mail[0].subject,'Сеанс перенесён');
 assert.equal(p.city,'Seattle');
 assert.equal(p.appointment.city,'Seattle');
 p.appointment.start=new Date(Date.now()+86400000).toISOString();

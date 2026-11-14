@@ -185,9 +185,25 @@ else if(b.action==='book_reschedule'){
  if(!fitsStudioHours(slot.start,end,city))return fail(studioHoursError);
  const other=otherCityOnDay(slot.start,city,p.id);
  const free="SELECT 1 FROM reservations WHERE status='confirmed' AND project_id<>? AND start < ? AND end > ?";
- const result=q.feeDue
-  ?await e.DB.prepare("INSERT INTO reservations(id,project_id,start,end,city,status) SELECT ?,?,?,?,?,'confirmed' WHERE NOT EXISTS("+free+") AND NOT EXISTS("+other.query+") AND NOT EXISTS(SELECT 1 FROM reservations WHERE project_id=? AND status='confirmed')").bind(crypto.randomUUID(),p.id,slot.start,end,city,p.id,end,slot.start,...other.args,p.id).run()
-  :await e.DB.prepare("UPDATE reservations SET start=?,end=?,city=? WHERE project_id=? AND status='confirmed' AND start=? AND end=? AND NOT EXISTS("+free+") AND NOT EXISTS("+other.query+")").bind(slot.start,end,city,p.id,prev.start,prev.end,p.id,end,slot.start,...other.args).run();
+ if(q.feeDue){
+  const reservationId=crypto.randomUUID();
+  p.city=city;p.appointment={...prev,city,start:slot.start,end,address:offer.address,prep:offer.prep};p.reschedule=undefined;p.updated=now;
+  const confirmation=bookingConfirmation(p.appointment);
+  add('booking',confirmation);
+  const booked=JSON.stringify(p);
+  // Some older transfers still have a confirmed reservation. Replace it only
+  // after allocating the new slot, in the same database transaction.
+  const [reservation]=await e.DB.batch([
+   e.DB.prepare("INSERT INTO reservations(id,project_id,start,end,city,status) SELECT ?,?,?,?,?,'confirmed' WHERE NOT EXISTS("+free+") AND NOT EXISTS("+other.query+") AND EXISTS(SELECT 1 FROM projects WHERE id=? AND data=?)").bind(reservationId,p.id,slot.start,end,city,p.id,end,slot.start,...other.args,p.id,row.data),
+   e.DB.prepare("UPDATE reservations SET status='cancelled' WHERE project_id=? AND id<>? AND status='confirmed' AND EXISTS(SELECT 1 FROM reservations WHERE id=?)").bind(p.id,reservationId,reservationId),
+   e.DB.prepare("UPDATE projects SET data=?,updated_at=? WHERE id=? AND EXISTS(SELECT 1 FROM reservations WHERE id=?)").bind(booked,now,p.id,reservationId)
+  ]);
+  if(!reservation.meta.changes)return fail('Этот вариант больше недоступен. Выбери другое время или напиши Алексу.',409);
+  await mail(p,'Сеанс перенесён',confirmation);
+  await e.DB.prepare("UPDATE projects SET data=? WHERE id=? AND data=?").bind(JSON.stringify(p),p.id,booked).run();
+  return Response.json({project:visibleProject(p,admin)});
+ }
+ const result=await e.DB.prepare("UPDATE reservations SET start=?,end=?,city=? WHERE project_id=? AND status='confirmed' AND start=? AND end=? AND NOT EXISTS("+free+") AND NOT EXISTS("+other.query+")").bind(slot.start,end,city,p.id,prev.start,prev.end,p.id,end,slot.start,...other.args).run();
  if(!result.meta.changes)return fail('Этот вариант больше недоступен. Выбери другое время или напиши Алексу.',409);
  p.city=city;p.appointment={...prev,city,start:slot.start,end,address:offer.address,prep:offer.prep};p.reschedule=undefined;
  const confirmation=bookingConfirmation(p.appointment);add('booking',confirmation);await put(p,row.user_id);await mail(p,'Сеанс перенесён',confirmation);
