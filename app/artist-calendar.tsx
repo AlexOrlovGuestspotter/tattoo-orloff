@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {cityName,studioDay,studioZone,studioClock,studioZoneLabel,type Project} from './model';
+import {cityName,durationLabel,studioDay,studioZone,studioClock,studioZoneLabel,type Project} from './model';
 
 const monthTitle=new Intl.DateTimeFormat('ru-RU',{month:'long',year:'numeric',timeZone:'UTC'});
 const dayTitle=new Intl.DateTimeFormat('ru-RU',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
@@ -29,7 +29,6 @@ export function ArtistCalendar({projects,onOpen}:{projects:Project[];onOpen:(pro
   if(!day)return <>
     <div className="cal-tools">
       <button className="btn light" onClick={()=>setMonth(iso(monthAt(month,-1)))} aria-label="Предыдущий месяц">‹</button>
-      <button className="btn light" onClick={()=>setMonth(today)}>Сегодня</button>
       <button className="btn light" onClick={()=>setMonth(iso(monthAt(month,1)))} aria-label="Следующий месяц">›</button>
     </div>
     <div className="cal-months">{[0,1].map(offset=>{
@@ -55,6 +54,7 @@ export function ArtistCalendar({projects,onOpen}:{projects:Project[];onOpen:(pro
     })}</div>
   </>;
   const entries=grouped.get(day)||[];
+  const zones=[...new Set(entries.map(({appointment})=>studioZoneLabel(appointment.city,appointment.start)))];
   const firstHour=8,lastHour=22;
   const timelineEntries=entries.filter(e=>e.start>=480&&e.end<=1320);
   const lanes:number[]=[];
@@ -72,8 +72,7 @@ export function ArtistCalendar({projects,onOpen}:{projects:Project[];onOpen:(pro
       <button className="btn light" onClick={()=>moveDay(-1)} aria-label="Предыдущий день">‹</button>
       <button className="btn light" onClick={()=>moveDay(1)} aria-label="Следующий день">›</button>
     </div>
-    <h2 className="cal-date-title">{dayTitle.format(new Date(day+'T12:00:00Z'))}</h2>
-    <p>Сеансов: {entries.length}. Время местное для каждой студии.</p>
+    <h2 className="cal-date-title">{dayTitle.format(new Date(day+'T12:00:00Z'))}{zones.length>0&&<> · <span lang="en">{zones.join(' / ')}</span></>}</h2>
     {active&&<section className="cal-detail" aria-label="Карточка сеанса">
       <h3>{active.project.title||'Сеанс татуировки'}</h3>
       <p><strong>{active.label}</strong> · {cityName(active.appointment.city)}</p>
@@ -87,7 +86,7 @@ export function ArtistCalendar({projects,onOpen}:{projects:Project[];onOpen:(pro
       {Array.from({length:lastHour-firstHour+1},(_,i)=>{const hour=firstHour+i;return <div className="cal-hour" key={i} style={{top:i*48+10}}><span>{hour%12||12} {hour<12?'am':'pm'}</span></div>})}
       <div className="cal-event-track">{positioned.map(e=><button key={e.project.id} className="cal-event" aria-pressed={detail===e.project.id}
         onClick={()=>setDetail(e.project.id)} style={{top:(e.start-firstHour*60)*.8+10,height:Math.max(24,(e.end-e.start)*.8-2),left:(e.lane/lanes.length*100)+'%',width:(100/lanes.length)+'%'}}>
-        <strong>{e.label} · {e.project.name}</strong><small>{e.project.title||cityName(e.appointment.city)}</small>
+        <strong>{e.project.title||'Идея без названия'}</strong><small>{e.project.name} · {durationLabel((Date.parse(e.appointment.end)-Date.parse(e.appointment.start))/60000)}</small>
       </button>)}</div>
     </div></div>
   </>;
