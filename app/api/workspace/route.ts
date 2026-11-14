@@ -75,8 +75,8 @@ else if(b.action==='book_reschedule'){
  if(p.status!=='booked'||!prev||!q?.feeConfirmed||!offer)return fail('Нет вариантов для переноса.');
  const slot=offer.slots.find(s=>s.id===b.slotId);if(!slot||Date.parse(slot.start)<=Date.now())return fail('Этот вариант недоступен.');
  const end=new Date(Date.parse(slot.start)+Date.parse(prev.end)-Date.parse(prev.start)).toISOString();
- const result=await e.DB.prepare("UPDATE reservations SET start=?, end=? WHERE project_id=? AND status='confirmed' AND start=? AND end=? AND NOT EXISTS (SELECT 1 FROM reservations WHERE project_id<>? AND status='confirmed' AND start < ? AND end > ?)").bind(slot.start,end,p.id,prev.start,prev.end,p.id,end,slot.start).run();
- if(!result.meta.changes)return fail('Время уже занято или запись изменилась.',409);
+ const result=await e.DB.prepare("UPDATE reservations SET start=?, end=? WHERE project_id=? AND status='confirmed' AND start=? AND end=?").bind(slot.start,end,p.id,prev.start,prev.end).run();
+ if(!result.meta.changes)return fail('Исходная запись изменилась. Обнови страницу и попробуй ещё раз.',409);
  p.appointment={...prev,start:slot.start,end,address:offer.address,prep:offer.prep};p.reschedule=undefined;
  const confirmation=bookingConfirmation(p.appointment);add('booking',confirmation);await put(p,row.user_id);await mail(p,'Сеанс перенесён',confirmation);
 }

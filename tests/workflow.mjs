@@ -95,6 +95,7 @@ p=await act(client,p.id,'request_reschedule',range);assert.equal(p.reschedule.fe
 const moveStart=range.from+'T12:00';
 p=await act(owner,p.id,'offer_reschedule',{sessionOffer:{...proposal,starts:[moveStart]}});
 const moveSlot=p.reschedule.offer.slots[0];
+sql("INSERT INTO reservations(id,project_id,start,end,city,status) VALUES(?,?,?,?,?,'confirmed')",['overlapping-move-test',second.id,moveSlot.start,new Date(Date.parse(moveSlot.start)+3600000).toISOString(),p.city]);
 p=await act(client,p.id,'book_reschedule',{slotId:moveSlot.id});assert.equal(p.appointment.start,moveSlot.start);assert.equal(p.reschedule,undefined);
 p.appointment.start=new Date(Date.now()+86400000).toISOString();sql('UPDATE projects SET data=? WHERE id=?',[JSON.stringify(p),p.id]);
 await act(client,p.id,'request_reschedule',range,400);
