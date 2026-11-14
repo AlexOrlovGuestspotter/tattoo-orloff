@@ -25,10 +25,10 @@ export const flashStatus={
 } as const;
 export type FlashBooking={
   id:string; orderNumber?:string; designId:string; name:string; email:string; city:string; size:number;
-  region:string; side:BodySide; detail:string; motif:string; mark?:string;
+  region:string; side:BodySide; detail:string; motif:string; mark?:string; photo?:string; dateStart?:string; dateEnd?:string;
   estimate?:number|null; total:number|null; deposit:number|null; proof?:string; paid?:boolean;
   status:keyof typeof flashStatus; slots:string[]; address?:string;
-  duration?:number; appointment?:string; updated:string; expires?:string;
+  duration?:number; appointment?:string; completedAt?:string; updated:string; expires?:string;
   selected?:string; accepted?:string; rejection?:string; created?:string;
   history?:import('./model').Project['history'];
   frozenAt?:string; waitSince?:string;

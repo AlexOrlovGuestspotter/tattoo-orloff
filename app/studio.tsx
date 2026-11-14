@@ -4,7 +4,7 @@ import {ArrowUpRight,ArrowRight,ArrowLeft,Plus,X,Check,Upload,Clock,Search,Calen
 import {Flower} from './art';
 import {Application} from './application';
 import {Entry,ComingSection} from './entry';
-import {date,time,Modal,ProjectChat} from './project-ui';
+import {date,time,Modal,ProjectChat,SlotTime} from './project-ui';
 import {FlashStudioCard} from './flash-client';
 import {Marker} from './placement-marker';
 import {ArtistDashboard} from './artist-dashboard';
@@ -16,14 +16,7 @@ import {applyOfferExpiry,applyInactivity,applyFrozenExpiry} from './project-inac
 import {cities,cityName,placementName,placements,rules,projectStatus, offerDeadlineLabel, offerDeadline, offerExpired, declineReply, uniqueAttachments, studioZone,defaultStudioAddress,defaultSessionPrep,sessionPreparationGuide,additionalSessionPrep,bookingChatText,bookingConfirmation,sketchPaymentChatText,sessionDurations,durationLabel,type Project,type Asset} from './model';
 const uid=()=>typeof crypto.randomUUID==='function'?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(16))).map(x=>x.toString(16).padStart(2,'0')).join('');
 const assetUrl=(a:Asset)=>a.id==='example'?'/artwork/pennsylvania-bird.png':`/api/assets?id=${encodeURIComponent(a.id)}`;
-function SlotTime({value,onChange}:{value:string;onChange:(value:string)=>void}){
- const [day='',clock='']=value.split('T'),[hour='',minute='']=clock.split(':');
- return <div className="slot-time-inputs">
-  <input aria-label="Дата сеанса" type="date" value={day} onChange={e=>onChange(e.target.value+'T'+hour+':'+minute)}/>
-  <select aria-label="Часы" value={hour} onChange={e=>onChange(day+'T'+e.target.value+':'+(minute||'00'))}><option value="">Час</option>{Array.from({length:14},(_,i)=>i+8).map(h=><option key={h} value={String(h).padStart(2,'0')}>{h%12||12} {h<12?'am':'pm'}</option>)}</select>
-  <select aria-label="Минуты" value={minute} onChange={e=>onChange(day+'T'+hour+':'+e.target.value)}><option value="">Мин</option>{minute&&!/^[0-5]0$/.test(minute)&&<option value={minute} disabled>{minute} (выбери новый шаг)</option>}{['00','10','20','30','40','50'].map(m=><option key={m}>{m}</option>)}</select>
- </div>;
-}
+
 function UploadProgress({value}:{value:number|null}){return value===null?null:<div className="upload-progress" role="status"><label>Загрузка файла: {value}% <progress max={100} value={value}/></label></div>;}
 const example=():Project=>({id:'example',demo:true,name:"Пример клиента",email:'example@example.invalid',title:"Птица с растительным орнаментом",idea:"Птица с раскрытыми крыльями и растительными узорами внутри силуэта.",meaning:"Напоминание о том, что можно продолжать расти и находить радость в простых вещах.",composition:"Птица смотрит вправо. Цветы и листья вписаны в силуэт.",keep:"Форма крыльев, чёрный силуэт и растительный орнамент.",avoid:"Цвет, тени и слишком много мелких деталей.",links:'',examples:"Чёрные силуэты, растительные узоры и животные из сказок.",city:'Boston',placement:'Outer upper arm',size:"4 дюйма",budget:'$600–800',dates:"Март или апрель, в будни могу подстроиться",otherArtist:false,artistDetails:'',reuse:true,marketing:false,assets:[],status:'review',created:new Date().toISOString(),updated:new Date().toISOString(),fee:150,credit:50,estimate:'$600–800',deposit:100,due:new Date(Date.now()+14*86400000).toISOString(),offerExpires:new Date(Date.now()+3*86400000).toISOString(),duration:180,rounds:0,extraAllowed:false,paid:true,depositPaid:false,versions:[{id:'v1',asset:{id:'example',name:"Птица — пример.png",type:'image/png',size:0},note:"Вот первый вариант. В центре композиции — птица с растительным орнаментом. Как тебе?",created:new Date().toISOString(),round:0}],history:[{id:'h1',kind:'artist',text:"Первый эскиз готов. Посмотри спокойно и расскажи, что думаешь.",created:new Date().toISOString()}],mail:[],support:false});
 const empty={name:'',email:'',title:'',idea:'',meaning:'',composition:'',keep:'',avoid:'',links:'',examples:'',city:'',placement:'',placementDetail:'',bodyRegion:'',bodySide:'front' as 'front'|'back',size:sizeLabel(3),sizeInches:3,budget:'',dates:'',dateStart:'',dateEnd:'',timingNotes:'',instagram:'',otherArtist:false,artistDetails:'',reuse:false,marketing:false,terms:false,assets:[] as Asset[],body:undefined as Asset|undefined};

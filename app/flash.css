@@ -45,3 +45,7 @@
 
 .flash-live-price{display:grid;gap:4px;margin:12px 0 24px}
 .flash-live-price output{font-size:clamp(1.7rem,6vw,3.4rem);font-weight:700;line-height:1.1}
+.flash-application{background:#f7f3eb;color:#262219;min-height:calc(100vh - 70px)}
+.flash-application .flash-preview{flex-wrap:wrap}
+.flash-application .flash-preview strong{font-size:1.15rem}
+.flash-application .placement-preview img{max-height:260px;object-fit:contain}

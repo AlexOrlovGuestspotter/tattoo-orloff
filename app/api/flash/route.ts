@@ -47,10 +47,12 @@ export async function POST(req:Request){
       if(design.kind==='choose_one'&&!motif)return reject('Укажи выбранный мотив из листа.');
       const id=params(b.id,80);
       if(!/^[\da-f-]{36}$/.test(id))return reject('Не удалось создать заявку. Попробуй ещё раз.');
-      const mark=params(b.mark,80);
-      if(mark&&!await ownedImage(db,mark,user.userId))return reject('Отметка на схеме не найдена.');
+      const mark=params(b.mark,80),photo=params(b.photo,80);
+      for(const id of [mark,photo])if(id&&!await ownedImage(db,id,user.userId))return reject('Вложение недоступно. Загрузи изображение заново.');
+      const dateStart=params(b.dateStart,10),dateEnd=params(b.dateEnd,10);
+      if((dateStart||dateEnd)&&(!validDay(dateStart)||!validDay(dateEnd)||dateStart<studioDay(new Date(),city)||dateEnd<=dateStart))return reject('Укажи корректный диапазон будущих дат.');
       const total=flashQuote(design,size,region,side);
-      const booking:FlashBooking={id,designId:design.id,name,email,city,size,region,side,detail:params(b.detail,1600),motif,estimate:total,total:null,deposit:null,status:'submitted',slots:[],updated:new Date().toISOString(),...(mark?{mark}:{})};
+      const booking:FlashBooking={id,designId:design.id,name,email,city,size,region,side,detail:params(b.detail,1600),motif,estimate:total,total:null,deposit:null,status:'submitted',slots:[],updated:new Date().toISOString(),...(mark?{mark}:{}),...(photo?{photo}:{}),...(dateStart?{dateStart,dateEnd}:{})};
       const storageKey=prefix+id;
       const existing=await db.prepare('SELECT data FROM settings WHERE id=?').bind(storageKey).first<RecordRow>();
       if(existing){
@@ -187,8 +189,24 @@ export async function POST(req:Request){
       p.city=move.city;p.address=move.address;p.appointment=start;delete p.move;
       add('booking',confirmation(p,start));
       send=notice('Сеанс Flash перенесён',confirmation(p,start));
+    }else if(b.action==='decline'&&admin&&p.status==='submitted'){
+      const reason=params(b.reason,1600);
+      if(!reason)return reject('Укажи причину отказа.');
+      p.status='closed';add('artist',reason);
+      send=notice('Ответ на заявку Flash',reason);
+    }else if(b.action==='close'&&client&&p.status!=='closed'&&!p.appointment&&!p.paid&&p.status!=='review'){
+      p.status='closed';add('client','Клиент закрыл проект.');
+    }else if(b.action==='cancel'&&admin&&p.status==='booked'&&p.appointment&&!p.move){
+      const reason=params(b.reason,1600);
+      if(!reason)return reject('Укажи причину отмены.');
+      reservation=updateReservation('confirmed','cancelled');
+      delete p.appointment;delete p.selected;delete p.expires;
+      p.slots=[];p.status='ready';add('artist',reason);
+      send=notice('Сеанс Flash отменён',reason+' Алекс сможет предложить новые даты.');
+    }else if(b.action==='restore'&&admin&&p.status==='completed'&&p.appointment&&p.completedAt&&Date.now()-Date.parse(p.completedAt)<7*86400000){
+      p.status='booked';delete p.completedAt;add('system','Мастер отменил отметку о завершении сеанса.');
     }else if(b.action==='complete'&&admin&&p.status==='booked'&&!p.move&&p.appointment&&p.duration&&Date.parse(p.appointment)+p.duration*60000<=Date.now()){
-      p.status='completed';add('artist','Сеанс завершён.');
+      p.status='completed';p.completedAt=now;add('artist','Сеанс завершён.');
     }else if(b.action==='message'&&p.status!=='closed'){
       const message=params(b.text,4000);
       if(!message)return reject('Напиши сообщение.');

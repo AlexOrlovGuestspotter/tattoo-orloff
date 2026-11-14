@@ -1,19 +1,18 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
-import {ArrowLeft,ArrowRight,Heart,X,CalendarDays,Check} from 'lucide-react';
-import {BodyMap,CityPicker,SizePicker} from './intake-controls';
+import {ArrowLeft,ArrowRight,Heart,X,CalendarDays,Check,Upload,PenLine,ArrowUpRight} from 'lucide-react';
+import {BodyMap,CityPicker,SizePicker,PeriodCalendar} from './intake-controls';
 import {Marker} from './placement-marker';
 import {findBodyZone,type BodySide} from './body-zones';
-import {cities,cityName,defaultStudioAddress,studioZone,studioZoneLabel,sessionDurations,localSessionTime} from './model';
+import {cities,cityName,defaultStudioAddress,studioZone,studioZoneLabel,sessionDurations,localSessionTime,sessionPreparationGuide,studioClock} from './model';
 import {flashCatalog,flashTiers,flashQuote,flashStatus,type FlashBooking,type FlashDesign} from './flash-data';
-import {Modal,ProjectChat,date,time as clock} from './project-ui';
+import {Modal,ProjectChat,SlotTime,date,time as clock} from './project-ui';
 import {ArtistCalendar} from './artist-calendar';
 import type {Project} from './model';
 import './flash.css';
 
 const shades=['#fffdf8','#f2d1ba','#d79c78','#a77359','#795441'];
 const dollars=(n:number)=>'$'+n.toLocaleString('en-US');
-const dateLabel=(date:string,city:string)=>new Intl.DateTimeFormat('ru-RU',{dateStyle:'long',timeStyle:'short',timeZone:studioZone(city)}).format(new Date(date));
 const number=(i:FlashDesign)=>i.design_number ? 'Bugs №'+i.design_number : '№'+(flashCatalog.findIndex(x=>x.id===i.id)+1);
 function minimum(d:FlashDesign){
   const size=d.size_inches;
@@ -98,57 +97,83 @@ export default function Flash({studio=false}:{studio?:boolean}){
 
 function FlashForm({design,auth,onCancel,onDone}:{design:FlashDesign;auth?:boolean;onCancel:()=>void;onDone:(p:FlashBooking)=>void}){
   const base=design.size_inches??7;
-  const min=design.size_rule==='maximum'?1:base;
-  const max=design.size_rule==='maximum'?base:20;
-  const [size,setSize]=useState(base),[region,setRegion]=useState(''),[side,setSide]=useState<BodySide>('front'),[mark,setMark]=useState<File>();
-  const [marker,setMarker]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
-  const [contacts,setContacts]=useState(false),[city,setCity]=useState('');
+  const key='orloff-flash-draft:'+design.id;
+  const [draft,setDraft]=useState({size:base,region:'',side:'front' as BodySide,city:'',dateStart:'',dateEnd:'',detail:'',motif:'',name:'',email:'',photo:'',mark:''});
+  const [hydrated,setHydrated]=useState(false);
+  const [image,setImage]=useState<File>(),[annotation,setAnnotation]=useState<File>();
+  const [marker,setMarker]=useState<'photo'|'body'>(),[busy,setBusy]=useState(false),[error,setError]=useState('');
+  const [preview,setPreview]=useState('');
   const requestId=useRef('');
-  const total=flashQuote(design,size,region,side);
-  const price=total===null?'Стоимость рассчитает Алекс':dollars(total);
-  async function submit(form:HTMLFormElement){
+  useEffect(()=>{try{const saved=sessionStorage.getItem(key);if(saved)setDraft(x=>({...x,...JSON.parse(saved)}));}catch{}setHydrated(true);},[key]);
+  useEffect(()=>{if(hydrated)try{sessionStorage.setItem(key,JSON.stringify(draft));}catch{}},[hydrated,key,draft]);
+  useEffect(()=>{if(!image){setPreview(draft.photo?'/api/assets?id='+encodeURIComponent(draft.photo):'');return;}const url=URL.createObjectURL(image);setPreview(url);return()=>URL.revokeObjectURL(url);},[image,draft.photo]);
+  const {size,region,side,city,dateStart,dateEnd}=draft;
+  const set=<K extends keyof typeof draft>(field:K,value:(typeof draft)[K])=>setDraft(x=>({...x,[field]:value}));
+  const total=flashQuote(design,size,region,side),price=total===null?'Стоимость рассчитает Алекс':dollars(total);
+  async function attach(file?:File,mark=false){
+    if(!file)return;
+    if(!['image/png','image/jpeg','image/webp'].includes(file.type)||!file.size||file.size>12*1024*1024){setError('Выбери JPG, PNG или WebP до 12 МБ.');return;}
+    setError('');
+    if(mark)setAnnotation(file);else{setImage(file);set('photo','');}
+    if(auth!==true)return;
+    setBusy(true);
+    try{const id=await upload(file);if(mark){set('mark',id);setAnnotation(undefined);}else{set('photo',id);setImage(undefined);}}
+    catch(e){setError((e as Error).message);}finally{setBusy(false);}
+  }
+  async function submit(){
     if(busy||auth!==true||!region||!city)return;
+    if((dateStart||dateEnd)&&(!dateStart||!dateEnd||dateEnd<=dateStart)){setError('Отметь начало и конец удобного периода.');return;}
     setBusy(true);setError('');
     try{
-      const fields=new FormData(form);
-      const markId=mark?await upload(mark):'';
+      const photo=image?await upload(image):draft.photo;
+      const mark=annotation?await upload(annotation):draft.mark;
       requestId.current||=crypto.randomUUID();
-      onDone(await request('create',{id:requestId.current,designId:design.id,size,region,side,mark:markId,detail:fields.get('detail'),motif:fields.get('motif'),name:fields.get('name'),email:fields.get('email'),city}));
+      const booking=await request('create',{...draft,photo,mark,id:requestId.current,designId:design.id});
+      try{sessionStorage.removeItem(key);}catch{}onDone(booking);
     }catch(e){setError((e as Error).message);}finally{setBusy(false);}
   }
-  return <section className="flash-work">
-    <button className="text-link" disabled={busy} onClick={onCancel}><ArrowLeft size={16}/> К дизайнам</button>
-    <div className="flash-preview"><img src={design.png} alt=""/><div><h1>{design.title}</h1><p>{size.toLocaleString('ru-RU')}″ · <strong>{price}</strong></p></div></div>
-    <form onSubmit={e=>{e.preventDefault();if(contacts)void submit(e.currentTarget);else if(region&&city){setContacts(true);window.scrollTo(0,0);}}}>
-      <fieldset hidden={contacts}>
-        <legend>Место и размер</legend>
-        <BodyMap flash region={region} side={side} onChange={(zone,nextSide)=>{setRegion(zone?.id||'');setSide(nextSide);setMark(undefined);}}/>
-        <SizePicker value={size} onChange={setSize} min={min} max={max} showPrice={false}/>
-        <div className="flash-live-price"><span>{total===null?'Индивидуальный расчёт':'Ориентировочная стоимость'}</span><output aria-live="polite">{price}</output></div>
-        <label className="field">Уточни место на теле<textarea name="detail" maxLength={1600} placeholder="Например, ближе к внутренней стороне предплечья"/></label>
-        <button type="button" className="btn light" onClick={()=>setMarker(!marker)}>{mark?'Изменить отметку':'Уточнить расположение на силуэте'}</button>
-        {marker&&<Marker body initialSide={side} onSave={f=>{setMark(f);setMarker(false);}}/>}
-        {mark&&<p>Отметка сохранена.</p>}
-        {design.kind==='choose_one'&&<label className="field">Какой мотив из листа ты выбрал?<input name="motif" required maxLength={300}/></label>}
-        <CityPicker value={city} onChange={setCity}/>
-        <button className="btn orange" disabled={!region||!city}>Продолжить</button>
-      </fieldset>
-      {contacts&&<fieldset>
-        <legend>Контактные данные</legend>
-        <p>{cityName(city)} · {findBodyZone(region,side)?.label}</p>
-        <label className="field">Имя<input name="name" required maxLength={100} autoComplete="name"/></label>
-        <label className="field">Email<input name="email" type="email" required maxLength={254} autoComplete="email"/></label>
-        {auth===false?<a className="btn" href={'/signin-with-chatgpt?return_to='+encodeURIComponent('/flash?design='+design.id)}>Войти через ChatGPT</a>:<button className="btn orange" disabled={busy||auth!==true}>Запросить точную цену</button>}
-        <button type="button" className="text-link" disabled={busy} onClick={()=>setContacts(false)}>Изменить параметры</button>
-      </fieldset>}
+  return <section className="application flash-application">
+    <aside><button className="text-link" type="button" disabled={busy} onClick={onCancel}><ArrowLeft size={16}/> К дизайнам</button><span className="eyebrow">ТВОЯ ЗАЯВКА</span><h1>{design.title}</h1><div className="flash-preview"><img src={design.png} alt={design.title}/><strong>{size.toLocaleString('ru-RU')}″ · {price}</strong></div></aside>
+    <form className="form-panel" onSubmit={e=>{e.preventDefault();void submit();}}>
+      <h2>Где и когда тебе удобно?</h2>
+      <CityPicker value={city} onChange={next=>setDraft(x=>({...x,city:next,dateStart:'',dateEnd:''}))}/>
+      <p className="fine">Бостон — основной город Алекса.</p>
+      <details className="creative-details" open={dateStart?true:undefined}><summary>Когда тебе удобно?</summary>
+        {city?<PeriodCalendar key={city} city={city} start={dateStart} end={dateEnd} onChange={(from,to)=>setDraft(x=>({...x,dateStart:from,dateEnd:to}))}/>:<p>Сначала выбери город.</p>}
+      </details>
+      <h2>Место и размер.</h2>
+      <BodyMap flash region={region} side={side} onChange={(zone,nextSide)=>setDraft(x=>({...x,region:zone?.id||'',side:nextSide}))}/>
+      <SizePicker value={size} onChange={n=>set('size',n)} min={design.size_rule==='maximum'?1:base} max={design.size_rule==='maximum'?base:12} showPrice={false}/>
+      <div className="flash-live-price"><span>{total===null?'Индивидуальный расчёт':'Ориентировочная стоимость'}</span><output aria-live="polite">{price}</output></div>
+      <label className="field">Уточни место на теле<textarea value={draft.detail} onChange={e=>set('detail',e.target.value)} maxLength={1600}/></label>
+      <div className="field"><span>Фото участка тела</span><small>Фото поможет с композицией. Покажи нужную область и отметь место для татуировки.</small>
+        <label className="upload-zone compact"><Upload size={20}/><span>{image?.name||'Загрузить фото участка тела'}</span><input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e=>void attach(e.target.files?.[0])}/></label>
+      </div>
+      {preview&&<div className="placement-preview"><img src={preview} alt="Фото участка тела"/><button type="button" className="btn light" onClick={()=>setMarker('photo')}><PenLine size={16}/>Отметить место на фото</button><button type="button" className="text-link" onClick={()=>{setImage(undefined);set('photo','');}}>Удалить фото</button></div>}
+      <button type="button" className="btn light full" onClick={()=>setMarker('body')}><PenLine size={17}/>Уточнить расположение на силуэте</button>
+      {(annotation||draft.mark)&&<p className="fine">Отметка сохранена. <button type="button" className="text-link" onClick={()=>{setAnnotation(undefined);set('mark','');}}>Удалить отметку</button></p>}
+      <p className="fine">Фото тела остаётся внутри проекта.</p>
+      {design.kind==='choose_one'&&<label className="field">Какой мотив из листа ты выбрал?<input required maxLength={300} value={draft.motif} onChange={e=>set('motif',e.target.value)}/></label>}
+      <h2>Проверим детали.</h2>
+      <div className="review-block"><dl className="review-details">
+        <div><dt>Город и сроки</dt><dd>{city?cityName(city):'Выбери город'}{dateStart&&dateEnd&&<p>{date(dateStart)} — {date(dateEnd)}</p>}</dd></div>
+        <div><dt>Место и размер</dt><dd>{findBodyZone(region,side)?.label||'Выбери участок'} · {size.toLocaleString('ru-RU')}″</dd></div>
+      </dl></div>
+      <label className="field">Твоё имя <b>*</b><input required maxLength={100} autoComplete="name" value={draft.name} onChange={e=>set('name',e.target.value)}/></label>
+      <label className="field">Твоя электронная почта <b>*</b><input type="email" required maxLength={254} autoComplete="email" value={draft.email} onChange={e=>set('email',e.target.value)}/></label>
+      {error&&<p role="alert" className="field-error">{error}</p>}
+      <div className="form-actions">{auth===false?<a className="btn" href={'/signin-with-chatgpt?return_to='+encodeURIComponent('/flash?design='+design.id)}>Войти через ChatGPT</a>:<button className="btn orange" disabled={busy||auth!==true||!city||!region}>Запросить точную цену <ArrowRight size={17}/></button>}</div>
     </form>
-    {error&&<p role="alert">{error}</p>}
+    {marker&&<Modal title="Уточнить расположение" onClose={()=>setMarker(undefined)}><Marker base={marker==='photo'?preview:undefined} body={marker==='body'} initialSide={side} onSave={f=>{setMarker(undefined);void attach(f,true);}}/></Modal>}
   </section>;
 }
 
 const local=(start:string,city:string)=>new Date(start).toLocaleString('sv-SE',{timeZone:studioZone(city)}).replace(' ','T').slice(0,16);
-const slotLabel=(start:string,city:string)=>dateLabel(start,city)+' · '+studioZoneLabel(city,start);
-const paymentLink=<a className="btn light" href="https://venmo.com/u/aleksorlove" target="_blank" rel="noreferrer">Открыть Venmo ↗</a>;
+const slotLabel=(start:string,city:string,duration?:number)=>date(start,city)+' · '+(duration?'с '+studioClock(start,city)+' до '+clock(new Date(Date.parse(start)+duration*60000).toISOString(),city):clock(start,city))+' · '+studioZoneLabel(city,start);
+const paymentLink=<a className="btn light" href="https://venmo.com/u/aleksorlove" target="_blank" rel="noreferrer">Оплатить в Venmo <ArrowUpRight size={17}/></a>;
+function ProofPicker({file,onSelect,busy}:{file?:File;onSelect:(file?:File)=>void;busy:boolean}){
+  return <label className="upload-zone compact"><Upload size={17}/><span>{file?.name||'Выбрать скриншот оплаты'}</span><input aria-label="Скриншот оплаты Venmo" type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e=>onSelect(e.target.files?.[0])}/></label>;
+}
 
 export function FlashStudioCard({id,calendar,onBack,onUpdate}:{id:string;calendar:Project[];onBack:()=>void;onUpdate:()=>void}){
   const [booking,setBooking]=useState<FlashBooking>(),[error,setError]=useState('');
@@ -171,7 +196,7 @@ function BookingCard({booking:p,studio,calendar,onChange}:{booking:FlashBooking;
   const estimate=d?flashQuote(d,p.size,p.region,p.side):null;
   const [busy,setBusy]=useState(false),[error,setError]=useState(''),[file,setFile]=useState<File>();
   const [start,setStart]=useState(''),[confirm,setConfirm]=useState<'booking'|'move'>(),[price,setPrice]=useState(String(p.total??p.estimate??'')),[reason,setReason]=useState(''),[message,setMessage]=useState('');
-  const [moving,setMoving]=useState(false),[moveCity,setMoveCity]=useState(p.city),[moveFile,setMoveFile]=useState<File>();
+  const [offering,setOffering]=useState<'session'|'move'>(),[moving,setMoving]=useState(false),[decision,setDecision]=useState<'decline'|'close'|'cancel'>(),[moveCity,setMoveCity]=useState(p.city),[moveFile,setMoveFile]=useState<File>();
   const [time,setTime]=useState(Date.now());
   const phase=['offered','priced'].includes(p.status)&&Date.parse(p.expires||'')<=time?'expired':p.status;
   const late=p.appointment&&Date.parse(p.appointment)-time<7*86400000;
@@ -186,15 +211,17 @@ function BookingCard({booking:p,studio,calendar,onChange}:{booking:FlashBooking;
       onChange(await request(action,{id:p.id,studio,...data,...(image?{proof:await upload(image)}:{})}));
       if(action==='message')setMessage('');
       if(action==='reschedule')setMoving(false);
+      if(action==='offer'||action==='offerMove')setOffering(undefined);
       if(action==='proof'){setFile(undefined);setStart('');}
-      setConfirm(undefined);
+      setConfirm(undefined);setDecision(undefined);
     }catch(e){setError((e as Error).message);}finally{setBusy(false);}
   }
   return <article className={studio?'flash-project':'flash-booking'}>
     <div className="workspace-heading"><div><p className="flash-status">Flash · {flashStatus[phase]}</p><h1>{d?.title||'Флеш'}</h1>{p.orderNumber&&<p>Заказ № {p.orderNumber}</p>}<p>{p.name} · {cityName(p.city)} · {p.size}″ · {findBodyZone(p.region,p.side)?.label} · {p.side==='front'?'спереди':'сзади'}</p></div></div>
     <div className="project-columns"><section><div className="flash-project-controls">
     {p.detail&&<p>{p.detail}</p>}
-    {p.mark&&<p><a href={'/api/assets?id='+p.mark} target="_blank" rel="noreferrer">Открыть отметку на теле ↗</a></p>}
+    {p.dateStart&&p.dateEnd&&<p>Удобный период: {date(p.dateStart)} — {date(p.dateEnd)}</p>}
+    {(p.photo||p.mark)&&<div className="attachments">{[[p.photo,'Фото участка тела'],[p.mark,'Отметка расположения']].map(([id,label])=>id&&<a key={label} href={'/api/assets?id='+encodeURIComponent(id)} target="_blank" rel="noreferrer"><img src={'/api/assets?id='+encodeURIComponent(id)} alt=""/>{label} <ArrowUpRight size={13}/></a>)}</div>}
     {p.total===null&&(estimate!==null?<p>Ориентировочная стоимость <strong>{dollars(estimate)}</strong></p>:<p>Стоимость рассчитает Алекс.</p>)}
     {p.total!==null&&p.deposit!==null&&<dl className="flash-breakdown flash-summary">
       <div><dt>Итоговая стоимость</dt><dd>{dollars(p.total)}</dd></div>
@@ -210,19 +237,19 @@ function BookingCard({booking:p,studio,calendar,onChange}:{booking:FlashBooking;
       <button className="btn orange" disabled={busy}>{phase==='priced'?'Обновить цену':'Утвердить размер и расположение, отправить цену'}</button>
     </form>}
     {studio&&p.paid&&['expired','offered','ready','dates'].includes(phase)&&
-      <OfferForm key={p.expires||p.status} booking={p} calendar={calendar} busy={busy} onSend={data=>act('offer',data)}/>}
+      <button className="btn light" onClick={()=>{setError('');setOffering('session');}}>{phase==='offered'?'Предложить другое время':'Предложить время'}</button>}
     {!studio&&phase==='priced'&&<form className="note" onSubmit={e=>{e.preventDefault();if(file)void act('proof',{expires:p.expires},file);}}>
-      <h3>Подтвердить цену и отправить депозит</h3>
+      <h3>Оплата через Venmo</h3>
       <p>Предложение действует до {slotLabel(p.expires!,p.city)}. Переведи {dollars(p.deposit!)} на @aleksorlove и прикрепи скриншот.</p>
-      {paymentLink}<label className="field">Скриншот оплаты<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>setFile(e.target.files?.[0])}/></label>
-      <button className="btn orange" disabled={busy||!file}>Подтвердить цену и отправить скриншот</button>
+      {paymentLink}<ProofPicker file={file} onSelect={setFile} busy={busy}/>
+      <button className="btn orange" disabled={busy||!file}>Принять предложение и отправить скриншот <ArrowUpRight size={17}/></button>
     </form>}
     {phase==='offered'&&<div className="note">
       <h3>{studio?'Отправленные даты':'Выбери дату сеанса'}</h3>
       <p>Действует до {slotLabel(p.expires!,p.city)}.</p>
-      {studio?p.slots.map(s=><p key={s}>{slotLabel(s,p.city)}</p>):<>
-        {!p.paid&&<><p>Переведи {dollars(p.deposit!)} на @aleksorlove и прикрепи скриншот.</p>{paymentLink}<label className="field">Скриншот оплаты<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>setFile(e.target.files?.[0])}/></label></>}
-        <div className="slot-options">{p.slots.map(s=><button key={s} disabled={busy||Date.parse(s)<=time||!p.paid&&!file} onClick={()=>{setStart(s);setConfirm('booking');setError('');}}><CalendarDays size={18}/>{slotLabel(s,p.city)}</button>)}</div>
+      {studio?p.slots.map(s=><p key={s}>{slotLabel(s,p.city,p.duration)}</p>):<>
+        {!p.paid&&<><p>Переведи {dollars(p.deposit!)} на @aleksorlove и прикрепи скриншот.</p>{paymentLink}<ProofPicker file={file} onSelect={setFile} busy={busy}/></>}
+        <div className="slot-options">{p.slots.map(s=><button key={s} disabled={busy||Date.parse(s)<=time||!p.paid&&!file} onClick={()=>{setStart(s);setConfirm('booking');setError('');}}><CalendarDays size={18}/>{slotLabel(s,p.city,p.duration)}</button>)}</div>
       </>}
     </div>}
     {!studio&&p.paid&&['ready','dates'].includes(phase)&&<p>Алекс предложит даты на утверждение.</p>}
@@ -237,26 +264,41 @@ function BookingCard({booking:p,studio,calendar,onChange}:{booking:FlashBooking;
       </form>
     </div>:<p role="status">{p.selected?'Скриншот получен. Алекс проверит депозит. Сеанс пока не забронирован.':'Скриншот получен. Алекс проверит депозит и предложит даты.'}</p>)}
     {!studio&&['expired','ready','frozen'].includes(phase)&&<button className="btn light" disabled={busy} onClick={()=>act('newDates')}>{phase==='frozen'?'Возобновить и запросить новые даты':'Запросить новые даты'}</button>}
-    {p.appointment&&['booked','completed'].includes(phase)&&<p><strong>{slotLabel(p.appointment,p.city)}</strong> · {p.address}{p.move?.feeDue&&' · прежнее время освобождено'}</p>}
-    {!studio&&phase==='booked'&&p.appointment&&Date.parse(p.appointment)>time&&!p.move&&<>
-      <button className="btn light" onClick={()=>setMoving(!moving)}>Перенести сеанс</button>
-      {moving&&<form className="flash-summary" onSubmit={e=>{e.preventDefault();const fields=new FormData(e.currentTarget);void act('reschedule',{city:moveCity,from:fields.get('from'),to:fields.get('to')},late?moveFile:undefined);}}>
+    {p.appointment&&['booked','completed'].includes(phase)&&<div className="booked-info">
+      <CalendarDays/><strong>{date(p.appointment,p.city)}</strong><span>{studioClock(p.appointment,p.city)} – {clock(new Date(Date.parse(p.appointment)+(p.duration||120)*60000).toISOString(),p.city)}</span><span>{cityName(p.city)}</span>{p.address&&<p>{p.address}</p>}
+      {p.move?.feeDue?<p>Прежнее время освобождено.</p>:<section lang="en" aria-label="How to prepare for your tattoo session"><h3>How to prepare for your tattoo session</h3>{sessionPreparationGuide.map(paragraph=><p key={paragraph}>{paragraph}</p>)}</section>}
+      <p>Если планы изменятся, напиши Алексу.</p>
+    </div>}
+    {!studio&&phase==='booked'&&p.appointment&&Date.parse(p.appointment)>time&&!p.move&&<button className="text-link" onClick={()=>{setError('');setMoving(true);}}>Перенести мой сеанс</button>}
+    {moving&&<Modal title="Перенести мой сеанс" onClose={()=>{if(!busy)setMoving(false);}}>
+      <p>Укажи удобный диапазон. {late?'Текущая запись освободится при отправке запроса.':'Текущая запись останется в силе, пока ты не подтвердишь новое время.'}</p>
+      <form onSubmit={e=>{e.preventDefault();const fields=new FormData(e.currentTarget);void act('reschedule',{city:moveCity,from:fields.get('from'),to:fields.get('to')},late?moveFile:undefined);}}>
         <label className="field">Город<CitySelect value={moveCity} onChange={setMoveCity}/></label>
-        <label className="field">С<input type="date" name="from" required/></label>
-        <label className="field">По<input type="date" name="to" required/></label>
-        {late?<><p>До сеанса меньше 7 дней. Плата за перенос $100 не входит в цену татуировки. При отправке запроса текущее время освободится.</p>{paymentLink}<label className="field">Скриншот оплаты переноса<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>setMoveFile(e.target.files?.[0])}/></label></>:<p>Текущее время сохранится до подтверждения новой даты.</p>}
-        <button className="btn orange" disabled={busy||!!late&&!moveFile}>Запросить перенос</button>
-      </form>}
-    </>}
+        <div className="two-col"><label className="field">С<input type="date" name="from" required/></label><label className="field">По<input type="date" name="to" required/></label></div>
+        {late&&<><p>До сеанса меньше 7 дней. Плата за перенос $100 не входит в цену татуировки.</p>{paymentLink}<ProofPicker file={moveFile} onSelect={setMoveFile} busy={busy}/></>}
+        {error&&<p role="alert">{error}</p>}<button className="btn" disabled={busy||!!late&&!moveFile}>Отправить запрос</button>
+      </form>
+    </Modal>}
     {p.move&&<div className="flash-summary"><h3>Перенос сеанса</h3><p>{cityName(p.move.city)} · {p.move.from} – {p.move.to}</p>
-      {studio?<OfferForm booking={p} calendar={calendar} busy={busy} move onSend={data=>act('offerMove',data)}/>:p.move.slots?.map(s=><button key={s} className="btn light" disabled={busy||Date.parse(s)<=time} onClick={()=>{setStart(s);setConfirm('move');setError('');}}>Подтвердить {slotLabel(s,p.move!.city)}</button>)||<p>Алекс предложит новые даты.</p>}
+      {studio?<button className="btn light" onClick={()=>{setError('');setOffering('move');}}>Предложить новое время</button>:p.move.slots?<div className="slot-options">{p.move.slots.map(s=><button key={s} disabled={busy||Date.parse(s)<=time} onClick={()=>{setStart(s);setConfirm('move');setError('');}}><CalendarDays size={18}/>{slotLabel(s,p.move!.city,p.duration)}</button>)}</div>:<p>Алекс предложит новые даты.</p>}
     </div>}
     {studio&&phase==='booked'&&!p.move&&p.appointment&&Date.parse(p.appointment)+(p.duration||0)*60000<=time&&<button className="btn light" disabled={busy} onClick={()=>act('complete')}>Отметить сеанс завершённым</button>}
-    {error&&!confirm&&<p role="alert">{error}</p>}
+    {studio&&phase==='submitted'&&<button className="btn light" onClick={()=>{setReason('');setError('');setDecision('decline');}}>Вежливо отказать</button>}
+    {studio&&phase==='booked'&&!p.move&&<button className="btn light" onClick={()=>{setReason('');setError('');setDecision('cancel');}}>Отменить запись</button>}
+    {studio&&phase==='completed'&&p.completedAt&&time-Date.parse(p.completedAt)<7*86400000&&<button className="btn light" disabled={busy} onClick={()=>act('restore')}>Восстановить проект</button>}
+    {!studio&&!p.appointment&&!p.paid&&!['closed','review'].includes(phase)&&<button className="text-link" onClick={()=>{setError('');setDecision('close');}}>Закрыть проект</button>}
+    {error&&!confirm&&!decision&&!offering&&!moving&&<p role="alert">{error}</p>}
     </div>
-    {phase!=='closed'&&<div className="conversation"><h3>Сообщение {studio?'клиенту':'Алексу'}</h3><form onSubmit={e=>{e.preventDefault();void act('message',{text:message});}}><textarea aria-label="Сообщение" required maxLength={4000} value={message} onChange={e=>setMessage(e.target.value)}/><button className="btn" disabled={busy||!message.trim()}>Отправить сообщение</button></form></div>}
+    {phase!=='closed'&&<div className="conversation"><h3>Сообщение {studio?'клиенту':'Алексу'}</h3><form onSubmit={e=>{e.preventDefault();void act('message',{text:message});}}><textarea aria-label={studio?"Сообщение клиенту":"Сообщение Алексу"} placeholder="Твой вопрос или дополнительные детали…" required maxLength={4000} value={message} onChange={e=>setMessage(e.target.value)}/><button className="btn" disabled={busy||!message.trim()}>Отправить сообщение <ArrowUpRight size={17}/></button></form></div>}
     <ProjectChat p={{history:p.history||[],name:p.name,city:p.city,due:'',versions:[]}} artist={studio}/>
     </section><aside className="project-aside">{d&&<div className="design-card"><div className="design-head"><span className="eyebrow">Готовый дизайн Flash</span></div><div className="design-image"><img src={d.png} alt={d.title}/></div></div>}{p.motif&&<p>Мотив: {p.motif}</p>}</aside></div>
+    {decision&&<Modal title={decision==='cancel'?'Отменить запись':decision==='decline'?'Отклонить заявку':'Закрыть проект?'} onClose={()=>{if(!busy)setDecision(undefined);}}>
+      {decision!=='close'&&<label className="field">Причина<textarea value={reason} onChange={e=>setReason(e.target.value)}/></label>}
+      {error&&<p role="alert">{error}</p>}<button className="btn" disabled={busy||decision!=='close'&&!reason.trim()} onClick={()=>act(decision,{reason})}>Подтвердить</button>
+    </Modal>}
+    {offering&&<Modal title={offering==='move'?'Варианты переноса':phase==='offered'?'Предложить другое время':'Предложить время'} onClose={()=>{if(!busy)setOffering(undefined);}}>
+      <OfferForm booking={p} calendar={calendar} busy={busy} move={offering==='move'} error={error} onSend={data=>act(offering==='move'?'offerMove':'offer',data)}/>
+    </Modal>}
     {confirm&&<Modal title="Подтвердить время сеанса?" onClose={()=>{if(!busy)setConfirm(undefined);}}>
       <p>Вы уверены, что хотите записаться на {date(start,confirm==='move'?p.move!.city:p.city)} в {clock(start,confirm==='move'?p.move!.city:p.city)}?</p>
       {error&&<p role="alert">{error}</p>}
@@ -269,7 +311,7 @@ function CitySelect({value,onChange}:{value?:string;onChange?:(city:string)=>voi
   return <select name="city" required value={value} defaultValue={value===undefined?'':undefined} onChange={onChange?e=>onChange(e.target.value):undefined}><option value="" disabled>Выбери город</option>{cities.map(c=><option value={c} key={c}>{cityName(c)}</option>)}</select>;
 }
 
-function OfferForm({booking:p,calendar,busy,move,onSend}:{booking:FlashBooking;calendar:Project[];busy:boolean;move?:boolean;onSend:(data:object)=>void}){
+function OfferForm({booking:p,calendar,busy,move,error,onSend}:{booking:FlashBooking;calendar:Project[];busy:boolean;move?:boolean;error:string;onSend:(data:object)=>void}){
   const city=move?p.move!.city:p.city;
   const existing=move?p.move?.slots:p.slots;
   const [slots,setSlots]=useState(existing?.length?existing.map(s=>local(s,city)):['']);
@@ -282,17 +324,16 @@ function OfferForm({booking:p,calendar,busy,move,onSend}:{booking:FlashBooking;c
     return calendar.some(event=>event.id!==p.id&&event.appointment&&(!event.flashStatus||['booked','completed','offered'].includes(event.status))&&
       (Date.parse(event.appointment.start)<end&&Date.parse(event.appointment.end)>start||event.appointment.city!==city&&local(event.appointment.start,event.appointment.city).slice(0,10)===value.slice(0,10)));
   });
-  return <form className="flash-summary" onSubmit={e=>{e.preventDefault();if(!conflicts)onSend({slots,duration,address,confirmed});}}>
-    <h3>{move?'Предложить перенос':'Даты на утверждение'}</h3>
+  return <form onSubmit={e=>{e.preventDefault();if(!conflicts)onSend({slots,duration,address,confirmed});}}>
     {!move&&<label className="field">Длительность<select value={duration} onChange={e=>setDuration(Number(e.target.value))}>{sessionDurations.map(n=><option value={n} key={n}>{n} мин</option>)}</select></label>}
     <p>Местное время, {cityName(city)}.</p>
     <button type="button" className="btn light" onClick={()=>setCalendarOpen(!calendarOpen)}>{calendarOpen?'Скрыть календарь':'Открыть календарь'}</button>
     {calendarOpen&&<div className="artist-calendar-panel"><ArtistCalendar projects={calendar} onOpen={()=>{}} onPick={day=>setSlots(old=>{const empty=old.findIndex(s=>!s);return empty>=0?old.map((s,i)=>i===empty?day+'T13:00':s):old.length<3?[...old,day+'T13:00']:old;})}/></div>}
-    {slots.map((v,i)=><label key={i} className="field">Вариант {i+1}<input type="datetime-local" step={600} required value={v} onChange={e=>setSlots(x=>x.map((old,j)=>i===j?e.target.value:old))}/>{i>0&&<button type="button" className="text-link" onClick={()=>setSlots(x=>x.filter((_,j)=>i!==j))}>Удалить вариант</button>}</label>)}
+    {slots.map((v,i)=><label key={i} className="field">Вариант {i+1}<SlotTime value={v} onChange={value=>setSlots(x=>x.map((old,j)=>i===j?value:old))}/>{i>0&&<button type="button" className="text-link" onClick={()=>setSlots(x=>x.filter((_,j)=>i!==j))}>Удалить вариант</button>}</label>)}
     {slots.length<3&&<button type="button" className="text-link" onClick={()=>setSlots(x=>[...x,''])}>Добавить дату</button>}
     {conflicts&&<p role="alert">Одно из предложенных окон пересекается с сеансом или удерживаемым временем.</p>}
     <label className="field">Адрес студии<input required value={address} onChange={e=>setAddress(e.target.value)}/></label>
     {move&&p.move?.proof&&!p.move.confirmed&&<><a href={'/api/assets?id='+p.move.proof}>Скриншот оплаты переноса</a><label className="check-card"><input type="checkbox" required checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/>Плата за перенос $100 поступила</label></>}
-    <button className="btn orange" disabled={busy||conflicts}>{move?'Отправить варианты':'Отправить даты на утверждение'}</button>
+    {error&&<p role="alert">{error}</p>}<button className="btn full" disabled={busy||conflicts||slots.some(s=>!s||!Number.isFinite(Date.parse(localSessionTime(s,city))))}>{move?'Отправить варианты':'Отправить даты на утверждение'}</button>
   </form>;
 }
