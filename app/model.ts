@@ -2,7 +2,7 @@ export type Asset={id:string;name:string;type:string;size:number};
 export type Version={id:string;asset:Asset;note:string;created:string;round:number};
 export type Entry={id:string;kind:string;text:string;created:string;assets?:Asset[]};
 export type Mail={id:string;subject:string;text:string;created:string;status:string};
-export type Project={id:string;completedAt?:string; revisionProposal?:{due:string;fee:number;text:string;resumeStatus:string}; reschedule?:{city?:string;from:string;to:string;feeDue:boolean;feeConfirmed:boolean;proof?:Asset;offer?:SessionOffer};sessionOffer?:SessionOffer;venmoAccepted?:string;venmoProof?:Asset;rebookingRequired?:boolean;rebookingProof?:Asset;orderNumber?:string;name:string;email:string;instagram?:string;dateStart?:string;dateEnd?:string;timingNotes?:string;bodyRegion?:string;bodySide?:'front'|'back';placementDetail?:string;sizeInches?:number;title:string;idea:string;ideaRu?:string;meaning:string;composition:string;keep:string;avoid:string;links:string;examples:string;city:string;placement:string;size:string;budget:string;dates:string;otherArtist:boolean;artistDetails:string;reuse:boolean;marketing:boolean;assets:Asset[];body?:Asset;status:string;created:string;updated:string;fee:number;credit:number;estimate:string;deposit:number;due:string;offerExpires:string;duration:number;rounds:number;extraAllowed:boolean;extraDenied?:boolean;delivery?:Asset;paid:boolean;depositPaid:boolean;versions:Version[];approvedVersion?:string;history:Entry[];mail:Mail[];lastClientWait?:string;frozenAt?:string;statusBeforeFreeze?:string;appointment?:{start:string;end:string;city:string;address?:string;prep?:string};support:boolean;demo?:boolean};
+export type Project={id:string;completedAt?:string; revisionToClarify?:number; revisionProposal?:{due:string;fee:number;text:string;resumeStatus:string}; reschedule?:{city?:string;from:string;to:string;feeDue:boolean;feeConfirmed:boolean;proof?:Asset;offer?:SessionOffer};sessionOffer?:SessionOffer;venmoAccepted?:string;venmoProof?:Asset;rebookingRequired?:boolean;rebookingProof?:Asset;orderNumber?:string;name:string;email:string;instagram?:string;dateStart?:string;dateEnd?:string;timingNotes?:string;bodyRegion?:string;bodySide?:'front'|'back';placementDetail?:string;sizeInches?:number;title:string;idea:string;ideaRu?:string;meaning:string;composition:string;keep:string;avoid:string;links:string;examples:string;city:string;placement:string;size:string;budget:string;dates:string;otherArtist:boolean;artistDetails:string;reuse:boolean;marketing:boolean;assets:Asset[];body?:Asset;status:string;created:string;updated:string;fee:number;credit:number;estimate:string;deposit:number;due:string;offerExpires:string;duration:number;rounds:number;extraAllowed:boolean;extraDenied?:boolean;delivery?:Asset;paid:boolean;depositPaid:boolean;versions:Version[];approvedVersion?:string;history:Entry[];mail:Mail[];lastClientWait?:string;frozenAt?:string;statusBeforeFreeze?:string;appointment?:{start:string;end:string;city:string;address?:string;prep?:string};support:boolean;demo?:boolean};
 export const studioDay=(d:Date,city:string)=>new Intl.DateTimeFormat('en-CA',{timeZone:studioZone(city),year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
 export function afterSessionDay(p:Pick<Project,'status'|'appointment'>,now=new Date()){
  const a=p.appointment;
@@ -13,7 +13,11 @@ export type Slot={id:string;city:string;start:string;end:string;location:string}
 export const statuses:Record<string,string>={submitted:"Запрос отправлен",questions:"Алекс задал вопрос",offered:"Предложение отправлено",offer_expired:"Срок предложения истёк",queued:"Оплата эскиза подтверждена",review:"Эскиз готов",revision:"Вносим изменения",extra_requested:"Запрошен дополнительный раунд",ready:"Можно выбрать сеанс",booked:"Сеанс забронирован",completed:"Татуировка получена",frozen:"Проект заморожен",closed:"Проект закрыт",declined:"Заявка отклонена",support:"Обращение в поддержку"};
 export function projectStatus(p:Pick<Project,'status'|'venmoAccepted'|'venmoProof'|'rebookingRequired'|'rebookingProof'|'paid'|'reschedule'|'revisionProposal'>){
   if(p.revisionProposal)return 'Условия правок на согласовании';
-  if(p.status==='booked'&&p.reschedule)return p.reschedule.offer?'Новые варианты отправлены':'Клиент просит перенести сеанс';
+  if(p.status==='booked'&&p.reschedule){
+    const offer=p.reschedule.offer;
+    if(offer)return offer.slots.some(slot=>Date.parse(slot.start)>Date.now())?'Новые варианты отправлены':'Нужны новые даты переноса';
+    return 'Клиент просит перенести сеанс';
+  }
   if(p.status==='offered'&&!p.paid){
     if(p.venmoProof)return 'Скриншот Venmo отправлен';
   }
@@ -111,6 +115,15 @@ export function sketchPaymentChatText(text:string,due?:string){
 export function sketchDueDate(value:string){
   const d=new Date(value);
   return Number.isFinite(+d)?new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(d):value;
+}
+export const sketchDueSentence=(value:string)=>sketchDueDate(value).replace(/\.*$/,'.');
+export function revisionClarificationRound(p:Project){
+  if(p.status!=='review')return undefined;
+  if(p.revisionToClarify)return p.revisionToClarify;
+  // The previous version did not store an explicit flag for a declined proposal.
+  const lastVersion=p.versions.at(-1);
+  if(!p.extraDenied&&lastVersion&&p.rounds>lastVersion.round)return p.rounds;
+  return undefined;
 }
 export function bookingConfirmation(appointment:NonNullable<Project['appointment']>){
   const timeZone=studioZone(appointment.city);

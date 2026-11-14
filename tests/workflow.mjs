@@ -95,7 +95,7 @@ assert.equal(p.sessionOffer,undefined);await act(owner,p.id,'offer_sessions',{se
 const fd=new FormData();fd.append('file',new Blob([new Uint8Array([1,2,3])],{type:'image/png'}),'qa-design.png');currentUser=owner;const ur=await assetRoute.POST(new Request('http://local/api/assets',{method:'POST',body:fd}));assert.equal(ur.status,200);const asset=await ur.json();
 p=await act(owner,p.id,'version',{asset,text:'First direction',sessionOffer:proposal});assert.equal(p.status,'review');assert.equal(p.versions.at(-1).asset.id,asset.id);currentUser=client;assert.equal((await assetRoute.GET(new Request('http://local/api/assets?id='+asset.id))).status,200);currentUser=stranger;assert.equal((await assetRoute.GET(new Request('http://local/api/assets?id='+asset.id))).status,403);
 const firstSlot=p.sessionOffer.slots[0].id;assert.equal((await request(client)).d.projects.find(x=>x.id===p.id).sessionOffer,undefined);await act(client,p.id,'book',{slotId:firstSlot},400);
-for(let round=1;round<=2;round++){p=await act(client,p.id,'revision',{text:'Collected changes '+round});assert.equal(p.rounds,round);if(round===1){p=await act(owner,p.id,'propose_revision',{due,fee:25,text:'Updated scope'});assert.equal(p.revisionProposal.fee,25);await act(owner,p.id,'version',{asset,sessionOffer:proposal},400);p=await act(client,p.id,'answer_revision_proposal',{accept:true});assert.equal(p.revisionProposal,undefined);assert.equal(p.due,due);}p=await act(owner,p.id,'version',{asset,text:'Revision '+round,sessionOffer:proposal});assert.equal(p.status,'review');}
+for(let round=1;round<=2;round++){p=await act(client,p.id,'revision',{text:'Collected changes '+round});assert.equal(p.rounds,round);if(round===1){const invalidFee=await act(owner,p.id,'propose_revision',{due,fee:12.5},400);assert.match(invalidFee.error,/целое число долларов/);p=await act(owner,p.id,'propose_revision',{due,fee:25});p=await act(client,p.id,'answer_revision_proposal',{accept:false});p=await act(client,p.id,'revision',{text:'Clarified scope, same round'});assert.equal(p.rounds,1);assert.equal(p.versions.length,1);p=await act(owner,p.id,'propose_revision',{due,fee:25,text:'Updated scope'});assert.equal(p.revisionProposal.fee,25);await act(owner,p.id,'version',{asset,sessionOffer:proposal},400);p=await act(client,p.id,'answer_revision_proposal',{accept:true});assert.equal(p.revisionProposal,undefined);assert.equal(p.due,due);assert.doesNotMatch(p.history[0].text,/г\.\.$/);}p=await act(owner,p.id,'version',{asset,text:'Revision '+round,sessionOffer:proposal});assert.equal(p.status,'review');}
 p=await act(client,p.id,'revision',{text:'Could we make another change?'});assert.equal(p.status,'extra_requested');p=await act(owner,p.id,'extra',{accept:false,text:'I prefer the current version. You can still approve it.'});assert.equal(p.status,'review');assert.equal(p.rounds,2);await act(client,p.id,'revision',{text:'Trying another 3rd-round request'},400);p=await act(client,p.id,'approve');assert.equal(p.status,'ready');assert.ok(p.approvedVersion);
 assert.ok(p.sessionOffer?.slots[0]);assert.notEqual(p.sessionOffer.slots[0].id,firstSlot);
 await act(client,p.id,'session_duration',{duration:120},403);
@@ -225,3 +225,11 @@ assert.equal(replacement.history[0].kind,'system');
 replacement=await act(client,replacement.id,'accept_venmo',{assetId:proof.id});
 assert.ok(replacement.venmoProof);
 console.log('PASS: payment carry-over, rejected proof replacement, city change, release on urgent reschedule and completion recovery.');
+
+currentUser=client;
+const emptyFile=new FormData();
+emptyFile.append('file',new Blob([],{type:'image/png'}),'empty.png');
+const emptyResponse=await assetRoute.POST(new Request('http://local/api/assets',{method:'POST',body:emptyFile}));
+assert.equal(emptyResponse.status,400);
+assert.equal((await emptyResponse.json()).error,'Файл пустой, попробуйте другой файл.');
+assert.equal(projectStatus({status:'booked',reschedule:{offer:{slots:[{start:new Date(Date.now()-3600000).toISOString()}]}}}),'Нужны новые даты переноса');
