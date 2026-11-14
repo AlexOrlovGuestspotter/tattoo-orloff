@@ -40,7 +40,7 @@ export function PeriodCalendar({city,start,end,onChange,error}:{city:string;star
  const prevDisabled=month.getFullYear()===firstMonth.getFullYear()&&month.getMonth()===firstMonth.getMonth();
  const weeks=Array.from({length:6},(_,i)=>days.slice(i*7,i*7+7));
  return <section className={'period-picker '+(error?'invalid':'')} id="field-dates" tabIndex={-1} aria-describedby={error?'error-dates':'period-help'}>
-  <div className="control-heading"><div><strong>Когда тебе удобно?</strong><small id="period-help">Необязательно. Выбери примерный период.</small></div></div>
+  <div className="control-heading"><div><strong>Когда тебе удобно?</strong><small id="period-help">Выбери примерный период.</small></div></div>
   <div className="period-mode segmented"><button type="button" aria-pressed={mode==='range'} className={mode==='range'?'active':''} onClick={()=>{setMode('range');setAnchor('')}}>Диапазон дат</button><button type="button" aria-pressed={mode==='weeks'} className={mode==='weeks'?'active':''} onClick={()=>{setMode('weeks');setAnchor('')}}>Целые недели</button></div>
   <div className="calendar-nav"><button type="button" className="icon" disabled={prevDisabled} aria-label="Предыдущий месяц" onClick={()=>setMonth(new Date(month.getFullYear(),month.getMonth()-1,1,12))}><ArrowLeft size={18}/></button><h3 aria-live="polite">{monthLabel}</h3><button type="button" className="icon" aria-label="Следующий месяц" onClick={()=>setMonth(new Date(month.getFullYear(),month.getMonth()+1,1,12))}><ArrowRight size={18}/></button></div>
   <div className={"calendar-weekdays "+mode} aria-hidden="true">{['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(d=><span key={d}>{d}</span>)}{mode==='weeks'&&<span>Неделя</span>}</div>
