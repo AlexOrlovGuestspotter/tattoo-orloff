@@ -2,7 +2,7 @@ import {projectStatus,type Project} from './model';
 
 export const stages=[
   ['all','Все проекты'],['submitted','Новые запросы'],['dialog','Текущие диалоги'],
-  ['proof','Скриншоты депозитов'],['design','Работа над эскизом'],
+  ['proof','Скриншоты оплаты'],['design','Работа над эскизом'],
   ['revision','Запросы на новый раунд'],['ready','Согласование даты'],
   ['reschedule','Запросы на перенос'],['booked','Даты утверждены'],['completed','Законченные проекты'],['other','Прочие'],
 ] as const;
@@ -28,10 +28,10 @@ function csvCell(value:string|number){
   return '"'+safe.replace(/"/g,'""')+'"';
 }
 export function artistCsv(projects:Project[]){
-  const rows:(string|number)[][]=[['Проект','Имя клиента','Email','Этап','Статус','Стоимость татуировки','Оплата эскиза, USD','Депозит за сеанс, USD','Плата за повторную запись, USD','Тип']];
+  const rows:(string|number)[][]=[['Проект','Имя клиента','Email','Этап','Статус','Стоимость татуировки','Оплата эскиза, USD','Плата за повторную запись, USD','Тип']];
   for(const p of projects)rows.push([
     p.title||'Идея без названия',p.name,p.email,stages.find(([key])=>key===artistStage(p))![1],projectStatus(p),
-    p.estimate||'',p.offerExpires?p.fee:'',0,p.rebookingRequired?p.deposit:'','Кастом',
+    p.estimate||'',p.offerExpires?p.fee:'',p.rebookingRequired?p.deposit:'','Кастом',
   ]);
   return '\uFEFF'+rows.map(row=>row.map(csvCell).join(',')).join('\r\n');
 }
