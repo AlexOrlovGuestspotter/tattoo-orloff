@@ -1,3 +1,5 @@
+import {advanceFlash} from '../flash-store';
+import {notify} from '../flash-notifications';
 import {env} from 'cloudflare:workers';
 import {getChatGPTUser,isStudioOwner} from '../chatgpt-auth';
 import {applyInactivity,applyFrozenExpiry,applyOfferExpiry,dayMs} from '../project-inactivity';
@@ -41,7 +43,7 @@ async function advance(){
   if(m.status==='sent')result.sent++;
   await DB.prepare("UPDATE projects SET data=json_set(data, '$.mail', json((SELECT json_group_array(json(CASE WHEN json_extract(value,'$.id')=? THEN ? ELSE value END)) FROM json_each(json_extract(projects.data,'$.mail'))))) WHERE id=?").bind(m.id,JSON.stringify(m),row.id).run();
  }
- return result;
+ return {...result,flash:await advanceFlash(DB,now,notify)};
 }
 
 export async function POST(req:Request){

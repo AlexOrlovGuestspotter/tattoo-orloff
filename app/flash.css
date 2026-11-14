@@ -37,3 +37,8 @@
 .flash-summary{background:#eae2d1;padding:16px;border-radius:8px;margin:16px 0}
 .flash-summary :is(button,a){margin:4px}
 .flash-page button:focus-visible,.flash-page a:focus-visible{outline:2px solid #b85c2f;outline-offset:3px}
+
+.flash-breakdown { margin: 1rem 0; }
+.flash-breakdown > div { display: flex; justify-content: space-between; gap: 1rem; padding: .35rem 0; }
+.flash-breakdown dd { margin: 0; white-space: nowrap; font-weight: 600; }
+.flash-booking .artist-calendar-panel { max-width: 100%; min-width: 0; }

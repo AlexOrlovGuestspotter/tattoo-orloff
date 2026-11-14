@@ -1,14 +1,15 @@
+import {notify} from '../../flash-notifications';
 import {env} from 'cloudflare:workers';
 import {getChatGPTUser,isStudioOwner} from '../../chatgpt-auth';
 import {findBodyZone} from '../../body-zones';
-import {cities,localSessionTime,fitsStudioHours,studioDay} from '../../model';
+import {cities,localSessionTime,studioDay,bookingConfirmation,validDay,sessionDurations} from '../../model';
 import {flashCatalog,flashQuote,flashDeposit,type FlashBooking} from '../../flash-data';
 
-const prefix='flash-booking:';
+import {prefix,listFlash,readFlash,type FlashRecord} from '../../flash-store';
+import {otherCityOnDay,sessionConflict} from '../../session-conflict';
 const reject=(error:string,status=400)=>Response.json({error},{status});
 const respond=(data:unknown)=>Response.json(data,{headers:{'Cache-Control':'private, no-store'}});
 type RecordRow={id:string;data:string};
-type Stored={owner:string;booking:FlashBooking};
 const params=(value:unknown,max:number)=>typeof value==='string'?value.trim().slice(0,max):'';
 
 export async function GET(req:Request){
@@ -17,24 +18,7 @@ export async function GET(req:Request){
   const admin=isStudioOwner(user);
   const db=env.DB!;
   const studio=admin&&new URL(req.url).searchParams.get('studio')==='1';
-  const query=studio
-    ?"SELECT id,data FROM settings WHERE id GLOB 'flash-booking:*'"
-    :"SELECT id,data FROM settings WHERE id GLOB 'flash-booking:*' AND json_extract(data,'$.owner')=?";
-  const statement=db.prepare(query);
-  const rows=await (studio?statement:statement.bind(user.userId)).all<RecordRow>();
-  const bookings=rows.results.map(r=>(JSON.parse(r.data) as Stored).booking).sort((a,b)=>b.updated.localeCompare(a.updated));
-  return respond({bookings,admin});
-}
-
-async function notify(booking:FlashBooking,subject:string,body:string){
-  const e=env as unknown as {RESEND_API_KEY?:string;EMAIL_FROM?:string};
-  if(!e.RESEND_API_KEY||!e.EMAIL_FROM)return;
-  try{
-    const result=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+e.RESEND_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({
-      from:e.EMAIL_FROM,to:[booking.email],subject,text:body+'\n\nМои записи: https://tattoo-orloff.alexorlove27.chatgpt.site/flash?bookings=1',
-    })});
-    if(!result.ok)console.warn('Flash email could not be sent',result.status);
-  }catch{console.warn('Flash email could not be sent');}
+  return respond({bookings:await listFlash(db,studio?undefined:user.userId),admin});
 }
 
 export async function POST(req:Request){
@@ -60,89 +44,167 @@ export async function POST(req:Request){
       const mark=params(b.mark,80);
       if(mark&&!await ownedImage(db,mark,user.userId))return reject('Отметка на схеме не найдена.');
       const total=flashQuote(design,size,region,side);
-      const booking:FlashBooking={id,designId:design.id,name,email,city,size,region,side,detail:params(b.detail,1600),motif,total,deposit:total===null?null:flashDeposit(total),status:total===null?'quote':'deposit',slots:[],updated:new Date().toISOString(),...(mark?{mark}:{})};
+      const booking:FlashBooking={id,designId:design.id,name,email,city,size,region,side,detail:params(b.detail,1600),motif,estimate:total,total:null,deposit:null,status:'submitted',slots:[],updated:new Date().toISOString(),...(mark?{mark}:{})};
       const storageKey=prefix+id;
       const inserted=await db.prepare('INSERT INTO settings(id,data) VALUES (?,?) ON CONFLICT(id) DO NOTHING').bind(storageKey,JSON.stringify({owner:user.userId,booking})).run();
-      if(inserted.meta.changes)return respond({booking});
+      if(inserted.meta.changes){await notify(booking,"Новый запрос Flash","Новая заявка на "+design.title+".","a.bolotskih@gmail.com",true);return respond({booking});}
       const prior=await db.prepare('SELECT data FROM settings WHERE id=?').bind(storageKey).first<RecordRow>();
-      const stored=prior&&JSON.parse(prior.data) as Stored;
+      const stored=prior&&JSON.parse(prior.data) as FlashRecord;
       return stored&&stored.owner===user.userId?respond({booking:stored.booking}):reject('Заявка уже существует.',409);
     }
     const key=prefix+params(b.id,80);
     const row=await db.prepare('SELECT data FROM settings WHERE id=?').bind(key).first<RecordRow>();
     if(!row)return reject('Заявка не найдена.',404);
-    const stored=JSON.parse(row.data) as Stored,p=stored.booking,client=stored.owner===user.userId;
+    const stored=readFlash(row.data),p=stored.booking,client=stored.owner===user.userId;
     if(!client&&!admin)return reject('Заявка не найдена.',404);
-    let emailMessage:[string,string]|undefined;
-    if(b.action==='proof'&&client&&p.status==='deposit'){
-      const id=params(b.proof,80);
-      if(!await ownedImage(db,id,user.userId))return reject('Загрузи изображение подтверждения оплаты.');
-      p.proof=id;p.status='review';
-    }else if(b.action==='quote'&&admin&&p.status==='quote'){
-      const total=Number(b.total);
-      if(!Number.isInteger(total)||total<100||total>20000)return reject('Укажи стоимость в долларах.');
-      p.total=total;p.deposit=flashDeposit(total);p.status='deposit';
-      emailMessage=['Стоимость татуировки Flash',`Ориентировочная стоимость — $${total}. Депозит за запись — $${p.deposit}, он входит в стоимость.`];
-    }else if(b.action==='confirmDeposit'&&admin&&p.status==='review'){
-      p.status='dates';
-      emailMessage=['Депозит Flash получен','Алекс подтвердил депозит. Следующий шаг — выбор даты.'];
-    }else if(b.action==='returnProof'&&admin&&p.status==='review'){
-      p.status='deposit';delete p.proof;
-      emailMessage=['Проверь подтверждение депозита Flash','Алекс попросил повторно отправить подтверждение оплаты.'];
-    }else if(b.action==='offer'&&admin&&(p.status==='dates'||p.status==='offered')){
+    const now=new Date().toISOString();
+    p.updated=now;
+    const add=(kind:string,text:string)=>{
+      p.history??=[];
+      p.history.unshift({id:crypto.randomUUID(),kind,text,created:now});
+    };
+    const notice=(subject:string,body:string,to?:string,studio?:boolean)=>()=>notify(p,subject,body,to,studio);
+    let send:(()=>Promise<void>)|undefined;
+    let reservation:D1PreparedStatement|undefined;
+    let condition='';
+    let conditionArgs:string[]=[];
+    const updateReservation=(from:string,to:string)=>db.prepare(
+      'UPDATE reservations SET status=? WHERE project_id=? AND status=? AND EXISTS (SELECT 1 FROM settings WHERE id=? AND data=?)'
+    ).bind(to,key,from,key,row.data);
+
+    if(b.action==='offer'&&admin&&['submitted','expired','offered','ready','dates'].includes(p.status)){
+      const total=p.paid?p.total:Number(b.total);
       const duration=Number(b.duration),address=params(b.address,500);
-      if(!Array.isArray(b.slots)||!Number.isInteger(duration)||duration<30||duration>480||!address||b.slots.length<1||b.slots.length>4)return reject('Укажи от одной до четырёх дат, длительность и адрес.');
-      const slots:string[]=[];
-      for(const local of b.slots){
-        if(typeof local!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(local))return reject('Проверь дату и время.');
-        const start=localSessionTime(local,p.city);
-        if(!Number.isFinite(Date.parse(start))||Date.parse(start)<=Date.now())return reject('Выбери будущую дату.');
-        const end=new Date(Date.parse(start)+duration*60000).toISOString();
-        if(!fitsStudioHours(start,end,p.city))return reject('Время выходит за рабочие часы студии.');
-        if(await conflict(db,start,end,p.city))return reject('Одна из дат пересекается с подтверждённой записью.',409);
-        slots.push(start);
-      }
-      p.duration=duration;p.address=address;p.slots=[...new Set(slots)].sort();p.status='offered';
-      emailMessage=['Алекс предложил даты для Flash','Открой запись Flash и выбери удобное время.'];
-    }else if(b.action==='book'&&client&&p.status==='offered'){
-      const start=params(b.start,80);
-      if(!p.slots.includes(start)||Date.parse(start)<=Date.now()||!p.duration)return reject('Выбери дату из актуального предложения.');
+      if(total===null||!Number.isSafeInteger(total)||total<100||total>20000)return reject('Укажи итоговую цену в долларах.');
+      if(!sessionDurations.includes(duration)||!address)return reject('Укажи длительность и адрес.');
+      const slots=parseSlots(b.slots,p.city);
+      if(!slots)return reject('Выбери от одной до трёх будущих дат с интервалом 10 минут.');
+      const issue=await sessionConflict(db,{slots:slots.map(start=>({id:start,start})),address,message:'',prep:''},duration,key,p.city);
+      if(issue)return reject(issue,409);
+      Object.assign(p,{total,deposit:flashDeposit(total),duration,address,slots,status:'offered',expires:new Date(Date.now()+72*3600000).toISOString()});
+      delete p.waitSince;
+      add('artist','Отправлено предложение с итоговой ценой и датами. Оно действует 72 часа.');
+      send=notice('Цена и даты для Flash',`Итоговая стоимость — $${total}. Депозит — $${p.deposit}, остаток — $${total-p.deposit!}. Открой заявку и выбери время в течение 72 часов.`);
+    }else if(b.action==='proof'&&client&&p.status==='offered'){
+      const start=params(b.start,80),proof=params(b.proof,80);
+      if(!p.slots.includes(start)||Date.parse(start)<=Date.now()||!p.duration)return reject('Выбери доступное время из предложения.',409);
+      if(!p.paid&&!await ownedImage(db,proof,user.userId))return reject('Приложи скриншот оплаты.');
+      if(Date.parse(p.expires||'')<=Date.now())return reject('Предложение истекло. Запроси новые даты.',409);
       const end=new Date(Date.parse(start)+p.duration*60000).toISOString();
-      const day=cityDay(start,p.city);
-      p.status='booked';p.appointment=start;p.updated=new Date().toISOString();
-      const nextData=JSON.stringify(stored);
-      const before=row.data;
-      const insert=db.prepare(`INSERT INTO reservations(id,project_id,start,end,city,status)
-        SELECT ?,?,?,?,?,'confirmed' WHERE EXISTS(SELECT 1 FROM settings WHERE id=? AND data=?)
-        AND NOT EXISTS(SELECT 1 FROM reservations WHERE status='confirmed' AND
-        (project_id=? OR (start < ? AND end > ?) OR (city<>? AND start>=? AND start<?)))`)
-        .bind(key,key,start,end,p.city,key,before,key,end,start,p.city,day.start,day.end);
-      const write=db.prepare("UPDATE settings SET data=? WHERE id=? AND data=? AND EXISTS(SELECT 1 FROM reservations WHERE id=? AND start=?)").bind(nextData,key,before,key,start);
-      const [reserved,updated]=await db.batch([insert,write]);
-      if(!reserved.meta.changes||!updated.meta.changes)return reject('Время уже занято или предложение изменилось. Обнови запись.',409);
-      await notify(p,'Сеанс Flash подтверждён','Твой сеанс подтверждён. Адрес: '+p.address);
-      return respond({booking:p});
+      const status=p.paid?'confirmed':'flash_hold';
+      reservation=reserve(db,key,row.data,start,end,p.city,status);
+      condition=' AND EXISTS (SELECT 1 FROM reservations WHERE id=? AND status=?)';
+      conditionArgs=[key,status];
+      if(p.paid){
+        p.appointment=start;p.status='booked';
+        add('booking',confirmation(p,start));
+        send=notice('Сеанс Flash забронирован',confirmation(p,start));
+      }else{
+        p.proof=proof;p.selected=start;p.accepted=now;p.status='review';
+        delete p.rejection;
+        add('client','Скриншот получен. Алекс проверит депозит. Сеанс пока не забронирован.');
+        send=notice('Скриншот депозита Flash','Клиент выбрал время и прикрепил скриншот. Проверь депозит.','a.bolotskih@gmail.com',true);
+      }
+    }else if(b.action==='confirmDeposit'&&admin&&p.status==='review'&&p.selected&&p.proof){
+      if(Date.parse(p.selected)<=Date.now())return reject('Выбранное время прошло. Отклони подтверждение с пояснением, чтобы предложить новые даты.',409);
+      reservation=updateReservation('flash_hold','confirmed');
+      condition=" AND EXISTS (SELECT 1 FROM reservations WHERE id=? AND status='confirmed')";
+      conditionArgs=[key];
+      p.status='booked';p.paid=true;p.appointment=p.selected;
+      add('booking',confirmation(p,p.selected));
+      send=notice('Сеанс Flash забронирован',confirmation(p,p.selected));
+    }else if(b.action==='confirmDeposit'&&admin&&p.status==='review'&&!p.selected&&p.proof){
+      // Earlier Flash requests received deposits before sending dates.
+      p.paid=true;p.status='ready';
+      add('artist','Алекс подтвердил ранее отправленный депозит и предложит даты.');
+      send=notice('Депозит Flash получен','Алекс подтвердил депозит и предложит даты без повторной оплаты.');
+    }else if(b.action==='returnProof'&&admin&&p.status==='review'){
+      const reason=params(b.reason,1600);
+      if(!reason)return reject('Укажи причину и что клиенту сделать дальше.');
+      if(p.selected)reservation=updateReservation('flash_hold','cancelled');
+      p.rejection=reason;p.status='ready';p.slots=[];
+      delete p.selected;delete p.proof;delete p.accepted;
+      add('artist',reason);
+      send=notice('Подтверждение депозита Flash отклонено',reason+' Удержание времени снято. Алекс отправит новое предложение.');
+    }else if(b.action==='newDates'&&client&&['expired','ready','frozen'].includes(p.status)){
+      p.status=p.paid?'ready':'submitted';
+      delete p.waitSince;delete p.frozenAt;delete p.expires;
+      add('client','Клиент запросил новые даты.');
+      send=notice('Клиент Flash запросил новые даты','Открой заявку и предложи свободные даты.','a.bolotskih@gmail.com',true);
+    }else if(b.action==='reschedule'&&client&&p.status==='booked'&&p.appointment&&!p.move){
+      const remaining=Date.parse(p.appointment)-Date.now(),city=params(b.city,100),from=params(b.from,10),to=params(b.to,10);
+      if(remaining<=0||!cities.includes(city)||!validDay(from)||!validDay(to)||from<studioDay(new Date(),city)||to<from)return reject('Укажи город и корректный диапазон будущих дат.');
+      const feeDue=remaining<7*86400000,proof=params(b.proof,80);
+      if(feeDue&&!await ownedImage(db,proof,user.userId))return reject('Приложи скриншот оплаты переноса $100.');
+      if(feeDue)reservation=updateReservation('confirmed','cancelled');
+      p.move={city,from,to,feeDue,confirmed:!feeDue,...(feeDue?{proof}:{})};
+      add('client','Клиент запросил перенос сеанса.');
+      send=notice('Запрос на перенос Flash','Клиент запросил новые даты сеанса.','a.bolotskih@gmail.com',true);
+    }else if(b.action==='offerMove'&&admin&&p.status==='booked'&&p.move){
+      const move=p.move,slots=parseSlots(b.slots,move.city),address=params(b.address,500);
+      if(!slots||!address||!p.duration)return reject('Укажи даты и адрес.');
+      const issue=await sessionConflict(db,{slots:slots.map(start=>({id:start,start})),address,message:'',prep:''},p.duration,key,move.city);
+      if(issue)return reject(issue,409);
+      if(!move.confirmed&&b.confirmed!==true)return reject('Сначала подтвердите оплату переноса.');
+      Object.assign(move,{slots,address,confirmed:true});
+      add('artist','Алекс предложил даты для переноса.');
+      send=notice('Новые даты для Flash','Открой заявку и подтверди новую дату.');
+    }else if(b.action==='bookMove'&&client&&p.status==='booked'&&p.move?.confirmed&&p.duration){
+      const start=params(b.start,80),move=p.move;
+      if(!move.slots?.includes(start)||Date.parse(start)<=Date.now())return reject('Выбери доступную дату.');
+      const end=new Date(Date.parse(start)+p.duration*60000).toISOString();
+      reservation=reserve(db,key,row.data,start,end,move.city,'confirmed');
+      condition=" AND EXISTS (SELECT 1 FROM reservations WHERE id=? AND start=? AND status='confirmed')";
+      conditionArgs=[key,start];
+      p.city=move.city;p.address=move.address;p.appointment=start;delete p.move;
+      add('booking',confirmation(p,start));
+      send=notice('Сеанс Flash перенесён',confirmation(p,start));
+    }else if(b.action==='complete'&&admin&&p.status==='booked'&&!p.move&&p.appointment&&p.duration&&Date.parse(p.appointment)+p.duration*60000<=Date.now()){
+      p.status='completed';add('artist','Сеанс завершён.');
+    }else if(b.action==='message'&&p.status!=='closed'){
+      const message=params(b.text,4000);
+      if(!message)return reject('Напиши сообщение.');
+      const fromStudio=admin&&b.studio===true;
+      add(fromStudio?'artist':'client',message);
+      send=notice('Новое сообщение в заявке Flash','Открой переписку по заявке Flash.',fromStudio?undefined:'a.bolotskih@gmail.com',!fromStudio);
     }else return reject('Этот шаг сейчас недоступен. Обнови запись.',409);
-    p.updated=new Date().toISOString();
-    const updated=await db.prepare('UPDATE settings SET data=? WHERE id=? AND data=?').bind(JSON.stringify(stored),key,row.data).run();
-    if(!updated.meta.changes)return reject('Заявка была обновлена. Загрузи её снова.',409);
-    if(emailMessage)await notify(p,...emailMessage);
+
+    const update=db.prepare('UPDATE settings SET data=? WHERE id=? AND data=?'+condition).bind(JSON.stringify(stored),key,row.data,...conditionArgs);
+    if(reservation){
+      const [reserved,wrote]=await db.batch([reservation,update]);
+      if(!reserved.meta.changes||!wrote.meta.changes)return reject('Время уже занято или заявка изменилась. Обнови запись.',409);
+    }else if(!(await update.run()).meta.changes)return reject('Заявка изменилась. Обнови запись.',409);
+    if(send)await send();
     return respond({booking:p});
   }catch(e){
     console.error('Flash booking failed',e instanceof Error?e.message:e);
     return reject('Не удалось сохранить запись. Попробуй снова.',500);
   }
 }
+
+function reserve(db:D1Database,key:string,before:string,start:string,end:string,city:string,status:string){
+  const other=otherCityOnDay(start,city,key);
+  return db.prepare(`INSERT INTO reservations(id,project_id,start,end,city,status)
+    SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM settings WHERE id=? AND data=?)
+    AND NOT EXISTS(SELECT 1 FROM reservations WHERE status IN ('confirmed','flash_hold') AND project_id<>? AND start<? AND end>?)
+    AND NOT EXISTS(${other.query})
+    ON CONFLICT(id) DO UPDATE SET start=excluded.start,end=excluded.end,city=excluded.city,status=excluded.status`)
+    .bind(key,key,start,end,city,status,key,before,key,end,start,...other.args);
+}
+
+function parseSlots(value:unknown,city:string){
+  if(!Array.isArray(value)||value.length<1||value.length>3)return null;
+  const slots=value.map(local=>typeof local==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:[0-5]0$/.test(local)?localSessionTime(local,city):'');
+  if(slots.some(start=>!(Date.parse(start)>Date.now()))||new Set(slots).size!==slots.length)return null;
+  return slots.sort();
+}
+
+function confirmation(p:FlashBooking,start:string){
+  const end=new Date(Date.parse(start)+p.duration!*60000).toISOString();
+  return bookingConfirmation({start,end,city:p.city,address:p.address})+' Остаток к оплате: $'+(p.total!-p.deposit!)+'.';
+}
+
 async function ownedImage(db:D1Database,id:string,owner:string){
   if(!id)return false;
-  return !!await db.prepare("SELECT 1 FROM assets WHERE id=? AND user_id=? AND type IN ('image/png','image/jpeg','image/webp')").bind(id,owner).first();
-}
-function cityDay(start:string,city:string){
-  const day=studioDay(new Date(start),city);
-  const tomorrow=new Date(Date.parse(day)+86400000).toISOString().slice(0,10);
-  return {start:localSessionTime(day+'T00:00',city),end:localSessionTime(tomorrow+'T00:00',city)};
-}
-async function conflict(db:D1Database,start:string,end:string,city:string){
-  const day=cityDay(start,city);
-  return db.prepare("SELECT 1 FROM reservations WHERE status='confirmed' AND ((start < ? AND end > ?) OR (city<>? AND start>=? AND start<?)) LIMIT 1").bind(end,start,city,day.start,day.end).first();
+  return !!await db.prepare("SELECT 1 FROM assets WHERE id=? AND user_id=? AND type IN ('image/png','image/jpeg','image/webp') AND size>0").bind(id,owner).first();
 }

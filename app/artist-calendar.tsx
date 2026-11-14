@@ -7,13 +7,13 @@ const iso=(d:Date)=>d.toISOString().slice(0,10);
 const monthAt=(base:string,offset=0)=>new Date(Date.UTC(Number(base.slice(0,4)),Number(base.slice(5,7))-1+offset,1));
 type Entry={project:Project;appointment:NonNullable<Project['appointment']>;start:number;end:number;label:string};
 
-export function ArtistCalendar({projects,onOpen}:{projects:Project[];onOpen:(project:Project)=>void}){
+export function ArtistCalendar({projects,onOpen,onPick}:{projects:Project[];onOpen:(project:Project)=>void;onPick?:(day:string)=>void}){
   const today=studioDay(new Date(),'Boston');
   const [month,setMonth]=useState(today),[day,setDay]=useState('');
   const grouped=new Map<string,Entry[]>();
   for(const project of projects){
     const appointment=project.appointment;
-    if(!appointment||!['booked','completed'].includes(project.status))continue;
+    if(!appointment||!['booked','completed'].includes(project.status)&&project.flashStatus!=='Проверка депозита')continue;
     const startDate=new Date(appointment.start),endDate=new Date(appointment.end);
     if(!Number.isFinite(+startDate)||!(+endDate>+startDate))continue;
     const key=studioDay(startDate,appointment.city);
@@ -28,8 +28,8 @@ export function ArtistCalendar({projects,onOpen}:{projects:Project[];onOpen:(pro
   for(const entries of grouped.values())entries.sort((a,b)=>a.start-b.start||a.end-b.end);
   if(!day)return <>
     <div className="cal-tools">
-      <button className="btn light" onClick={()=>setMonth(iso(monthAt(month,-1)))} aria-label="Предыдущий месяц">‹</button>
-      <button className="btn light" onClick={()=>setMonth(iso(monthAt(month,1)))} aria-label="Следующий месяц">›</button>
+      <button type="button" className="btn light" onClick={()=>setMonth(iso(monthAt(month,-1)))} aria-label="Предыдущий месяц">‹</button>
+      <button type="button" className="btn light" onClick={()=>setMonth(iso(monthAt(month,1)))} aria-label="Следующий месяц">›</button>
     </div>
     <div className="cal-months">{[0,1].map(offset=>{
       const first=monthAt(month,offset),prefix=iso(first).slice(0,7);
@@ -42,7 +42,7 @@ export function ArtistCalendar({projects,onOpen}:{projects:Project[];onOpen:(pro
             const n=i-lead+1;
             if(n<1||n>count)return <span key={i} className="cal-blank" aria-hidden="true"/>;
             const key=prefix+'-'+String(n).padStart(2,'0'), entries=grouped.get(key)||[];
-            return <button key={i} className="cal-day" aria-current={key===today?'date':undefined}
+            return <button type="button" key={i} className="cal-day" aria-current={key===today?'date':undefined}
               aria-label={dayTitle.format(new Date(key+'T12:00:00Z'))+'. Сеансов: '+entries.length} onClick={()=>setDay(key)}>
               <span>{n}</span>
               {entries.slice(0,4).map(({project})=><i key={project.id} aria-hidden="true"/>)}
@@ -67,18 +67,19 @@ export function ArtistCalendar({projects,onOpen}:{projects:Project[];onOpen:(pro
   const moveDay=(offset:number)=>{const next=new Date(day+'T12:00:00Z');next.setUTCDate(next.getUTCDate()+offset);setDay(iso(next));};
   return <>
     <div className="cal-tools">
-      <button className="btn light" onClick={()=>{setDay('')}}>К месяцам</button>
-      <button className="btn light" onClick={()=>moveDay(-1)} aria-label="Предыдущий день">‹</button>
-      <button className="btn light" onClick={()=>moveDay(1)} aria-label="Следующий день">›</button>
+      <button type="button" className="btn light" onClick={()=>{setDay('')}}>К месяцам</button>
+      <button type="button" className="btn light" onClick={()=>moveDay(-1)} aria-label="Предыдущий день">‹</button>
+      <button type="button" className="btn light" onClick={()=>moveDay(1)} aria-label="Следующий день">›</button>
     </div>
+    {onPick&&<button type="button" className="btn light" onClick={()=>onPick(day)}>Добавить время на эту дату</button>}
     <h2 className="cal-date-title">{dayTitle.format(new Date(day+'T12:00:00Z'))}{zones.length>0&&<> · <span lang="en">{zones.join(' / ')}</span></>}</h2>
-    {entries.filter(e=>e.start<480||e.end>1320).map(e=><p key={e.project.id}><button className="btn light" onClick={()=>onOpen(e.project)}>Запись вне рабочих часов: {e.label} · {e.project.name}</button></p>)}
+    {entries.filter(e=>e.start<480||e.end>1320).map(e=><p key={e.project.id}><button type="button" className="btn light" onClick={()=>onOpen(e.project)}>Запись вне рабочих часов: {e.label} · {e.project.name}</button></p>)}
     {!entries.length&&<p>На этот день нет подтверждённых сеансов.</p>}
     <div className="cal-day-scroll" tabIndex={0} role="region" aria-label="Расписание с 8 am до 10 pm"><div className="cal-timeline" style={{height:(lastHour-firstHour)*48+32}}>
       {Array.from({length:lastHour-firstHour+1},(_,i)=>{const hour=firstHour+i;return <div className="cal-hour" key={i} style={{top:i*48+10}}><span>{hour%12||12} {hour<12?'am':'pm'}</span></div>})}
-      <div className="cal-event-track">{positioned.map(e=><button key={e.project.id} className="cal-event"
+      <div className="cal-event-track">{positioned.map(e=><button type="button" key={e.project.id} className="cal-event"
         onClick={()=>onOpen(e.project)} style={{top:(e.start-firstHour*60)*.8+10,height:Math.max(24,(e.end-e.start)*.8-2),left:(e.lane/lanes.length*100)+'%',width:(100/lanes.length)+'%'}}>
-        <strong>{e.project.title||'Идея без названия'}</strong><small>{e.project.name} · {durationLabel((Date.parse(e.appointment.end)-Date.parse(e.appointment.start))/60000)}</small>
+        <strong>{e.project.title||'Идея без названия'}</strong>{e.project.flashStatus==='Проверка депозита'&&<small>Удерживается до проверки депозита</small>}<small>{e.project.name} · {durationLabel((Date.parse(e.appointment.end)-Date.parse(e.appointment.start))/60000)}</small>
         <small className="cal-address">{e.appointment.address||defaultStudioAddress(e.appointment.city)}</small>
       </button>)}</div>
     </div></div>
