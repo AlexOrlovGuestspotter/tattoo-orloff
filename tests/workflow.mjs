@@ -142,10 +142,23 @@ p=await act(client,p.id,'rebooking_proof',{assetId:proof.id});assert.equal(p.reb
 p=await act(owner,p.id,'confirm_payment',{phase:'session',reference:'QA ONLY rebooking'});assert.equal(p.rebookingRequired,false);
 p=await act(owner,p.id,'offer_sessions',{sessionOffer:proposal});fit=p.sessionOffer.slots[0].id;
 p=await act(client,p.id,'book',{slotId:fit});assert.equal(p.status,'booked');
-let paused=await act(client,null,'create',{data:{...form,title:'Pause QA'}});paused.status='review';paused.lastClientWait=new Date(Date.now()-8*86400000).toISOString();sql('UPDATE projects SET data=? WHERE id=?',[JSON.stringify(paused),paused.id]);paused=await act(owner,paused.id,'maintenance');assert.equal(paused.status,'frozen');paused=await act(client,paused.id,'resume');assert.equal(paused.status,'review');paused.status='frozen';paused.frozenAt=new Date(Date.now()-120*86400000).toISOString();sql('UPDATE projects SET data=? WHERE id=?',[JSON.stringify(paused),paused.id]);await act(client,paused.id,'resume',{},400);
+let paused=await act(client,null,'create',{data:{...form,title:'Pause QA'}});paused.status='review';paused.lastClientWait=new Date(Date.now()-8*86400000).toISOString();sql('UPDATE projects SET data=? WHERE id=?',[JSON.stringify(paused),paused.id]);paused=await act(owner,paused.id,'maintenance');assert.equal(paused.status,'frozen');paused=await act(client,paused.id,'resume');assert.equal(paused.status,'review');paused.status='frozen';paused.frozenAt=new Date(Date.now()-120*86400000).toISOString();sql('UPDATE projects SET data=? WHERE id=?',[JSON.stringify(paused),paused.id]);assert.equal((await request(client)).d.projects.find(p=>p.id===paused.id).status,'closed');await act(client,paused.id,'resume',{},409);await act(client,paused.id,'client_message',{text:'Too late'},409);
 console.log('PASS: ownership and admin authorization, valid application, deadline limits, payment gate, private uploads, 2 revision rounds, rejected optional 3rd round leaves approval possible, slot duration, payment requirement, duplicate/overlap protection, pause reminder, free resume and return expiry. No external email or payments.');
 
 const {sessionDurations}=load('app/model.ts');
+const {closureDeadline,applyFrozenExpiry,dayMs}=load('app/project-inactivity.ts');
+const expiring={status:'frozen',frozenAt:'2027-01-31T18:00:00Z',city:'Boston',history:[]};
+const closes=closureDeadline(expiring);
+assert.equal(new Date(closes).toISOString(),'2027-04-30T18:00:00.000Z');
+assert.equal(applyFrozenExpiry(expiring,closes-21*dayMs,true),null);
+for(const days of [20,10,3]){
+ const now=closes-days*dayMs;
+ assert.match(applyFrozenExpiry(expiring,now,true).text,/30 апреля 2027/);
+ assert.equal(applyFrozenExpiry(expiring,now,true),null);
+}
+assert.equal(applyFrozenExpiry(expiring,closes).event,'closed');
+assert.equal(expiring.status,'closed');
+assert.equal(expiring.history.length,4);
 assert.equal(sessionDurations.length,11);
 const {cities,defaultStudioAddress}=load('app/model.ts');
 assert.equal(defaultStudioAddress('Boston'),'Ink About It — 314 W 2nd St, Boston, MA 02127, USA');
