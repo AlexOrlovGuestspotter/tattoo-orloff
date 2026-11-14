@@ -72,7 +72,6 @@ export function ArtistCalendar({projects,onOpen}:{projects:Project[];onOpen:(pro
       <button className="btn light" onClick={()=>moveDay(1)} aria-label="Следующий день">›</button>
     </div>
     <h2 className="cal-date-title">{dayTitle.format(new Date(day+'T12:00:00Z'))}{zones.length>0&&<> · <span lang="en">{zones.join(' / ')}</span></>}</h2>
-      <div className="cal-tools"><button className="btn light" onClick={()=>onOpen(active.project)}>Открыть карточку клиента</button><button className="btn light" onClick={()=>setDetail('')}>Закрыть детали</button></div>
     {entries.filter(e=>e.start<480||e.end>1320).map(e=><p key={e.project.id}><button className="btn light" onClick={()=>onOpen(e.project)}>Запись вне рабочих часов: {e.label} · {e.project.name}</button></p>)}
     {!entries.length&&<p>На этот день нет подтверждённых сеансов.</p>}
     <div className="cal-day-scroll" tabIndex={0} role="region" aria-label="Расписание с 8 am до 10 pm"><div className="cal-timeline" style={{height:(lastHour-firstHour)*48+32}}>
