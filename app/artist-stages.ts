@@ -4,10 +4,11 @@ export const stages=[
   ['all','Все проекты'],['submitted','Новые запросы'],['dialog','Текущие диалоги'],
   ['proof','Скриншоты депозитов'],['design','Работа над эскизом'],
   ['revision','Запросы на новый раунд'],['ready','Согласование даты'],
-  ['booked','Даты утверждены'],['completed','Законченные проекты'],['other','Прочие'],
+  ['reschedule','Запросы на перенос'],['booked','Даты утверждены'],['completed','Законченные проекты'],['other','Прочие'],
 ] as const;
 export type Stage=(typeof stages)[number][0];
 export function artistStage(p:Project):Exclude<Stage,'all'>{
+  if(p.status==='booked'&&p.reschedule)return 'reschedule';
   if(p.status==='offered'&&!p.paid&&p.venmoProof||p.status==='ready'&&p.rebookingRequired&&p.rebookingProof)return 'proof';
   switch(p.status){
     case 'submitted':return 'submitted';
