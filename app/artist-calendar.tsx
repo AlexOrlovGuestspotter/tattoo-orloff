@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {cityName,durationLabel,studioDay,studioZone,studioClock,studioZoneLabel,type Project} from './model';
+import {defaultStudioAddress,durationLabel,studioDay,studioZone,studioClock,studioZoneLabel,type Project} from './model';
 
 const monthTitle=new Intl.DateTimeFormat('ru-RU',{month:'long',year:'numeric',timeZone:'UTC'});
 const dayTitle=new Intl.DateTimeFormat('ru-RU',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
@@ -9,7 +9,7 @@ type Entry={project:Project;appointment:NonNullable<Project['appointment']>;star
 
 export function ArtistCalendar({projects,onOpen}:{projects:Project[];onOpen:(project:Project)=>void}){
   const today=studioDay(new Date(),'Boston');
-  const [month,setMonth]=useState(today),[day,setDay]=useState(''),[detail,setDetail]=useState('');
+  const [month,setMonth]=useState(today),[day,setDay]=useState('');
   const grouped=new Map<string,Entry[]>();
   for(const project of projects){
     const appointment=project.appointment;
@@ -64,29 +64,23 @@ export function ArtistCalendar({projects,onOpen}:{projects:Project[];onOpen:(pro
     lanes[lane]=e.end;
     return {...e,lane};
   });
-  const active=entries.find(e=>e.project.id===detail);
-  const moveDay=(offset:number)=>{const next=new Date(day+'T12:00:00Z');next.setUTCDate(next.getUTCDate()+offset);setDay(iso(next));setDetail('');};
+  const moveDay=(offset:number)=>{const next=new Date(day+'T12:00:00Z');next.setUTCDate(next.getUTCDate()+offset);setDay(iso(next));};
   return <>
     <div className="cal-tools">
-      <button className="btn light" onClick={()=>{setDay('');setDetail('')}}>К месяцам</button>
+      <button className="btn light" onClick={()=>{setDay('')}}>К месяцам</button>
       <button className="btn light" onClick={()=>moveDay(-1)} aria-label="Предыдущий день">‹</button>
       <button className="btn light" onClick={()=>moveDay(1)} aria-label="Следующий день">›</button>
     </div>
     <h2 className="cal-date-title">{dayTitle.format(new Date(day+'T12:00:00Z'))}{zones.length>0&&<> · <span lang="en">{zones.join(' / ')}</span></>}</h2>
-    {active&&<section className="cal-detail" aria-label="Карточка сеанса">
-      <h3>{active.project.title||'Сеанс татуировки'}</h3>
-      <p><strong>{active.label}</strong> · {cityName(active.appointment.city)}</p>
-      {active.appointment.address&&<p>{active.appointment.address}</p>}
-      <p>Клиент: {active.project.name}</p>
       <div className="cal-tools"><button className="btn light" onClick={()=>onOpen(active.project)}>Открыть карточку клиента</button><button className="btn light" onClick={()=>setDetail('')}>Закрыть детали</button></div>
-    </section>}
-    {entries.filter(e=>e.start<480||e.end>1320).map(e=><p key={e.project.id}><button className="btn light" onClick={()=>setDetail(e.project.id)}>Запись вне рабочих часов: {e.label} · {e.project.name}</button></p>)}
+    {entries.filter(e=>e.start<480||e.end>1320).map(e=><p key={e.project.id}><button className="btn light" onClick={()=>onOpen(e.project)}>Запись вне рабочих часов: {e.label} · {e.project.name}</button></p>)}
     {!entries.length&&<p>На этот день нет подтверждённых сеансов.</p>}
     <div className="cal-day-scroll" tabIndex={0} role="region" aria-label="Расписание с 8 am до 10 pm"><div className="cal-timeline" style={{height:(lastHour-firstHour)*48+32}}>
       {Array.from({length:lastHour-firstHour+1},(_,i)=>{const hour=firstHour+i;return <div className="cal-hour" key={i} style={{top:i*48+10}}><span>{hour%12||12} {hour<12?'am':'pm'}</span></div>})}
-      <div className="cal-event-track">{positioned.map(e=><button key={e.project.id} className="cal-event" aria-pressed={detail===e.project.id}
-        onClick={()=>setDetail(e.project.id)} style={{top:(e.start-firstHour*60)*.8+10,height:Math.max(24,(e.end-e.start)*.8-2),left:(e.lane/lanes.length*100)+'%',width:(100/lanes.length)+'%'}}>
+      <div className="cal-event-track">{positioned.map(e=><button key={e.project.id} className="cal-event"
+        onClick={()=>onOpen(e.project)} style={{top:(e.start-firstHour*60)*.8+10,height:Math.max(24,(e.end-e.start)*.8-2),left:(e.lane/lanes.length*100)+'%',width:(100/lanes.length)+'%'}}>
         <strong>{e.project.title||'Идея без названия'}</strong><small>{e.project.name} · {durationLabel((Date.parse(e.appointment.end)-Date.parse(e.appointment.start))/60000)}</small>
+        <small className="cal-address">{e.appointment.address||defaultStudioAddress(e.appointment.city)}</small>
       </button>)}</div>
     </div></div>
   </>;

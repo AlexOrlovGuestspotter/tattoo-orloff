@@ -15,6 +15,11 @@ let currentUser=null;
 function load(path){const exports={};const code=ts.transpileModule(readFileSync(path,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;const sandbox={exports,require(name){if(name==='cloudflare:workers')return{env:{DB,BUCKET}};if(name.startsWith('.')&&!name.includes('chatgpt-auth'))return load(pathUtil.join(pathUtil.dirname(path),name+'.ts'));if(name.includes('chatgpt-auth'))return{getChatGPTUser:async()=>currentUser,isStudioOwner:user=>user.email==='artist@example.invalid'};throw Error(name)},Response,Request,File,FormData,Blob,URL,URLSearchParams,TextEncoder,crypto,console,fetch:()=>{throw Error('External calls must not occur in QA')}};vm.runInNewContext(code,sandbox,{filename:path});return exports;}
 const route=load('app/api/workspace/route.ts'),assetRoute=load('app/api/assets/route.ts');
 const {studioZoneLabel,localSessionTime:localTime}=load('app/model.ts');
+const {afterSessionDay}=load('app/model.ts');
+const novemberBooking={status:'booked',appointment:{city:'Boston',start:'2026-11-14T15:00:00Z',end:'2026-11-14T18:00:00Z'}};
+assert.equal(afterSessionDay(novemberBooking,new Date('2026-11-15T04:59:59Z')),false);
+assert.equal(afterSessionDay(novemberBooking,new Date('2026-11-15T05:00:00Z')),true);
+assert.equal(afterSessionDay({...novemberBooking,status:'ready'},new Date('2026-11-15T05:00:00Z')),false);
 for(const [city,zone] of [['Boston','Eastern'],['Detroit','Eastern'],['Indianapolis','Eastern'],['Chicago','Central'],['Denver','Mountain'],['Salt Lake City','Mountain'],['Seattle','Pacific']]){
  assert.equal(studioZoneLabel(city,'2027-01-15T20:00:00Z'),zone+' Standard Time');
  assert.equal(studioZoneLabel(city,'2027-07-15T20:00:00Z'),zone+' Daylight Time');
@@ -128,7 +133,7 @@ p=await act(client,p.id,'request_reschedule',{...range,assetId:moveProof.id});as
 await act(owner,p.id,'offer_reschedule',{sessionOffer:{...proposal,starts:[moveStart]}},400);
 await act(client,p.id,'confirm_reschedule_fee',{},403);
 p=await act(owner,p.id,'confirm_reschedule_fee');assert.equal(p.reschedule.feeConfirmed,true);
-await act(owner,p.id,'offer_reschedule',{sessionOffer:{...proposal,starts:[range.from+'T12:15']}},409);
+await act(owner,p.id,'offer_reschedule',{sessionOffer:{...proposal,starts:[range.from+'T12:15']}},400);
 p=await act(owner,p.id,'offer_reschedule',{sessionOffer:{...proposal,starts:[range.from+'T13:00']}});
 assert.ok(p.reschedule.offer.slots.length);
 p=await act(owner,p.id,'reschedule_cancel',{reason:'late_cancel'});assert.equal(p.rebookingRequired,true);
