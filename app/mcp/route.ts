@@ -1,0 +1,56 @@
+import {env} from 'cloudflare:workers';
+import {getChatGPTUser,isStudioOwner} from '../chatgpt-auth';
+import {applyInactivity,dayMs} from '../project-inactivity';
+import type {Project,Mail} from '../model';
+
+export const dynamic='force-dynamic';
+const toolName='advance_inactive_projects';
+const subject='Напоминание: завтра проект будет заморожен';
+
+async function advance(){
+ const {DB,RESEND_API_KEY,EMAIL_FROM}=env as unknown as {DB:D1Database;RESEND_API_KEY?:string;EMAIL_FROM?:string};
+ const now=Date.now();
+ const rows=await DB.prepare(`SELECT id,data FROM projects WHERE
+ (json_extract(data,'$.status') IN ('questions','offered','review','ready')
+ AND json_extract(data,'$.lastClientWait')<=?
+ AND json_extract(data,'$.appointment') IS NULL
+ AND NOT(json_extract(data,'$.status')='offered' AND json_extract(data,'$.venmoProof') IS NOT NULL)
+ AND (json_extract(data,'$.lastClientWait')<=? OR NOT EXISTS(
+ SELECT 1 FROM json_each(json_extract(projects.data,'$.history')) h
+ WHERE json_extract(h.value,'$.id')='inactivity:reminder:'||json_extract(projects.data,'$.lastClientWait'))))
+ ORDER BY updated_at LIMIT 100`).bind(new Date(now-6*dayMs).toISOString(),new Date(now-7*dayMs).toISOString()).all<{id:string;data:string}>();
+ const result={reminders:0,frozen:0,sent:0,emailReady:!!(RESEND_API_KEY&&EMAIL_FROM)};
+ for(const row of rows.results){
+  const p=JSON.parse(row.data) as Project,event=applyInactivity(p,now);
+  if(!event)continue;
+  const m:Mail|undefined=event.event==='reminder'?{id:event.id,subject,text:event.text+'\n\nОткрыть проект: https://tattoo-orloff.alexorlove27.chatgpt.site/?project='+encodeURIComponent(p.id),created:new Date(now).toISOString(),status:'draft'}:undefined;
+  if(m)p.mail.unshift(m);
+  const updated=JSON.stringify(p);
+  const changed=await DB.prepare('UPDATE projects SET data=? WHERE id=? AND data=?').bind(updated,row.id,row.data).run();
+  if(!changed.meta.changes)continue;
+  if(!m){result.frozen++;continue;}
+  result.reminders++;
+  if(!RESEND_API_KEY||!EMAIL_FROM)continue;
+  try{
+   const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':p.id+'/'+m.id},body:JSON.stringify({from:EMAIL_FROM,to:[p.email],subject:m.subject,text:m.text})});
+   m.status=response.ok?'sent':'failed';
+  }catch{m.status='failed';}
+  if(m.status==='sent')result.sent++;
+  await DB.prepare("UPDATE projects SET data=json_set(data, '$.mail', json((SELECT json_group_array(json(CASE WHEN json_extract(value,'$.id')=? THEN ? ELSE value END)) FROM json_each(json_extract(projects.data,'$.mail'))))) WHERE id=?").bind(m.id,JSON.stringify(m),row.id).run();
+ }
+ return result;
+}
+
+export async function POST(req:Request){
+ const body=await req.json().catch(()=>null) as {id?:unknown;method?:string;params?:{name?:string}}|null;
+ const ok=(result:unknown)=>Response.json({jsonrpc:'2.0',id:body?.id??null,result},{headers:{'Cache-Control':'private, no-store'}});
+ if(body?.method==='server/discover')return ok({supportedVersions:['2026-07-28'],capabilities:{tools:{}}});
+ if(body?.method==='tools/list')return ok({tools:[{name:toolName,description:'Process due Tattoo Orloff project reminders and freezes. Owner only. Safe to repeat.',inputSchema:{type:'object',properties:{},additionalProperties:false}}]});
+ const user=await getChatGPTUser();
+ if(!user||!isStudioOwner(user))return Response.json({error:'Forbidden'},{status:403});
+ if(body?.method==='tools/call'&&body.params?.name===toolName){
+  try{return ok({content:[{type:'text',text:JSON.stringify(await advance())}]});}
+  catch{return ok({isError:true,content:[{type:'text',text:'Не удалось проверить сроки проектов.'}]});}
+ }
+ return Response.json({jsonrpc:'2.0',id:body?.id??null,error:{code:-32601,message:'Method not found'}});
+}
