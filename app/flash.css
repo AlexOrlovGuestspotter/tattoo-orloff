@@ -42,3 +42,6 @@
 .flash-breakdown > div { display: flex; justify-content: space-between; gap: 1rem; padding: .35rem 0; }
 .flash-breakdown dd { margin: 0; white-space: nowrap; font-weight: 600; }
 .flash-booking .artist-calendar-panel { max-width: 100%; min-width: 0; }
+
+.flash-live-price{display:grid;gap:4px;margin:12px 0 24px}
+.flash-live-price output{font-size:clamp(1.7rem,6vw,3.4rem);font-weight:700;line-height:1.1}

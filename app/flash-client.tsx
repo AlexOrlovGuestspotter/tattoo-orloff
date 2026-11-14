@@ -1,11 +1,11 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import {ArrowLeft,ArrowRight,Heart,X,CalendarDays,Check} from 'lucide-react';
-import {BodyMap} from './intake-controls';
+import {BodyMap,CityPicker,SizePicker} from './intake-controls';
 import {Marker} from './placement-marker';
 import {findBodyZone,type BodySide} from './body-zones';
 import {cities,cityName,defaultStudioAddress,studioZone,studioZoneLabel,sessionDurations,localSessionTime} from './model';
-import {flashCatalog,flashTiers,flashBreakdown,flashStatus,type FlashBooking,type FlashDesign} from './flash-data';
+import {flashCatalog,flashTiers,flashQuote,flashStatus,type FlashBooking,type FlashDesign} from './flash-data';
 import {Modal,ProjectChat,date,time as clock} from './project-ui';
 import {ArtistCalendar} from './artist-calendar';
 import type {Project} from './model';
@@ -98,59 +98,54 @@ export default function Flash({studio=false}:{studio?:boolean}){
 
 function FlashForm({design,auth,onCancel,onDone}:{design:FlashDesign;auth?:boolean;onCancel:()=>void;onDone:(p:FlashBooking)=>void}){
   const base=design.size_inches??7;
+  const min=design.size_rule==='maximum'?1:base;
+  const max=design.size_rule==='maximum'?base:20;
   const [size,setSize]=useState(base),[region,setRegion]=useState(''),[side,setSide]=useState<BodySide>('front'),[mark,setMark]=useState<File>();
   const [marker,setMarker]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
-  const [review,setReview]=useState(false);
-  const formRef=useRef<HTMLFormElement>(null),requestId=useRef('');
-  const estimate=flashBreakdown(design,size,region,side);
-  const validSize=Number.isFinite(size)&&size>=1&&size<=20&&(design.size_rule==='maximum'?size<=base:size>=base);
-  async function submit(){
-    if(busy||!formRef.current?.reportValidity())return;
+  const [contacts,setContacts]=useState(false),[city,setCity]=useState('');
+  const requestId=useRef('');
+  const total=flashQuote(design,size,region,side);
+  const price=total===null?'Стоимость рассчитает Алекс':dollars(total);
+  async function submit(form:HTMLFormElement){
+    if(busy||auth!==true||!region||!city)return;
     setBusy(true);setError('');
     try{
-      const f=new FormData(formRef.current);
+      const fields=new FormData(form);
       const markId=mark?await upload(mark):'';
       requestId.current||=crypto.randomUUID();
-      onDone(await request('create',{id:requestId.current,designId:design.id,size,region,side,mark:markId,detail:f.get('detail'),motif:f.get('motif'),name:f.get('name'),email:f.get('email'),city:f.get('city')}));
+      onDone(await request('create',{id:requestId.current,designId:design.id,size,region,side,mark:markId,detail:fields.get('detail'),motif:fields.get('motif'),name:fields.get('name'),email:fields.get('email'),city}));
     }catch(e){setError((e as Error).message);}finally{setBusy(false);}
   }
   return <section className="flash-work">
-    <button className="text-link" onClick={onCancel}><ArrowLeft size={16}/> К дизайнам</button>
-    <div className="flash-preview"><img src={design.png} alt=""/><div><h1>{design.title}</h1><p>{minimum(design)}</p></div></div>
-    <form ref={formRef} onSubmit={e=>{e.preventDefault();if(region&&validSize)setReview(true);}}>
-      <fieldset hidden={review}><legend>Место и размер</legend>
-        <BodyMap flash region={region} side={side} onChange={(z,s)=>{setRegion(z?.id||'');setSide(s);setMark(undefined)}}/>
+    <button className="text-link" disabled={busy} onClick={onCancel}><ArrowLeft size={16}/> К дизайнам</button>
+    <div className="flash-preview"><img src={design.png} alt=""/><div><h1>{design.title}</h1><p>{size.toLocaleString('ru-RU')}″ · <strong>{price}</strong></p></div></div>
+    <form onSubmit={e=>{e.preventDefault();if(contacts)void submit(e.currentTarget);else if(region&&city){setContacts(true);window.scrollTo(0,0);}}}>
+      <fieldset hidden={contacts}>
+        <legend>Место и размер</legend>
+        <BodyMap flash region={region} side={side} onChange={(zone,nextSide)=>{setRegion(zone?.id||'');setSide(nextSide);setMark(undefined);}}/>
+        <SizePicker value={size} onChange={setSize} min={min} max={max} showPrice={false}/>
+        <div className="flash-live-price"><span>{total===null?'Индивидуальный расчёт':'Ориентировочная стоимость'}</span><output aria-live="polite">{price}</output></div>
         <label className="field">Уточни место на теле<textarea name="detail" maxLength={1600} placeholder="Например, ближе к внутренней стороне предплечья"/></label>
-        <button type="button" className="btn light" onClick={()=>setMarker(!marker)}>{mark?'Изменить отметку':'Нарисовать область на силуэте'}</button>
-        {marker&&<Marker body initialSide={side} onSave={f=>{setMark(f);setMarker(false)}}/>}
+        <button type="button" className="btn light" onClick={()=>setMarker(!marker)}>{mark?'Изменить отметку':'Уточнить расположение на силуэте'}</button>
+        {marker&&<Marker body initialSide={side} onSave={f=>{setMark(f);setMarker(false);}}/>}
         {mark&&<p>Отметка сохранена.</p>}
-        <label className="field">Размер по длинной стороне, в дюймах<input type="number" min={design.size_rule==='maximum'?1:base} max={design.size_rule==='maximum'?base:20} step=".5" required value={size||''} onChange={e=>setSize(Number(e.target.value))}/></label>
         {design.kind==='choose_one'&&<label className="field">Какой мотив из листа ты выбрал?<input name="motif" required maxLength={300}/></label>}
-        <label className="field">Город<CitySelect/></label>
+        <CityPicker value={city} onChange={setCity}/>
+        <button className="btn orange" disabled={!region||!city}>Продолжить</button>
+      </fieldset>
+      {contacts&&<fieldset>
+        <legend>Контактные данные</legend>
+        <p>{cityName(city)} · {findBodyZone(region,side)?.label}</p>
         <label className="field">Имя<input name="name" required maxLength={100} autoComplete="name"/></label>
         <label className="field">Email<input name="email" type="email" required maxLength={254} autoComplete="email"/></label>
-        <button className="btn orange" disabled={!region||!validSize}>Посмотреть расчёт</button>
-      </fieldset>
-      {review&&<div className="flash-summary">
-        <h2>{estimate?`Ориентировочная стоимость ${dollars(estimate.total)}`:'Стоимость рассчитает Алекс'}</h2>
-        <p>{findBodyZone(region,side)?.label} · {size}″</p>
-        {estimate&&<PriceBreakdown estimate={estimate} base={design.size_inches}/>}
-        <p>Алекс предложит точную цену и доступные даты.</p>
-        {auth===false?<a className="btn" href={'/signin-with-chatgpt?return_to='+encodeURIComponent('/flash?design='+design.id)}>Войти через ChatGPT</a>:<button type="button" className="btn orange" disabled={busy||auth!==true} onClick={submit}>Запросить точную цену и доступные даты</button>}
-        <button type="button" className="text-link" disabled={busy} onClick={()=>setReview(false)}>Изменить данные</button>
-      </div>}
+        {auth===false?<a className="btn" href={'/signin-with-chatgpt?return_to='+encodeURIComponent('/flash?design='+design.id)}>Войти через ChatGPT</a>:<button className="btn orange" disabled={busy||auth!==true}>Запросить точную цену</button>}
+        <button type="button" className="text-link" disabled={busy} onClick={()=>setContacts(false)}>Изменить параметры</button>
+      </fieldset>}
     </form>
     {error&&<p role="alert">{error}</p>}
   </section>;
 }
 
-function PriceBreakdown({estimate,base}:{estimate:NonNullable<ReturnType<typeof flashBreakdown>>;base:number|null}){
-  return <dl className="flash-breakdown">
-    <div><dt>Дизайн · базовый размер {base}″</dt><dd>{dollars(estimate.base)}</dd></div>
-    <div><dt>Дополнительный размер</dt><dd>{dollars(estimate.extra)}</dd></div>
-    <div><dt>Доплата за сложную зону</dt><dd>{dollars(estimate.area)}</dd></div>
-  </dl>;
-}
 const local=(start:string,city:string)=>new Date(start).toLocaleString('sv-SE',{timeZone:studioZone(city)}).replace(' ','T').slice(0,16);
 const slotLabel=(start:string,city:string)=>dateLabel(start,city)+' · '+studioZoneLabel(city,start);
 const paymentLink=<a className="btn light" href="https://venmo.com/u/aleksorlove" target="_blank" rel="noreferrer">Открыть Venmo ↗</a>;
@@ -173,7 +168,7 @@ export function FlashStudioCard({id,calendar,onBack,onUpdate}:{id:string;calenda
 
 function BookingCard({booking:p,studio,calendar,onChange}:{booking:FlashBooking;studio:boolean;calendar:Project[];onChange:(p:FlashBooking)=>void}){
   const d=flashCatalog.find(x=>x.id===p.designId);
-  const estimate=d&&flashBreakdown(d,p.size,p.region,p.side);
+  const estimate=d?flashQuote(d,p.size,p.region,p.side):null;
   const [busy,setBusy]=useState(false),[error,setError]=useState(''),[file,setFile]=useState<File>();
   const [start,setStart]=useState(''),[confirm,setConfirm]=useState<'booking'|'move'>(),[price,setPrice]=useState(String(p.total??p.estimate??'')),[reason,setReason]=useState(''),[message,setMessage]=useState('');
   const [moving,setMoving]=useState(false),[moveCity,setMoveCity]=useState(p.city),[moveFile,setMoveFile]=useState<File>();
@@ -200,7 +195,7 @@ function BookingCard({booking:p,studio,calendar,onChange}:{booking:FlashBooking;
     <div className="project-columns"><section><div className="flash-project-controls">
     {p.detail&&<p>{p.detail}</p>}
     {p.mark&&<p><a href={'/api/assets?id='+p.mark} target="_blank" rel="noreferrer">Открыть отметку на теле ↗</a></p>}
-    {estimate?<><p>Предварительный расчёт <strong>{dollars(estimate.total)}</strong></p><PriceBreakdown estimate={estimate} base={d!.size_inches}/></>:<p>Стоимость рассчитает Алекс.</p>}
+    {p.total===null&&(estimate!==null?<p>Ориентировочная стоимость <strong>{dollars(estimate)}</strong></p>:<p>Стоимость рассчитает Алекс.</p>)}
     {p.total!==null&&p.deposit!==null&&<dl className="flash-breakdown flash-summary">
       <div><dt>Итоговая стоимость</dt><dd>{dollars(p.total)}</dd></div>
       <div><dt>Депозит входит в стоимость {p.paid?'· получен':''}</dt><dd>{dollars(p.deposit)}</dd></div>

@@ -1,6 +1,7 @@
 'use client';
 import {useState} from 'react';
-import {ArrowLeft,ArrowRight,Check,Smartphone,FileText} from 'lucide-react';
+import {ArrowLeft,ArrowRight,Check,Smartphone,FileText,MapPin} from 'lucide-react';
+import {cities,cityName} from './model';
 import {bodyZones,type BodySide,type BodyZone} from './body-zones';
 import {isoDay,readDay,niceDay,rangeLabel,sizeLabel,tattooPriceHint,todayForCity} from './intake';
 
@@ -22,11 +23,17 @@ function sizeReference(inches:number){
  const ref=objects.reduce((a,b)=>Math.abs(a.size-cm)<Math.abs(b.size-cm)?a:b);const delta=cm-ref.size;
  return {...ref,phrase:Math.abs(delta)<.9?`Примерно как ${ref.label}`:`${delta<0?'Меньше':'Больше'}, чем ${ref.label}`};
 }
-export function SizePicker({value,onChange,error}:{value:number;onChange:(n:number)=>void;error?:string}){
- const cm=value*2.54;return <section className={'size-picker '+(error?'invalid':'')} id="field-size" tabIndex={-1}>
+export function CityPicker({value,onChange,error}:{value:string;onChange:(city:string)=>void;error?:string}){
+ return <div className={'city-picker '+(error?'invalid':'')} id="field-city" tabIndex={-1} role="group" aria-label="Город для татуировки" aria-describedby={error?'error-city':undefined}><strong>В каком городе ты можешь встретиться с Алексом? <b>*</b></strong><div className="city-options">{cities.map(c=><button type="button" key={c} aria-pressed={value===c} onClick={()=>onChange(c)} className={(value===c?'selected ':'')+(c==='Boston'?'primary-city':'')}><MapPin size={16}/><span>{cityName(c)}{c==='Boston'&&<small> · Основной город</small>}</span>{value===c&&<Check size={16}/>}</button>)}</div>{error&&<p className="field-error" id="error-city">{error}</p>}</div>;
+}
+
+export function SizePicker({value,onChange,error,min=1,max=12,showPrice=true}:{value:number;onChange:(n:number)=>void;error?:string;min?:number;max?:number;showPrice?:boolean}){
+ const cm=value*2.54;
+ const ticks=Array.from({length:Math.floor(max-min)+1},(_,i)=>min+i);
+ if(ticks.at(-1)!==max)ticks.push(max);return <section className={'size-picker '+(error?'invalid':'')} id="field-size" tabIndex={-1}>
   <div className="control-heading"><div><label htmlFor="tattoo-size"><strong>Примерный размер <b>*</b></strong></label><small>Самая длинная сторона эскиза</small></div><output htmlFor="tattoo-size" className="size-output">{value.toLocaleString('ru-RU')}″<span>{cm.toLocaleString('ru-RU',{maximumFractionDigits:1})} см</span></output></div>
-  <input id="tattoo-size" aria-label="Примерный размер в дюймах" aria-valuetext={sizeLabel(value)} aria-invalid={!!error} aria-describedby="size-reference" className="size-slider" type="range" min="1" max="12" step="0.5" value={value} onChange={e=>onChange(Number(e.target.value))}/><div className="size-ticks" aria-hidden="true">{Array.from({length:12},(_,i)=><span key={i}>{i+1}″</span>)}</div>
-  <p className="size-price" aria-live="polite">Татуировка: <strong>{tattooPriceHint(value)}</strong></p><p className="fine" id="size-reference">Приложи линейку или сантиметровую ленту к месту, где хочешь татуировку, и посмотри в зеркало. Так проще понять, какая длина там смотрится лучше.</p>{error&&<p className="field-error" role="alert">{error}</p>}
+  <input id="tattoo-size" aria-label="Примерный размер в дюймах" aria-valuetext={sizeLabel(value)} aria-invalid={!!error} aria-describedby="size-reference" className="size-slider" type="range" min={min} max={max} step="0.5" value={value} onChange={e=>onChange(Number(e.target.value))}/><div className="size-ticks" aria-hidden="true">{ticks.map((n,i)=><span key={n}>{ticks.length<=12||i%2===0||i===ticks.length-1?n.toLocaleString('ru-RU')+'″':''}</span>)}</div>
+  {showPrice&&<p className="size-price" aria-live="polite">Татуировка: <strong>{tattooPriceHint(value)}</strong></p>}<p className="fine" id="size-reference">Приложи линейку или сантиметровую ленту к месту, где хочешь татуировку, и посмотри в зеркало. Так проще понять, какая длина там смотрится лучше.</p>{error&&<p className="field-error" role="alert">{error}</p>}
  </section>;
 }
 
