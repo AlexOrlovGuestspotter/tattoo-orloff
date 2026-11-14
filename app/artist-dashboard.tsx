@@ -6,7 +6,6 @@ import {artistCsv,artistStage,stages,type Stage} from './artist-stages';
 
 const pageSize=10;
 export function ArtistDashboard({projects,onOpen}:{projects:Project[];onOpen:(p:Project)=>void}){
-  const [calendar,setCalendar]=useState(false);
   const [stage,setStage]=useState<Stage>('all'),[query,setQuery]=useState(''),[page,setPage]=useState(1);
   const matches=projects.filter(p=>(stage==='all'||artistStage(p)===stage)&&
     [p.orderNumber,p.title,p.name,p.email].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
@@ -18,10 +17,11 @@ export function ArtistDashboard({projects,onOpen}:{projects:Project[];onOpen:(p:
     setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
   return <main className="workspace section">
-    <div className="workspace-heading"><h1>Твоя студия.</h1><button className="btn light" aria-pressed={calendar} onClick={()=>setCalendar(!calendar)}>{calendar?'Список проектов':'Календарь сеансов'}</button></div>
-    {calendar?<section aria-label="Календарь сеансов">
+    <div className="workspace-heading"><h1>Твоя студия.</h1></div>
+    <section aria-label="Календарь сеансов">
       <ArtistCalendar projects={projects} onOpen={onOpen}/>
-    </section>:<>
+    </section>
+    <section className="artist-projects-section" aria-label="Проекты клиентов">
     <nav className="artist-stages" aria-label="Этапы проектов">
       {stages.map(([key,label])=><button type="button" key={key} aria-pressed={stage===key} onClick={()=>{setStage(key);setPage(1)}}>
         {label} <span>{key==='all'?projects.length:projects.filter(p=>artistStage(p)===key).length}</span>
@@ -45,5 +45,6 @@ export function ArtistDashboard({projects,onOpen}:{projects:Project[];onOpen:(p:
       </nav>}
       <button className="btn light" disabled={!matches.length} onClick={download}><Download size={16}/> Выгрузить в таблицу</button>
     </div>
-  </>}</main>;
+    </section>
+  </main>;
 }

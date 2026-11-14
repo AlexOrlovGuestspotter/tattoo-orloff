@@ -1,2 +1,3 @@
 import Studio from './studio';
-export default function Home(){return <Studio/>}
+import {chatGPTSignOutPath} from './chatgpt-auth';
+export default function Home(){return <Studio signOutPath={chatGPTSignOutPath('/')}/>}
