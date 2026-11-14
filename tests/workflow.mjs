@@ -109,7 +109,8 @@ p=await act(client,p.id,'request_reschedule',{...range,assetId:moveProof.id});as
 await act(owner,p.id,'offer_reschedule',{sessionOffer:{...proposal,starts:[moveStart]}},400);
 await act(client,p.id,'confirm_reschedule_fee',{},403);
 p=await act(owner,p.id,'confirm_reschedule_fee');assert.equal(p.reschedule.feeConfirmed,true);
-p=await act(owner,p.id,'offer_reschedule',{sessionOffer:{...proposal,starts:[range.from+'T12:15']}});
+await act(owner,p.id,'offer_reschedule',{sessionOffer:{...proposal,starts:[range.from+'T12:15']}},409);
+p=await act(owner,p.id,'offer_reschedule',{sessionOffer:{...proposal,starts:[range.from+'T13:00']}});
 assert.ok(p.reschedule.offer.slots.length);
 p=await act(owner,p.id,'reschedule_cancel',{reason:'late_cancel'});assert.equal(p.rebookingRequired,true);
 await act(client,p.id,'book',{slotId:fit},400);
