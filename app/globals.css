@@ -80,3 +80,4 @@
 .artist-list-footer{justify-content:space-between;margin-top:20px}
 .artist-list-footer>.btn:last-child{margin-left:auto}
 .artist-list-footer [aria-current=page]{background:#24241f;color:#fff}
+.slot-options>button:not(:disabled):hover,.slot-options>button:focus-visible{background:#e3ead9;border-color:#52745a}

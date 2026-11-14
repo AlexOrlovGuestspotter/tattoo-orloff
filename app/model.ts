@@ -73,6 +73,19 @@ export function bookingChatText(text:string, prep?:string){
   const repeated=[prep?.trim(),legacyPrep].find(note=>note&&details.endsWith('. '+note));
   return repeated?details.slice(0,-repeated.length).trimEnd():details;
 }
+export function sketchDueDate(value:string){
+  const d=new Date(value);
+  return Number.isFinite(+d)?new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(d):value;
+}
+export function bookingConfirmation(appointment:NonNullable<Project['appointment']>){
+  const timeZone=studioZone(appointment.city);
+  const start=new Date(appointment.start),end=new Date(appointment.end);
+  const date=new Intl.DateTimeFormat('ru-RU',{dateStyle:'long',timeZone}).format(start);
+  const clock=new Intl.DateTimeFormat('ru-RU',{hour:'2-digit',minute:'2-digit',timeZone});
+  const raw=appointment.address?.trim()||'';
+  const parts=raw.match(/^(.+?)(?:\s+[—–]\s+|,\s*(?=\d)|\s+(?=\d+\s))(.+)$/);
+  return ['Вы подтвердили сеанс: '+date,'Время: с '+clock.format(start)+' до '+clock.format(end)+' (местное время студии)',parts?'Студия: '+parts[1]:null,raw?'Адрес: '+(parts?.[2]||raw):null,'С нетерпением ждём встречи!'].filter(Boolean).join('\n');
+}
 export function studioZone(city:string){return ({Portland:'America/Los_Angeles',Seattle:'America/Los_Angeles','San Francisco':'America/Los_Angeles','Los Angeles':'America/Los_Angeles',Chicago:'America/Chicago',Denver:'America/Denver','Salt Lake City':'America/Denver'} as Record<string,string>)[city]||'America/New_York';}
 export function localSessionTime(value:string,city:string){
  if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value))return '';

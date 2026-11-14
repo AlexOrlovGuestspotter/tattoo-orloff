@@ -81,7 +81,7 @@ await act(owner,p.id,'offer_sessions',{sessionOffer:{...proposal,starts:[start,s
 p=await act(owner,p.id,'offer_sessions',{sessionOffer:proposal});
 let fit=p.sessionOffer.slots[0].id;
 await act(owner,p.id,'confirm_payment',{phase:'session',reference:'QA ONLY session'},400);await act(client,p.id,'book',{slotId:'short'},400);p=await act(client,p.id,'book',{slotId:fit});assert.equal(p.status,'booked');assert.equal(p.appointment.address,'QA studio');assert.equal(p.appointment.prep,'QA prep');assert.doesNotMatch(p.history[0].text,/QA prep/);await act(owner,p.id,'session_duration',{duration:120},400);assert.equal(Date.parse(p.appointment.end)-Date.parse(p.appointment.start),180*60000);await act(client,p.id,'book',{slotId:fit},400);await act(client,p.id,'close',{},400);
-assert.match(p.history[0].text,/Ты подтвердил\(а\) сеанс: .*QA /);
+assert.match(p.history[0].text,/^Вы подтвердили сеанс: [^\n]+\nВремя: с [^\n]+\nАдрес: QA studio\nС нетерпением ждём встречи!$/);
 assert.doesNotMatch(p.history[0].text,/Если планы изменятся/);
 let second=await act(client,null,'create',{data:{...form,title:'Second QA'}});assert.equal(second.orderNumber,p.orderNumber.slice(0,6)+'02');second={...second,status:'ready',approvedVersion:'qa',paid:true,duration:180,sessionOffer:{...proposal,slots:[{id:'other-fit',start:localSessionTime(start,'Boston')}]}};sql('UPDATE projects SET data=? WHERE id=?',[JSON.stringify(second),second.id]);await act(client,second.id,'book',{slotId:fit},400);await act(client,second.id,'book',{slotId:'other-fit'},409);
 p=await act(owner,p.id,'reschedule_cancel',{reason:'early_cancel'});assert.equal(p.rebookingRequired,false);
