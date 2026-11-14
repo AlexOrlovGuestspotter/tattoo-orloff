@@ -81,3 +81,24 @@
 .artist-list-footer>.btn:last-child{margin-left:auto}
 .artist-list-footer [aria-current=page]{background:#24241f;color:#fff}
 .slot-options>button:not(:disabled):hover,.slot-options>button:focus-visible{background:#e3ead9;border-color:#52745a}
+.cal-tools{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.cal-months{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.cal-month{border:1px solid #c4c1b4;padding:12px;min-width:0}
+.cal-month h2,.cal-date-title{text-transform:capitalize;font-size:clamp(18px,3vw,27px);margin:0 0 12px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.cal-weekday{text-align:center;font-size:11px;padding-bottom:3px}
+.cal-day,.cal-blank{min-height:74px;border:1px solid #dbd8ca;min-width:0}
+.cal-day{background:#f8f6ef;color:inherit;cursor:pointer;padding:3px;display:grid;grid-template-rows:15px repeat(4,6px) 12px;gap:2px;text-align:left;font-size:11px;line-height:1}
+.cal-day i{display:block;background:#547358;border-radius:2px}
+.cal-day small{grid-row:6;font-size:10px;font-weight:700}
+.cal-day[aria-current=date]{border-color:#52745a;font-weight:800}
+.cal-day:hover,.cal-day:focus-visible,.cal-event:hover,.cal-event:focus-visible,.cal-event[aria-pressed=true]{background:#d6e3d2;border-color:#52745a}
+.cal-timeline{position:relative;border:1px solid #d2cfc0;margin-top:16px;background:#f8f6ef}
+.cal-hour{position:absolute;left:0;right:0;border-top:1px solid #dedbce}
+.cal-hour span{display:block;width:54px;padding:2px 5px;font-size:11px}
+.cal-event-track{position:absolute;inset:0 5px 0 55px}
+.cal-event{position:absolute;border:1px solid #859b83;border-radius:5px;background:#e4ece0;text-align:left;padding:4px 6px;overflow:hidden;color:inherit;cursor:pointer}
+.cal-event strong,.cal-event small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cal-detail{padding:16px;background:#e8ebdf;margin:12px 0}
+.cal-detail .cal-tools{margin-bottom:0}
+@media(max-width:660px){.cal-months{grid-template-columns:1fr}.cal-day,.cal-blank{min-height:70px}}

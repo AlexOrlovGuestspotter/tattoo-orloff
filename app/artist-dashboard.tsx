@@ -1,18 +1,12 @@
 import {useState} from 'react';
 import {ArrowRight,Download,Search} from 'lucide-react';
-import {cityName,projectStatus,studioZone,studioDay,type Project} from './model';
+import {cityName,projectStatus,studioZone,type Project} from './model';
+import {ArtistCalendar} from './artist-calendar';
 import {artistCsv,artistStage,stages,type Stage} from './artist-stages';
 
 const pageSize=10;
 export function ArtistDashboard({projects,onOpen}:{projects:Project[];onOpen:(p:Project)=>void}){
   const [calendar,setCalendar]=useState(false);
-  const [day,setDay]=useState(()=>studioDay(new Date(),'Boston'));
-  const appointments=projects.flatMap(project=>project.appointment&&['booked','completed'].includes(project.status)?[{project,appointment:project.appointment}]:[])
-    .sort((a,b)=>Date.parse(a.appointment.start)-Date.parse(b.appointment.start));
-  const daily=appointments.filter(({appointment})=>studioDay(new Date(appointment.start),appointment.city)===day);
-  function shiftDay(offset:number){
-    const next=new Date(day+'T12:00:00Z');next.setUTCDate(next.getUTCDate()+offset);setDay(next.toISOString().slice(0,10));
-  }
   const [stage,setStage]=useState<Stage>('all'),[query,setQuery]=useState(''),[page,setPage]=useState(1);
   const matches=projects.filter(p=>(stage==='all'||artistStage(p)===stage)&&
     [p.orderNumber,p.title,p.name,p.email].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
@@ -26,12 +20,7 @@ export function ArtistDashboard({projects,onOpen}:{projects:Project[];onOpen:(p:
   return <main className="workspace section">
     <div className="workspace-heading"><h1>Твоя студия.</h1><button className="btn light" aria-pressed={calendar} onClick={()=>setCalendar(!calendar)}>{calendar?'Список проектов':'Календарь сеансов'}</button></div>
     {calendar?<section aria-label="Календарь сеансов">
-      <div className="actions"><button className="btn light" onClick={()=>shiftDay(-1)}>Предыдущий день</button><input aria-label="Дата сеансов" type="date" value={day} onChange={e=>{if(e.target.value)setDay(e.target.value)}}/><button className="btn light" onClick={()=>shiftDay(1)}>Следующий день</button></div>
-      <p>Подтверждённых сеансов: {daily.length}. Время местное для каждой студии.</p>
-      <div className="slot-options">{daily.map(({project,appointment})=>{
-        const clock=new Intl.DateTimeFormat('ru-RU',{hour:'2-digit',minute:'2-digit',timeZone:studioZone(appointment.city)});
-        return <button key={project.id} onClick={()=>onOpen(project)}><span><strong>{clock.format(new Date(appointment.start))} до {clock.format(new Date(appointment.end))} · {project.name}</strong><small>{project.title||'Идея без названия'} · {cityName(appointment.city)}{project.status==='completed'?' · Завершён':''}</small></span><ArrowRight size={18}/></button>;
-      })}</div>
+      <ArtistCalendar projects={projects} onOpen={onOpen}/>
     </section>:<>
     <nav className="artist-stages" aria-label="Этапы проектов">
       {stages.map(([key,label])=><button type="button" key={key} aria-pressed={stage===key} onClick={()=>{setStage(key);setPage(1)}}>
