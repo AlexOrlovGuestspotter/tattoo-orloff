@@ -79,7 +79,14 @@ export const sessionPreparationGuide=[
 export function additionalSessionPrep(prep?:string){
   return prep==='Перед сеансом выспись, поешь и надень удобную одежду, открывающую место татуировки.'?'':prep?.trim()||'';
 }
+const usZoneAbbreviations:Record<string,string>={
+ 'Eastern Standard Time':'EST','Eastern Daylight Time':'EDT',
+ 'Central Standard Time':'CST','Central Daylight Time':'CDT',
+ 'Mountain Standard Time':'MST','Mountain Daylight Time':'MDT',
+ 'Pacific Standard Time':'PST','Pacific Daylight Time':'PDT',
+};
 export function bookingChatText(text:string, prep?:string){
+  text=text.replace(/\b(?:Eastern|Central|Mountain|Pacific) (?:Standard|Daylight) Time\b/g, label=>usZoneAbbreviations[label]||label);
   if(!text.startsWith('Ты подтвердил(а) сеанс: '))return text;
   const footer='Если планы изменятся, напиши Алексу. До встречи!';
   if(!text.endsWith(footer))return text;
@@ -102,11 +109,12 @@ export function bookingConfirmation(appointment:NonNullable<Project['appointment
 }
 export function studioZone(city:string){return ({Portland:'America/Los_Angeles',Seattle:'America/Los_Angeles','San Francisco':'America/Los_Angeles','Los Angeles':'America/Los_Angeles',Chicago:'America/Chicago',Denver:'America/Denver','Salt Lake City':'America/Denver',Indianapolis:'America/Indiana/Indianapolis',Detroit:'America/Detroit'} as Record<string,string>)[city]||'America/New_York';}
 export function studioClock(value:string|Date,city:string,withZone=false){
- const parts=new Intl.DateTimeFormat('en-US',{timeZone:studioZone(city),hour:'numeric',minute:'2-digit',hour12:true,timeZoneName:withZone?'long':undefined}).formatToParts(new Date(value));
- return parts.map(p=>p.type==='dayPeriod'?p.value.toLowerCase():p.value).join('').replace(/:00(?=\s)/,'');
+ const parts=new Intl.DateTimeFormat('en-US',{timeZone:studioZone(city),hour:'numeric',minute:'2-digit',hour12:true}).formatToParts(new Date(value));
+ return parts.map(p=>p.type==='dayPeriod'?p.value.toLowerCase():p.value).join('').replace(/:00(?=\s)/,'')+(withZone?' '+studioZoneLabel(city,value):'');
 }
 export function studioZoneLabel(city:string,value:string|Date){
- return new Intl.DateTimeFormat('en-US',{timeZone:studioZone(city),timeZoneName:'long'}).formatToParts(new Date(value)).find(p=>p.type==='timeZoneName')?.value||studioZone(city);
+ const label=new Intl.DateTimeFormat('en-US',{timeZone:studioZone(city),timeZoneName:'long'}).formatToParts(new Date(value)).find(p=>p.type==='timeZoneName')?.value;
+ return (label&&usZoneAbbreviations[label])||new Intl.DateTimeFormat('en-US',{timeZone:studioZone(city),timeZoneName:'short'}).formatToParts(new Date(value)).find(p=>p.type==='timeZoneName')?.value||studioZone(city);
 }
 export const studioHoursError='Сеанс должен начинаться не раньше 8 am и заканчиваться не позже 10 pm по местному времени студии.';
 export function fitsStudioHours(start:string,end:string,city:string){

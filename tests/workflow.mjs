@@ -14,17 +14,18 @@ const objects=new Map();const BUCKET={async put(id,stream){objects.set(id,new Ui
 let currentUser=null;
 function load(path){const exports={};const code=ts.transpileModule(readFileSync(path,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;const sandbox={exports,require(name){if(name==='cloudflare:workers')return{env:{DB,BUCKET}};if(name.startsWith('.')&&!name.includes('chatgpt-auth'))return load(pathUtil.join(pathUtil.dirname(path),name+'.ts'));if(name.includes('chatgpt-auth'))return{getChatGPTUser:async()=>currentUser,isStudioOwner:user=>user.email==='artist@example.invalid'};throw Error(name)},Response,Request,File,FormData,Blob,URL,URLSearchParams,TextEncoder,crypto,console,fetch:()=>{throw Error('External calls must not occur in QA')}};vm.runInNewContext(code,sandbox,{filename:path});return exports;}
 const route=load('app/api/workspace/route.ts'),assetRoute=load('app/api/assets/route.ts');
-const {studioZoneLabel,localSessionTime:localTime}=load('app/model.ts');
+const {studioZoneLabel,bookingChatText,localSessionTime:localTime}=load('app/model.ts');
 const {afterSessionDay}=load('app/model.ts');
 const novemberBooking={status:'booked',appointment:{city:'Boston',start:'2026-11-14T15:00:00Z',end:'2026-11-14T18:00:00Z'}};
 assert.equal(afterSessionDay(novemberBooking,new Date('2026-11-15T04:59:59Z')),false);
 assert.equal(afterSessionDay(novemberBooking,new Date('2026-11-15T05:00:00Z')),true);
 assert.equal(afterSessionDay({...novemberBooking,status:'ready'},new Date('2026-11-15T05:00:00Z')),false);
-for(const [city,zone] of [['Boston','Eastern'],['Detroit','Eastern'],['Indianapolis','Eastern'],['Chicago','Central'],['Denver','Mountain'],['Salt Lake City','Mountain'],['Seattle','Pacific']]){
- assert.equal(studioZoneLabel(city,'2027-01-15T20:00:00Z'),zone+' Standard Time');
- assert.equal(studioZoneLabel(city,'2027-07-15T20:00:00Z'),zone+' Daylight Time');
+for(const [city,zone] of [['Boston','E'],['Detroit','E'],['Indianapolis','E'],['Chicago','C'],['Denver','M'],['Salt Lake City','M'],['Seattle','P']]){
+ assert.equal(studioZoneLabel(city,'2027-01-15T20:00:00Z'),zone+'ST');
+ assert.equal(studioZoneLabel(city,'2027-07-15T20:00:00Z'),zone+'DT');
 }
 assert.equal(localTime('2027-07-15T13:00','Salt Lake City'),localTime('2027-07-15T15:00','Boston'));
+assert.equal(bookingChatText('Время: с 10 am до 12 pm (Eastern Standard Time)'),'Время: с 10 am до 12 pm (EST)');
 const owner={userId:'qa-artist',email:'artist@example.invalid'},client={userId:'qa-client',email:'client@example.invalid'},stranger={userId:'qa-other',email:'other@example.invalid'};
 async function request(who,body){currentUser=who;const r=body?await route.POST(new Request('http://local/api/workspace',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})):await route.GET(new Request('http://local/api/workspace'));return{r,d:await r.json()};}
 async function act(who,id,action,data={},status=200){const{r,d}=await request(who,{id,action,...data});assert.equal(r.status,status,JSON.stringify(d));return d.project||d;}
@@ -74,6 +75,7 @@ for(const city of ['Boston','Chicago','Denver','Seattle']){
  assert.equal(fitsStudioHours(at('07:59'),at('12:00'),city),false);
  assert.equal(fitsStudioHours(at('20:00'),at('22:01'),city),false);
  assert.match(studioClock(at('13:00'),city),/^1\s+pm$/);
+ assert.match(studioClock(at('13:00'),city,true),/^1\s+pm [ECMP]ST$/);
 }
 assert.equal(uniqueAttachments([{id:'a',name:'pravki-eskiza.png',size:123},{id:'b',name:'pravki-eskiza.png',size:123}]).length,1);
 assert.equal(projectStatus({...p,status:'offered',venmoAccepted:undefined}),'Предложение отправлено');
