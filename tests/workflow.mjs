@@ -14,6 +14,12 @@ const objects=new Map();const BUCKET={async put(id,stream){objects.set(id,new Ui
 let currentUser=null;
 function load(path){const exports={};const code=ts.transpileModule(readFileSync(path,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;const sandbox={exports,require(name){if(name==='cloudflare:workers')return{env:{DB,BUCKET}};if(name.startsWith('.')&&!name.includes('chatgpt-auth'))return load(pathUtil.join(pathUtil.dirname(path),name+'.ts'));if(name.includes('chatgpt-auth'))return{getChatGPTUser:async()=>currentUser,isStudioOwner:user=>user.email==='artist@example.invalid'};throw Error(name)},Response,Request,File,FormData,Blob,URL,URLSearchParams,TextEncoder,crypto,console,fetch:()=>{throw Error('External calls must not occur in QA')}};vm.runInNewContext(code,sandbox,{filename:path});return exports;}
 const route=load('app/api/workspace/route.ts'),assetRoute=load('app/api/assets/route.ts');
+const {studioZoneLabel,localSessionTime:localTime}=load('app/model.ts');
+for(const [city,zone] of [['Boston','Eastern'],['Detroit','Eastern'],['Indianapolis','Eastern'],['Chicago','Central'],['Denver','Mountain'],['Salt Lake City','Mountain'],['Seattle','Pacific']]){
+ assert.equal(studioZoneLabel(city,'2027-01-15T20:00:00Z'),zone+' Standard Time');
+ assert.equal(studioZoneLabel(city,'2027-07-15T20:00:00Z'),zone+' Daylight Time');
+}
+assert.equal(localTime('2027-07-15T13:00','Salt Lake City'),localTime('2027-07-15T15:00','Boston'));
 const owner={userId:'qa-artist',email:'artist@example.invalid'},client={userId:'qa-client',email:'client@example.invalid'},stranger={userId:'qa-other',email:'other@example.invalid'};
 async function request(who,body){currentUser=who;const r=body?await route.POST(new Request('http://local/api/workspace',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})):await route.GET(new Request('http://local/api/workspace'));return{r,d:await r.json()};}
 async function act(who,id,action,data={},status=200){const{r,d}=await request(who,{id,action,...data});assert.equal(r.status,status,JSON.stringify(d));return d.project||d;}
@@ -102,6 +108,11 @@ await act(stranger,p.id,'request_reschedule',range,404);
 p=await act(client,p.id,'request_reschedule',range);assert.equal(p.reschedule.feeDue,false);assert.equal(p.appointment.start,oldAppointment);
 const moveStart=range.from+'T12:00';
 const conflictingStart=localSessionTime(moveStart,'Boston');
+const mountainStart=localSessionTime(range.from+'T17:00','Salt Lake City');
+sql("INSERT INTO reservations(id,project_id,start,end,city,status) VALUES(?,?,?,?,?,'confirmed')",['other-city-test',second.id,mountainStart,new Date(Date.parse(mountainStart)+3600000).toISOString(),'Salt Lake City']);
+const wrongCity=await act(owner,p.id,'offer_reschedule',{sessionOffer:{...proposal,starts:[moveStart]}},409);
+assert.match(wrongCity.error,/Солт-Лейк-Сити/);
+sql("UPDATE reservations SET status='cancelled' WHERE id=?",['other-city-test']);
 sql("INSERT INTO reservations(id,project_id,start,end,city,status) VALUES(?,?,?,?,?,'confirmed')",['existing-start-test',second.id,conflictingStart,new Date(Date.parse(conflictingStart)+3600000).toISOString(),p.city]);
 await act(owner,p.id,'offer_reschedule',{sessionOffer:{...proposal,starts:[moveStart]}},409);
 sql("UPDATE reservations SET status='cancelled' WHERE id=?",['existing-start-test']);

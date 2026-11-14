@@ -22,7 +22,7 @@ export function ArtistCalendar({projects,onOpen}:{projects:Project[];onOpen:(pro
     const minute=(s:string)=>Number(s.slice(0,2))*60+Number(s.slice(3,5));
     const start=minute(from),end=studioDay(endDate,appointment.city)===key?Math.max(start+15,minute(to)):1440;
     const entries=grouped.get(key)||[];
-    entries.push({project,appointment,start,end,label:studioClock(startDate,appointment.city)+'–'+studioClock(endDate,appointment.city)+' · '+studioZoneLabel(appointment.city)});
+    entries.push({project,appointment,start,end,label:studioClock(startDate,appointment.city)+'–'+studioClock(endDate,appointment.city)+' · '+studioZoneLabel(appointment.city,startDate)});
     grouped.set(key,entries);
   }
   for(const entries of grouped.values())entries.sort((a,b)=>a.start-b.start||a.end-b.end);
