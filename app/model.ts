@@ -2,7 +2,7 @@ export type Asset={id:string;name:string;type:string;size:number};
 export type Version={id:string;asset:Asset;note:string;created:string;round:number};
 export type Entry={id:string;kind:string;text:string;created:string;assets?:Asset[]};
 export type Mail={id:string;subject:string;text:string;created:string;status:string};
-export type Project={id:string;completedAt?:string; revisionToClarify?:number; revisionProposal?:{due:string;fee:number;text:string;resumeStatus:string}; reschedule?:{city?:string;from:string;to:string;feeDue:boolean;feeConfirmed:boolean;proof?:Asset;offer?:SessionOffer};sessionOffer?:SessionOffer;venmoAccepted?:string;venmoProof?:Asset;rebookingRequired?:boolean;rebookingProof?:Asset;orderNumber?:string;name:string;email:string;instagram?:string;dateStart?:string;dateEnd?:string;timingNotes?:string;bodyRegion?:string;bodySide?:'front'|'back';placementDetail?:string;sizeInches?:number;title:string;idea:string;ideaRu?:string;meaning:string;composition:string;keep:string;avoid:string;links:string;examples:string;city:string;placement:string;size:string;budget:string;dates:string;otherArtist:boolean;artistDetails:string;reuse:boolean;marketing:boolean;assets:Asset[];body?:Asset;status:string;created:string;updated:string;fee:number;credit:number;estimate:string;deposit:number;due:string;offerExpires:string;duration:number;rounds:number;extraAllowed:boolean;extraDenied?:boolean;delivery?:Asset;paid:boolean;depositPaid:boolean;versions:Version[];approvedVersion?:string;history:Entry[];mail:Mail[];lastClientWait?:string;frozenAt?:string;statusBeforeFreeze?:string;appointment?:{start:string;end:string;city:string;address?:string;prep?:string};support:boolean;demo?:boolean};
+export type Project={id:string;completedAt?:string; revisionToClarify?:number; revisionProposal?:{due:string;fee:number;text:string;resumeStatus:string}; reschedule?:{city?:string;from:string;to:string;feeDue:boolean;feeConfirmed:boolean;proof?:Asset;offer?:SessionOffer};sessionOffer?:SessionOffer;venmoAccepted?:string;venmoProof?:Asset;rebookingRequired?:boolean;rebookingProof?:Asset;orderNumber?:string;name:string;email:string;instagram?:string;dateStart?:string;dateEnd?:string;timingNotes?:string;bodyRegion?:string;bodySide?:'front'|'back';placementDetail?:string;sizeInches?:number;title:string;idea:string;ideaRu?:string;meaning:string;composition:string;keep:string;avoid:string;links:string;examples:string;city:string;placement:string;size:string;budget:string;dates:string;otherArtist:boolean;artistDetails:string;reuse:boolean;marketing:boolean;assets:Asset[];body?:Asset;status:string;created:string;updated:string;fee:number;credit:number;estimate:string;deposit:number;due:string;offerExpires:string;duration:number;rounds:number;extraAllowed:boolean;extraDenied?:boolean;delivery?:Asset;paid:boolean;depositPaid:boolean;versions:Version[];approvedVersion?:string;history:Entry[];mail:Mail[];lastClientWait?:string;frozenAt?:string;statusBeforeFreeze?:string;appointment?:{start:string;end:string;city:string;rescheduled?:boolean;address?:string;prep?:string};support:boolean;demo?:boolean};
 export const studioDay=(d:Date,city:string)=>new Intl.DateTimeFormat('en-CA',{timeZone:studioZone(city),year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
 export function afterSessionDay(p:Pick<Project,'status'|'appointment'>,now=new Date()){
  const a=p.appointment;
@@ -11,12 +11,20 @@ export function afterSessionDay(p:Pick<Project,'status'|'appointment'>,now=new D
 export const validDay=(s:unknown):s is string=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
 export type Slot={id:string;city:string;start:string;end:string;location:string};
 export const statuses:Record<string,string>={submitted:"Запрос отправлен",questions:"Алекс задал вопрос",offered:"Предложение отправлено",offer_expired:"Срок предложения истёк",queued:"Оплата эскиза подтверждена",review:"Эскиз готов",revision:"Вносим изменения",extra_requested:"Запрошен дополнительный раунд",ready:"Можно выбрать сеанс",booked:"Сеанс забронирован",completed:"Татуировка получена",frozen:"Проект заморожен",closed:"Проект закрыт",declined:"Заявка отклонена",support:"Обращение в поддержку"};
-export function projectStatus(p:Pick<Project,'status'|'venmoAccepted'|'venmoProof'|'rebookingRequired'|'rebookingProof'|'paid'|'reschedule'|'revisionProposal'>){
+export function projectStatus(p:Pick<Project,'status'|'venmoAccepted'|'venmoProof'|'rebookingRequired'|'rebookingProof'|'paid'|'reschedule'|'revisionProposal'|'appointment'|'mail'>){
   if(p.revisionProposal)return 'Условия правок на согласовании';
   if(p.status==='booked'&&p.reschedule){
     const offer=p.reschedule.offer;
     if(offer)return offer.slots.some(slot=>Date.parse(slot.start)>Date.now())?'Новые варианты отправлены':'Нужны новые даты переноса';
     return 'Клиент просит перенести сеанс';
+  }
+  if(p.status==='booked'&&p.appointment){
+    const {appointment}=p;
+    // Older orders only recorded the kind of booking in the notification history.
+    const rescheduled=appointment.rescheduled??p.mail?.find(entry=>
+      entry.subject==='Сеанс перенесён'||entry.subject==='Твой сеанс забронирован'
+    )?.subject==='Сеанс перенесён';
+    if(rescheduled)return 'Сеанс забронирован на новую дату';
   }
   if(p.status==='offered'&&!p.paid){
     if(p.venmoProof)return 'Скриншот Venmo отправлен';
