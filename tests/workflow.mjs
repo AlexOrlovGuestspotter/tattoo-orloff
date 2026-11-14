@@ -47,10 +47,18 @@ p=await act(client,p.id,'accept_venmo');
 assert.ok(p.venmoAccepted);
 await act(stranger,p.id,'venmo_proof',{assetId:'missing'},404);
 const proofForm=new FormData();proofForm.append('file',new Blob([Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jDioAAAAASUVORK5CYII=','base64')],{type:'image/png'}),'qa-proof.png');currentUser=client;
-const {projectStatus,offerExpiry,localSessionTime,uniqueAttachments}=load('app/model.ts');
+const {projectStatus,offerExpiry,localSessionTime,uniqueAttachments,fitsStudioHours,studioClock}=load('app/model.ts');
 assert.equal(offerExpiry('2027-01-31'),'2027-04-30');
 assert.equal(offerExpiry('2027-02-30'),'');
 assert.equal(localSessionTime('2026-11-27T12:00','Boston'),'2026-11-27T17:00:00.000Z');
+for(const city of ['Boston','Chicago','Denver','Seattle']){
+ const at=t=>localSessionTime('2026-11-27T'+t,city);
+ assert.equal(fitsStudioHours(at('08:00'),at('12:00'),city),true);
+ assert.equal(fitsStudioHours(at('18:00'),at('22:00'),city),true);
+ assert.equal(fitsStudioHours(at('07:59'),at('12:00'),city),false);
+ assert.equal(fitsStudioHours(at('20:00'),at('22:01'),city),false);
+ assert.match(studioClock(at('13:00'),city),/^1\s+pm$/);
+}
 assert.equal(uniqueAttachments([{id:'a',name:'pravki-eskiza.png',size:123},{id:'b',name:'pravki-eskiza.png',size:123}]).length,1);
 assert.equal(projectStatus({...p,status:'offered',venmoAccepted:undefined}),'Предложение отправлено');
 assert.equal(projectStatus(p),'Ожидается оплата через Venmo');
@@ -58,7 +66,7 @@ const proof=await (await assetRoute.POST(new Request('http://local/api/assets',{
 p=await act(client,p.id,'venmo_proof',{assetId:proof.id});assert.equal(p.venmoProof.id,proof.id);assert.equal(projectStatus(p),'Скриншот Venmo отправлен');assert.equal(p.paid,false);assert.equal(p.status,'offered');
 await act(client,p.id,'confirm_payment',{phase:'design',reference:'not authorized'},403);
 currentUser=owner;assert.equal((await assetRoute.GET(new Request('http://local/api/assets?id='+proof.id))).status,200);
-const start=new Date(Date.now()+30*86400000).toISOString().slice(0,16), proposal={starts:[start],address:'QA studio',message:'Choose a time',prep:'QA prep'};
+const start=new Date(Date.now()+30*86400000).toISOString().slice(0,10)+'T12:00', proposal={starts:[start],address:'QA studio',message:'Choose a time',prep:'QA prep'};
 p=await act(owner,p.id,'confirm_payment',{phase:'design'});assert.equal(p.status,'queued');assert.equal(projectStatus(p),'Оплата эскиза подтверждена');
 assert.equal(p.sessionOffer,undefined);await act(owner,p.id,'offer_sessions',{sessionOffer:proposal},400);
 const fd=new FormData();fd.append('file',new Blob([new Uint8Array([1,2,3])],{type:'image/png'}),'qa-design.png');currentUser=owner;const ur=await assetRoute.POST(new Request('http://local/api/assets',{method:'POST',body:fd}));assert.equal(ur.status,200);const asset=await ur.json();
@@ -101,7 +109,7 @@ p=await act(owner,p.id,'offer_reschedule',{sessionOffer:{...proposal,starts:[mov
 const moveSlot=p.reschedule.offer.slots[0];
 sql("INSERT INTO reservations(id,project_id,start,end,city,status) VALUES(?,?,?,?,?,'confirmed')",['overlapping-move-test',second.id,moveSlot.start,new Date(Date.parse(moveSlot.start)+3600000).toISOString(),p.city]);
 p=await act(client,p.id,'book_reschedule',{slotId:moveSlot.id});assert.equal(p.appointment.start,moveSlot.start);assert.equal(p.reschedule,undefined);
-p.appointment.start=new Date(Date.now()+86400000).toISOString();sql('UPDATE projects SET data=? WHERE id=?',[JSON.stringify(p),p.id]);
+p.appointment.start=new Date(Date.now()+86400000).toISOString();p.appointment.end=new Date(Date.parse(p.appointment.start)+180*60000).toISOString();sql('UPDATE projects SET data=? WHERE id=?',[JSON.stringify(p),p.id]);
 await act(client,p.id,'request_reschedule',range,400);
 const moveProofForm=new FormData();moveProofForm.append('file',new Blob([new Uint8Array([1,2,3])],{type:'image/png'}),'qa-reschedule.png');currentUser=client;
 const moveProof=await (await assetRoute.POST(new Request('http://local/api/assets',{method:'POST',body:moveProofForm}))).json();

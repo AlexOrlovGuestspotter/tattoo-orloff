@@ -102,3 +102,5 @@
 .cal-detail{padding:16px;background:#e8ebdf;margin:12px 0}
 .cal-detail .cal-tools{margin-bottom:0}
 @media(max-width:660px){.cal-months{grid-template-columns:1fr}.cal-day,.cal-blank{min-height:70px}}
+.cal-day-scroll{max-height:min(64vh,640px);overflow-y:auto;overscroll-behavior-y:contain}
+.cal-day-scroll .cal-timeline{margin-top:0}

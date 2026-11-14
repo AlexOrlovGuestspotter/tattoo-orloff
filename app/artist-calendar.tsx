@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {cityName,studioDay,studioZone,type Project} from './model';
+import {cityName,studioDay,studioZone,studioClock,studioZoneLabel,type Project} from './model';
 
 const monthTitle=new Intl.DateTimeFormat('ru-RU',{month:'long',year:'numeric',timeZone:'UTC'});
 const dayTitle=new Intl.DateTimeFormat('ru-RU',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
@@ -22,7 +22,7 @@ export function ArtistCalendar({projects,onOpen}:{projects:Project[];onOpen:(pro
     const minute=(s:string)=>Number(s.slice(0,2))*60+Number(s.slice(3,5));
     const start=minute(from),end=studioDay(endDate,appointment.city)===key?Math.max(start+15,minute(to)):1440;
     const entries=grouped.get(key)||[];
-    entries.push({project,appointment,start,end,label:from+'–'+to});
+    entries.push({project,appointment,start,end,label:studioClock(startDate,appointment.city)+'–'+studioClock(endDate,appointment.city)+' · '+studioZoneLabel(appointment.city)});
     grouped.set(key,entries);
   }
   for(const entries of grouped.values())entries.sort((a,b)=>a.start-b.start||a.end-b.end);
@@ -55,10 +55,10 @@ export function ArtistCalendar({projects,onOpen}:{projects:Project[];onOpen:(pro
     })}</div>
   </>;
   const entries=grouped.get(day)||[];
-  const firstHour=Math.min(9,...entries.map(e=>Math.floor(e.start/60)));
-  const lastHour=Math.max(20,...entries.map(e=>Math.ceil(e.end/60)));
+  const firstHour=8,lastHour=22;
+  const timelineEntries=entries.filter(e=>e.start>=480&&e.end<=1320);
   const lanes:number[]=[];
-  const positioned=entries.map(e=>{
+  const positioned=timelineEntries.map(e=>{
     let lane=lanes.findIndex(end=>end<=e.start);
     if(lane<0)lane=lanes.length;
     lanes[lane]=e.end;
@@ -81,12 +81,14 @@ export function ArtistCalendar({projects,onOpen}:{projects:Project[];onOpen:(pro
       <p>Клиент: {active.project.name}</p>
       <div className="cal-tools"><button className="btn light" onClick={()=>onOpen(active.project)}>Открыть карточку клиента</button><button className="btn light" onClick={()=>setDetail('')}>Закрыть детали</button></div>
     </section>}
-    {!entries.length?<p>На этот день нет подтверждённых сеансов.</p>:<div className="cal-timeline" style={{height:(lastHour-firstHour)*60+20}}>
-      {Array.from({length:lastHour-firstHour+1},(_,i)=><div className="cal-hour" key={i} style={{top:i*60+10}}><span>{String(firstHour+i).padStart(2,'0')}:00</span></div>)}
+    {entries.filter(e=>e.start<480||e.end>1320).map(e=><p key={e.project.id}><button className="btn light" onClick={()=>setDetail(e.project.id)}>Запись вне рабочих часов: {e.label} · {e.project.name}</button></p>)}
+    {!entries.length&&<p>На этот день нет подтверждённых сеансов.</p>}
+    <div className="cal-day-scroll" tabIndex={0} role="region" aria-label="Расписание с 8 am до 10 pm"><div className="cal-timeline" style={{height:(lastHour-firstHour)*48+32}}>
+      {Array.from({length:lastHour-firstHour+1},(_,i)=>{const hour=firstHour+i;return <div className="cal-hour" key={i} style={{top:i*48+10}}><span>{hour%12||12} {hour<12?'am':'pm'}</span></div>})}
       <div className="cal-event-track">{positioned.map(e=><button key={e.project.id} className="cal-event" aria-pressed={detail===e.project.id}
-        onClick={()=>setDetail(e.project.id)} style={{top:e.start-firstHour*60+10,height:Math.max(24,e.end-e.start-2),left:(e.lane/lanes.length*100)+'%',width:(100/lanes.length)+'%'}}>
+        onClick={()=>setDetail(e.project.id)} style={{top:(e.start-firstHour*60)*.8+10,height:Math.max(24,(e.end-e.start)*.8-2),left:(e.lane/lanes.length*100)+'%',width:(100/lanes.length)+'%'}}>
         <strong>{e.label} · {e.project.name}</strong><small>{e.project.title||cityName(e.appointment.city)}</small>
       </button>)}</div>
-    </div>}
+    </div></div>
   </>;
 }
