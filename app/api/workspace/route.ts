@@ -91,7 +91,10 @@ else if(b.action==='confirm_reschedule_fee'){
 }
 else if(b.action==='offer_reschedule'){
  if(p.status!=='booked'||!p.appointment||!p.reschedule?.feeConfirmed)return fail('Сначала проверь запрос и оплату.');
- const proposal=parseSessionOffer();if(!proposal||proposal.slots.some(s=>s.start===p.appointment?.start))return fail('Укажи от 1 до 3 новых вариантов времени.');
+ const proposal=parseSessionOffer();if(!proposal)return fail('Укажи от 1 до 3 разных будущих вариантов времени и адрес студии.');
+ const starts=proposal.slots.map(s=>s.start.slice(0,16));
+ const collision=await e.DB.prepare("SELECT 1 FROM reservations WHERE status='confirmed' AND substr(start,1,16) IN ("+starts.map(()=>'?').join(',')+") LIMIT 1").bind(...starts).first();
+ if(collision)return fail('Это время совпадает с началом уже подтверждённого сеанса. Пожалуйста, выбери другое время.',409);
  p.reschedule.offer=proposal;add('artist','Алекс предложил новое время. Выбери вариант в проекте.');await mail(p,'Варианты переноса сеанса',p.history[0].text);
 }
 else if(b.action==='offer_sessions'){if(!p.paid||p.appointment||p.status!=='ready'||!p.approvedVersion)return fail('Предложить время можно после утверждения эскиза и до записи.');const proposal=parseSessionOffer();if(!proposal)return fail('Укажи от 1 до 3 разных будущих дат и адрес студии.');p.sessionOffer=proposal;const msg=(proposal.message||'Вот варианты времени для твоего сеанса.')+' Выбери и подтверди время в проекте после утверждения эскиза.';add('artist',msg);await mail(p,'Варианты записи на сеанс',msg);}
