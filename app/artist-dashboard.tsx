@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {ArrowRight,Download,Search} from 'lucide-react';
+import {ArrowRight,Download,Search,Triangle} from 'lucide-react';
 import {cityName,projectStatus,studioZone,type Project} from './model';
 import {ArtistCalendar} from './artist-calendar';
 import {artistCsv,artistStage,stages,type Stage} from './artist-stages';
@@ -7,6 +7,7 @@ import {artistCsv,artistStage,stages,type Stage} from './artist-stages';
 const pageSize=10;
 export function ArtistDashboard({projects,onOpen}:{projects:Project[];onOpen:(p:Project)=>void}){
   const [stage,setStage]=useState<Stage>('all'),[query,setQuery]=useState(''),[page,setPage]=useState(1);
+  const [calendarOpen,setCalendarOpen]=useState(false);
   const matches=projects.filter(p=>(stage==='all'||artistStage(p)===stage)&&
     [p.orderNumber,p.title,p.name,p.email].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
   const last=Math.max(1,Math.ceil(matches.length/pageSize)),current=Math.min(last,page);
@@ -17,9 +18,15 @@ export function ArtistDashboard({projects,onOpen}:{projects:Project[];onOpen:(p:
     setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
   return <main className="workspace section">
-    <div className="workspace-heading"><h1>Твоя студия.</h1></div>
-    <section aria-label="Календарь сеансов">
-      <ArtistCalendar projects={projects} onOpen={onOpen}/>
+    <div className="workspace-heading artist-workspace-heading">
+      <h1>Моя студия</h1>
+      <button type="button" className="artist-calendar-toggle" aria-expanded={calendarOpen} aria-controls="artist-calendar-panel" onClick={()=>setCalendarOpen(open=>!open)}>
+        {calendarOpen?'Скрыть календарь':'Показать календарь'}
+        <Triangle size={12} fill="currentColor" aria-hidden="true"/>
+      </button>
+    </div>
+    <section id="artist-calendar-panel" className="artist-calendar-panel" aria-label="Календарь сеансов" hidden={!calendarOpen}>
+      {calendarOpen&&<ArtistCalendar projects={projects} onOpen={onOpen}/>}
     </section>
     <section className="artist-projects-section" aria-label="Проекты клиентов">
     <nav className="artist-stages" aria-label="Этапы проектов">
