@@ -10,11 +10,10 @@ export function afterSessionDay(p:Pick<Project,'status'|'appointment'>,now=new D
 }
 export const validDay=(s:unknown):s is string=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
 export type Slot={id:string;city:string;start:string;end:string;location:string};
-export const statuses:Record<string,string>={submitted:"Запрос отправлен",questions:"Алекс задал вопрос",offered:"Предложение отправлено",queued:"Оплата эскиза подтверждена",review:"Эскиз готов",revision:"Вносим изменения",extra_requested:"Запрошен дополнительный раунд",ready:"Можно выбрать сеанс",booked:"Сеанс забронирован",completed:"Татуировка получена",frozen:"Проект заморожен",closed:"Проект закрыт",declined:"Заявка отклонена",support:"Обращение в поддержку"};
+export const statuses:Record<string,string>={submitted:"Запрос отправлен",questions:"Алекс задал вопрос",offered:"Предложение отправлено",offer_expired:"Срок предложения истёк",queued:"Оплата эскиза подтверждена",review:"Эскиз готов",revision:"Вносим изменения",extra_requested:"Запрошен дополнительный раунд",ready:"Можно выбрать сеанс",booked:"Сеанс забронирован",completed:"Татуировка получена",frozen:"Проект заморожен",closed:"Проект закрыт",declined:"Заявка отклонена",support:"Обращение в поддержку"};
 export function projectStatus(p:Pick<Project,'status'|'venmoAccepted'|'venmoProof'|'rebookingRequired'|'rebookingProof'|'paid'>){
   if(p.status==='offered'&&!p.paid){
     if(p.venmoProof)return 'Скриншот Venmo отправлен';
-    if(p.venmoAccepted)return 'Ожидается оплата через Venmo';
   }
   if(p.status==='ready'&&p.rebookingRequired){
     return p.rebookingProof?'Скриншот повторной оплаты отправлен':'Ожидается оплата повторной записи';
@@ -36,6 +35,16 @@ export function offerExpired(value:string){
     return today>value;
   }
   return !(Date.parse(value)>Date.now());
+}
+export const shortOfferExpiry=(sentAt:number)=>new Date(sentAt+72*3600000).toISOString();
+export function offerDeadline(value:string){
+ if(validDay(value)){const next=new Date(Date.parse(value)+86400000).toISOString().slice(0,10);return Date.parse(localSessionTime(next+'T00:00','Boston'));}
+ return Date.parse(value);
+}
+export function offerDeadlineLabel(value:string,city:string){
+ if(validDay(value))return sketchDueDate(value);
+ const d=offerDeadline(value);
+ return Number.isFinite(d)?new Intl.DateTimeFormat('ru-RU',{dateStyle:'long',timeZone:studioZone(city)}).format(d)+', '+studioClock(new Date(d),city,true):'';
 }
 export function uniqueAttachments(assets:Asset[]=[]){
   return [...new Map(assets.map(a=>[a.name==='pravki-eskiza.png'?'marker:'+a.size:a.id,a])).values()];

@@ -54,13 +54,13 @@ assert.equal((await request(client,{...tracking,email:'wrong@example.invalid'}))
 assert.equal((await request(stranger,tracking)).r.status,404);
 await act(stranger,p.id,'client_message',{text:'not mine'},404);await act(client,p.id,'offer',{},403);await act(client,p.id,'approve',{},400);
 const due=new Date(Date.now()+20*86400000).toISOString().slice(0,10),offerExpires=new Date(Date.now()+3*86400000).toISOString();
-await act(owner,p.id,'offer',{fee:150,credit:50,deposit:100,duration:180,due:new Date(Date.now()+200*86400000).toISOString(),offerExpires,estimate:'$600–800'},400);
+await act(owner,p.id,'offer',{fee:150,credit:50,deposit:100,duration:180,due:new Date(Date.now()+86400000).toISOString(),offerExpires,estimate:'$600–800'},400);
 p=await act(owner,p.id,'offer',{fee:175,credit:50,deposit:100,duration:180,due,offerExpires,estimate:'$600–800',text:'I’d love to draw this.'});assert.equal(p.status,'offered');assert.equal(p.fee,175);assert.match(p.mail[0].text,/\$175/);
-assert.equal(p.offerExpires,load('app/model.ts').offerExpiry(due));
+assert.equal(p.offerExpires,load('app/model.ts').shortOfferExpiry(Date.parse(p.history[0].created)));
 await act(client,p.id,'checkout',{phase:'design'},503);
 await act(client,p.id,'venmo_proof',{assetId:'missing'},400);
-p=await act(client,p.id,'accept_venmo');
-assert.ok(p.venmoAccepted);
+await act(client,p.id,'accept_venmo',{},400);
+assert.equal((await request(client)).d.projects.find(project=>project.id===p.id).venmoAccepted,undefined);
 await act(stranger,p.id,'venmo_proof',{assetId:'missing'},404);
 const proofForm=new FormData();proofForm.append('file',new Blob([Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jDioAAAAASUVORK5CYII=','base64')],{type:'image/png'}),'qa-proof.png');currentUser=client;
 const {projectStatus,offerExpiry,localSessionTime,uniqueAttachments,fitsStudioHours,studioClock}=load('app/model.ts');
@@ -77,9 +77,8 @@ for(const city of ['Boston','Chicago','Denver','Seattle']){
 }
 assert.equal(uniqueAttachments([{id:'a',name:'pravki-eskiza.png',size:123},{id:'b',name:'pravki-eskiza.png',size:123}]).length,1);
 assert.equal(projectStatus({...p,status:'offered',venmoAccepted:undefined}),'Предложение отправлено');
-assert.equal(projectStatus(p),'Ожидается оплата через Venmo');
 const proof=await (await assetRoute.POST(new Request('http://local/api/assets',{method:'POST',body:proofForm}))).json();
-p=await act(client,p.id,'venmo_proof',{assetId:proof.id});assert.equal(p.venmoProof.id,proof.id);assert.equal(projectStatus(p),'Скриншот Venmo отправлен');assert.equal(p.paid,false);assert.equal(p.status,'offered');
+p=await act(client,p.id,'accept_venmo',{assetId:proof.id});assert.equal(p.venmoProof.id,proof.id);assert.equal(projectStatus(p),'Скриншот Venmo отправлен');assert.equal(p.paid,false);assert.equal(p.status,'offered');assert.ok(p.venmoAccepted);assert.equal(load('app/project-inactivity.ts').applyOfferExpiry(p,Date.parse(p.offerExpires)),false);
 await act(client,p.id,'confirm_payment',{phase:'design',reference:'not authorized'},403);
 currentUser=owner;assert.equal((await assetRoute.GET(new Request('http://local/api/assets?id='+proof.id))).status,200);
 const start=new Date(Date.now()+30*86400000).toISOString().slice(0,10)+'T12:00', proposal={starts:[start],address:'QA studio',message:'Choose a time',prep:'QA prep'};
@@ -151,6 +150,17 @@ let paused=await act(client,null,'create',{data:{...form,title:'Pause QA'}});pau
 console.log('PASS: ownership and admin authorization, valid application, deadline limits, payment gate, private uploads, 2 revision rounds, rejected optional 3rd round leaves approval possible, slot duration, payment requirement, duplicate/overlap protection, pause reminder, free resume and return expiry. No external email or payments.');
 
 const {sessionDurations}=load('app/model.ts');
+let retry=await act(client,null,'create',{data:{...form,title:'Retry QA'}});
+retry=await act(owner,retry.id,'offer',{fee:150,duration:180,due,estimate:'500'});
+const oldDeadline=new Date(Date.now()-1000).toISOString();
+sql('UPDATE projects SET data=? WHERE id=?',[JSON.stringify({...retry,venmoAccepted:retry.updated,offerExpires:oldDeadline}),retry.id]);
+const seen=(await request(client)).d.projects.find(project=>project.id===retry.id);
+assert.equal(seen.status,'offer_expired');assert.equal(seen.venmoAccepted,undefined);
+assert.equal(seen.history.filter(x=>x.id.startsWith('offer-expired:')).length,1);
+assert.equal(seen.lastClientWait,oldDeadline);
+await act(client,retry.id,'accept_venmo',{assetId:proof.id},409);
+const resubmitted=await act(client,retry.id,'resubmit_expired_offer',{idea:'Revised idea',region:'arm-r',side:'front',size:3.5,assetIds:[]});
+assert.equal(resubmitted.status,'submitted');assert.equal(resubmitted.orderNumber,retry.orderNumber);assert.equal(resubmitted.idea,'Revised idea');assert.equal(resubmitted.sizeInches,3.5);
 const {closureDeadline,applyFrozenExpiry,dayMs}=load('app/project-inactivity.ts');
 const expiring={status:'frozen',frozenAt:'2027-01-31T18:00:00Z',city:'Boston',history:[]};
 const closes=closureDeadline(expiring);

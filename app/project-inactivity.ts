@@ -1,5 +1,13 @@
-import {studioZone,type Project} from './model';
+import {offerDeadline,studioZone,type Project} from './model';
 export const dayMs=86400000;
+export function applyOfferExpiry(p:Project,now=Date.now()){
+ if(p.demo||p.status!=='offered'||p.paid||p.venmoProof||p.appointment)return false;
+ const deadline=offerDeadline(p.offerExpires);
+ if(!Number.isFinite(deadline)||now<deadline)return false;
+ p.status='offer_expired';p.venmoAccepted=undefined;p.lastClientWait=new Date(deadline).toISOString();
+ p.history.unshift({id:'offer-expired:'+p.offerExpires,kind:'system',created:p.lastClientWait,text:'Срок предложения истёк. Скриншот оплаты эскиза не получен. Можно изменить описание, размер или расположение татуировки, добавить референсы и отправить заявку Алексу на повторное рассмотрение. Стоимость может стать ниже. Если идея существенно изменилась, лучше отправить новую заявку.'});
+ return true;
+}
 export function closureDeadline(p:Pick<Project,'frozenAt'>){
  const d=new Date(p.frozenAt||'');
  if(!Number.isFinite(+d))return NaN;
@@ -26,7 +34,7 @@ export function applyFrozenExpiry(p:Project,now=Date.now(),warn=false){
  return {id,text,event:closed?'closed' as const:'closing' as const};
 }
 export function inactivityAge(p:Project,now=Date.now()){
- if(p.demo||p.appointment||!['questions','offered','review','ready'].includes(p.status)||!p.lastClientWait||(p.venmoProof&&p.status==='offered'))return -1;
+ if(p.demo||p.appointment||!['questions','offer_expired','review','ready'].includes(p.status)||!p.lastClientWait)return -1;
  return now-Date.parse(p.lastClientWait);
 }
 export function applyInactivity(p:Project,now=Date.now()){
