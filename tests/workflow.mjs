@@ -58,11 +58,15 @@ const proof=await (await assetRoute.POST(new Request('http://local/api/assets',{
 p=await act(client,p.id,'venmo_proof',{assetId:proof.id});assert.equal(p.venmoProof.id,proof.id);assert.equal(projectStatus(p),'Скриншот Venmo отправлен');assert.equal(p.paid,false);assert.equal(p.status,'offered');
 await act(client,p.id,'confirm_payment',{phase:'design',reference:'not authorized'},403);
 currentUser=owner;assert.equal((await assetRoute.GET(new Request('http://local/api/assets?id='+proof.id))).status,200);
+const start=new Date(Date.now()+30*86400000).toISOString().slice(0,16), proposal={starts:[start],address:'QA studio',message:'Choose a time',prep:'QA prep'};
 p=await act(owner,p.id,'confirm_payment',{phase:'design'});assert.equal(p.status,'queued');assert.equal(projectStatus(p),'Оплата эскиза подтверждена');
+assert.equal(p.sessionOffer,undefined);await act(owner,p.id,'offer_sessions',{sessionOffer:proposal},400);
 const fd=new FormData();fd.append('file',new Blob([new Uint8Array([1,2,3])],{type:'image/png'}),'qa-design.png');currentUser=owner;const ur=await assetRoute.POST(new Request('http://local/api/assets',{method:'POST',body:fd}));assert.equal(ur.status,200);const asset=await ur.json();
-p=await act(owner,p.id,'version',{asset,text:'First direction'});assert.equal(p.status,'review');assert.equal(p.versions.at(-1).asset.id,asset.id);currentUser=client;assert.equal((await assetRoute.GET(new Request('http://local/api/assets?id='+asset.id))).status,200);currentUser=stranger;assert.equal((await assetRoute.GET(new Request('http://local/api/assets?id='+asset.id))).status,403);
-for(let round=1;round<=2;round++){p=await act(client,p.id,'revision',{text:'Collected changes '+round});assert.equal(p.rounds,round);p=await act(owner,p.id,'version',{asset,text:'Revision '+round});assert.equal(p.status,'review');}
+p=await act(owner,p.id,'version',{asset,text:'First direction',sessionOffer:proposal});assert.equal(p.status,'review');assert.equal(p.versions.at(-1).asset.id,asset.id);currentUser=client;assert.equal((await assetRoute.GET(new Request('http://local/api/assets?id='+asset.id))).status,200);currentUser=stranger;assert.equal((await assetRoute.GET(new Request('http://local/api/assets?id='+asset.id))).status,403);
+const firstSlot=p.sessionOffer.slots[0].id;assert.equal((await request(client)).d.projects.find(x=>x.id===p.id).sessionOffer,undefined);await act(client,p.id,'book',{slotId:firstSlot},400);
+for(let round=1;round<=2;round++){p=await act(client,p.id,'revision',{text:'Collected changes '+round});assert.equal(p.rounds,round);p=await act(owner,p.id,'version',{asset,text:'Revision '+round,sessionOffer:proposal});assert.equal(p.status,'review');}
 p=await act(client,p.id,'revision',{text:'Could we make another change?'});assert.equal(p.status,'extra_requested');p=await act(owner,p.id,'extra',{accept:false,text:'I prefer the current version. You can still approve it.'});assert.equal(p.status,'review');assert.equal(p.rounds,2);await act(client,p.id,'revision',{text:'Trying another 3rd-round request'},400);p=await act(client,p.id,'approve');assert.equal(p.status,'ready');assert.ok(p.approvedVersion);
+assert.ok(p.sessionOffer?.slots[0]);assert.notEqual(p.sessionOffer.slots[0].id,firstSlot);
 await act(client,p.id,'session_duration',{duration:120},403);
 await act(owner,p.id,'session_duration',{duration:125},400);
 p=await act(owner,p.id,'session_duration',{duration:120});
@@ -71,7 +75,7 @@ assert.equal(p.status,'ready');
 assert.ok(p.approvedVersion);
 p=await act(owner,p.id,'session_duration',{duration:180});
 await act(client,p.id,'book',{slotId:'fit'},400);
-const start=new Date(Date.now()+30*86400000).toISOString().slice(0,16), proposal={starts:[start],address:'QA studio',message:'Choose a time',prep:'QA prep'};
+
 await act(client,p.id,'offer_sessions',{sessionOffer:proposal},403);
 await act(owner,p.id,'offer_sessions',{sessionOffer:{...proposal,starts:[start,start]}},400);
 p=await act(owner,p.id,'offer_sessions',{sessionOffer:proposal});
