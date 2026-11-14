@@ -1,9 +1,10 @@
-import {notFound} from 'next/navigation';
+import {notFound,redirect} from 'next/navigation';
 import {requireChatGPTUser,isStudioOwner} from '../../chatgpt-auth';
-import Flash from '../../flash-client';
 
-export default async function FlashStudioPage(){
-  const user=await requireChatGPTUser('/flash/studio');
+export default async function FlashStudioPage({searchParams}:{searchParams:Promise<{booking?:string}>}){
+  const {booking}=await searchParams;
+  const oldPath='/flash/studio'+(booking?'?booking='+encodeURIComponent(booking):'');
+  const user=await requireChatGPTUser(oldPath);
   if(!isStudioOwner(user))notFound();
-  return <Flash studio/>;
+  redirect('/?studio=1'+(booking?'&flash='+encodeURIComponent(booking):''));
 }

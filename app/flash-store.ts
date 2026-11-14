@@ -1,3 +1,4 @@
+import {nextOrderNumber} from './order-number';
 import {flashCatalog,flashQuote,flashStatus,type FlashBooking} from './flash-data';
 import {closureDeadline,dayMs} from './project-inactivity';
 import type {Project} from './model';
@@ -20,7 +21,8 @@ export function readFlash(data:string,now=Date.now()):FlashRecord{
   }
   if(p.status==='dates')p.paid=true;
   if(p.status==='booked')p.paid=true;
-  if(p.status==='offered'&&Date.parse(p.expires||'')<=now){
+  if(p.paid&&p.proof&&!p.accepted)p.accepted=p.updated;
+  if(['offered','priced'].includes(p.status)&&Date.parse(p.expires||'')<=now){
     p.status='expired';
     p.waitSince=p.expires;
   }
@@ -33,20 +35,34 @@ export function readFlash(data:string,now=Date.now()):FlashRecord{
   return record;
 }
 
+export async function numberedFlash(db:D1Database,key:string,data:string){
+  const saved=JSON.parse(data) as FlashRecord;
+  if(!saved.booking.orderNumber){
+    const number=await nextOrderNumber(db,new Date());
+    const row=await db.prepare("UPDATE settings SET data=json_set(data,'$.booking.orderNumber',?) WHERE id=? AND json_extract(data,'$.booking.orderNumber') IS NULL RETURNING data").bind(number,key).first<{data:string}>();
+    if(row)return readFlash(row.data).booking;
+    const current=await db.prepare('SELECT data FROM settings WHERE id=?').bind(key).first<{data:string}>();
+    if(current)return readFlash(current.data).booking;
+  }
+  return readFlash(data).booking;
+}
+
 export async function listFlash(db:D1Database,owner?:string){
-  const base="SELECT data FROM settings WHERE id GLOB 'flash-booking:*'";
+  const base="SELECT id,data FROM settings WHERE id GLOB 'flash-booking:*'";
   const query=owner?db.prepare(base+" AND json_extract(data,'$.owner')=?").bind(owner):db.prepare(base);
-  const rows=await query.all<{data:string}>();
-  return rows.results.map(r=>readFlash(r.data).booking).sort((a,b)=>b.updated.localeCompare(a.updated));
+  const rows=await query.all<{id:string;data:string}>();
+  const bookings:FlashBooking[]=[];
+  for(const row of rows.results)bookings.push(await numberedFlash(db,row.id,row.data));
+  return bookings.sort((a,b)=>b.updated.localeCompare(a.updated));
 }
 
 export function calendarProject(p:FlashBooking):Project{
   const title=flashCatalog.find(d=>d.id===p.designId)?.title||'Эскиз';
   const start=p.move?.feeDue?undefined:p.appointment||p.selected;
   const appointment=start&&p.duration?{start,end:new Date(Date.parse(start)+p.duration*60000).toISOString(),city:p.city,address:p.address}:undefined;
-  const status=p.status==='review'?'offered':p.status==='ready'||p.status==='dates'?'ready':p.status;
+  const status=p.status==='review'||p.status==='priced'?'offered':p.status==='ready'||p.status==='dates'?'ready':p.status;
   return {
-    id:p.id,title:'Flash · '+title,name:p.name,email:p.email,city:p.city,status,
+    id:p.id,orderNumber:p.orderNumber,title:'Flash · '+title,name:p.name,email:p.email,city:p.city,status,
     flashStatus:p.move?'Перенос сеанса':flashStatus[p.status],appointment,
     due:p.expires||'',created:p.created||p.updated,updated:p.updated,
     estimate:p.total!==null?String(p.total):p.estimate!=null?String(p.estimate):'',
@@ -62,7 +78,7 @@ export async function flashDashboardProjects(db:D1Database){
 }
 
 export async function advanceFlash(db:D1Database,now:number,send:(booking:FlashBooking,subject:string,text:string)=>Promise<void>){
-  const rows=await db.prepare("SELECT id,data FROM settings WHERE id GLOB 'flash-booking:*' AND json_extract(data,'$.booking.status') IN ('offered','expired','frozen')").all<{id:string;data:string}>();
+  const rows=await db.prepare("SELECT id,data FROM settings WHERE id GLOB 'flash-booking:*' AND json_extract(data,'$.booking.status') IN ('offered','priced','expired','frozen')").all<{id:string;data:string}>();
   let changed=0;
   for(const row of rows.results){
     const record=readFlash(row.data,now),p=record.booking;
@@ -85,4 +101,9 @@ export async function advanceFlash(db:D1Database,now:number,send:(booking:FlashB
     if(result.meta.changes){changed++;await send(p,'Статус заявки Flash',text);}
   }
   return changed;
+}
+
+export async function trackFlash(db:D1Database,owner:string,number:string,email:string){
+  const row=await db.prepare("SELECT data FROM settings WHERE id GLOB 'flash-booking:*' AND json_extract(data,'$.owner')=? AND json_extract(data,'$.booking.orderNumber')=? AND lower(trim(json_extract(data,'$.booking.email')))=? LIMIT 1").bind(owner,number,email).first<{data:string}>();
+  return row?readFlash(row.data).booking:null;
 }

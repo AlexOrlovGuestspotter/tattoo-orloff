@@ -18,13 +18,13 @@ export function flashBreakdown(design:FlashDesign,size:number,region:string,side
 export const flashQuote=(...args:Parameters<typeof flashBreakdown>)=>flashBreakdown(...args)?.total??null;
 export const flashDeposit=(total:number)=>total>800?150:100;
 export const flashStatus={
-  submitted:'Новый запрос',offered:'Цена и даты предложены',review:'Проверка депозита',
+  priced:'Цена предложена',submitted:'Новый запрос',offered:'Цена и даты предложены',review:'Проверка депозита',
   expired:'Срок предложения истёк',ready:'Нужны новые даты',booked:'Сеанс забронирован',
   completed:'Сеанс завершён',frozen:'Проект заморожен',closed:'Проект закрыт',
   quote:'Нужна оценка',deposit:'Ожидается депозит',dates:'Подбор даты',
 } as const;
 export type FlashBooking={
-  id:string; designId:string; name:string; email:string; city:string; size:number;
+  id:string; orderNumber?:string; designId:string; name:string; email:string; city:string; size:number;
   region:string; side:BodySide; detail:string; motif:string; mark?:string;
   estimate?:number|null; total:number|null; deposit:number|null; proof?:string; paid?:boolean;
   status:keyof typeof flashStatus; slots:string[]; address?:string;

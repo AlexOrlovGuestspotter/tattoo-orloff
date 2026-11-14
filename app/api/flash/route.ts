@@ -1,3 +1,4 @@
+import {nextOrderNumber} from '../../order-number';
 import {notify} from '../../flash-notifications';
 import {env} from 'cloudflare:workers';
 import {getChatGPTUser,isStudioOwner} from '../../chatgpt-auth';
@@ -5,7 +6,7 @@ import {findBodyZone} from '../../body-zones';
 import {cities,localSessionTime,studioDay,bookingConfirmation,validDay,sessionDurations} from '../../model';
 import {flashCatalog,flashQuote,flashDeposit,type FlashBooking} from '../../flash-data';
 
-import {prefix,listFlash,readFlash,type FlashRecord} from '../../flash-store';
+import {prefix,listFlash,numberedFlash,readFlash,type FlashRecord} from '../../flash-store';
 import {otherCityOnDay,sessionConflict} from '../../session-conflict';
 const reject=(error:string,status=400)=>Response.json({error},{status});
 const respond=(data:unknown)=>Response.json(data,{headers:{'Cache-Control':'private, no-store'}});
@@ -18,6 +19,11 @@ export async function GET(req:Request){
   const admin=isStudioOwner(user);
   const db=env.DB!;
   const studio=admin&&new URL(req.url).searchParams.get('studio')==='1';
+  const id=new URL(req.url).searchParams.get('booking');
+  if(id&&studio){
+    const row=await db.prepare('SELECT data FROM settings WHERE id=?').bind(prefix+id).first<RecordRow>();
+    return respond({bookings:row?[await numberedFlash(db,prefix+id,row.data)]:[],admin});
+  }
   return respond({bookings:await listFlash(db,studio?undefined:user.userId),admin});
 }
 
@@ -46,6 +52,12 @@ export async function POST(req:Request){
       const total=flashQuote(design,size,region,side);
       const booking:FlashBooking={id,designId:design.id,name,email,city,size,region,side,detail:params(b.detail,1600),motif,estimate:total,total:null,deposit:null,status:'submitted',slots:[],updated:new Date().toISOString(),...(mark?{mark}:{})};
       const storageKey=prefix+id;
+      const existing=await db.prepare('SELECT data FROM settings WHERE id=?').bind(storageKey).first<RecordRow>();
+      if(existing){
+        const saved=readFlash(existing.data);
+        return saved.owner===user.userId?respond({booking:saved.booking}):reject('Заявка уже существует.',409);
+      }
+      booking.orderNumber=await nextOrderNumber(db,new Date());
       const inserted=await db.prepare('INSERT INTO settings(id,data) VALUES (?,?) ON CONFLICT(id) DO NOTHING').bind(storageKey,JSON.stringify({owner:user.userId,booking})).run();
       if(inserted.meta.changes){await notify(booking,"Новый запрос Flash","Новая заявка на "+design.title+".","a.bolotskih@gmail.com",true);return respond({booking});}
       const prior=await db.prepare('SELECT data FROM settings WHERE id=?').bind(storageKey).first<RecordRow>();
@@ -72,8 +84,23 @@ export async function POST(req:Request){
       'UPDATE reservations SET status=? WHERE project_id=? AND status=? AND EXISTS (SELECT 1 FROM settings WHERE id=? AND data=?)'
     ).bind(to,key,from,key,row.data);
 
-    if(b.action==='offer'&&admin&&['submitted','expired','offered','ready','dates'].includes(p.status)){
-      const total=p.paid?p.total:Number(b.total);
+    if(b.action==='price'&&admin&&!p.paid&&['submitted','expired','ready','priced'].includes(p.status)){
+      const total=Number(b.total);
+      if(!Number.isSafeInteger(total)||total<100||total>20000)return reject('Укажи итоговую цену в долларах.');
+      Object.assign(p,{total,deposit:flashDeposit(total),status:'priced',slots:[],expires:new Date(Date.now()+72*3600000).toISOString()});
+      delete p.waitSince;
+      add('artist','Алекс утвердил цену, размер и расположение. Предложение действует 72 часа.');
+      send=notice('Цена Flash согласована','Алекс подтвердил размер и расположение. Итоговая цена — $'+total+'. Открой заявку, чтобы отправить депозит.');
+    }else if(b.action==='proof'&&client&&p.status==='priced'){
+      if(b.expires!==p.expires)return reject('Цена обновилась. Открой предложение заново.',409);
+      const proof=params(b.proof,80);
+      if(!await ownedImage(db,proof,user.userId))return reject('Приложи скриншот оплаты.');
+      if(Date.parse(p.expires||'')<=Date.now())return reject('Предложение истекло. Запроси новое предложение.',409);
+      p.proof=proof;p.accepted=now;p.status='review';delete p.rejection;
+      add('client','Клиент подтвердил цену, размер и расположение и отправил скриншот депозита.');
+      send=notice('Скриншот депозита Flash','Клиент подтвердил условия. Проверь депозит и предложи даты.','a.bolotskih@gmail.com',true);
+    }else if(b.action==='offer'&&admin&&p.paid&&['expired','offered','ready','dates'].includes(p.status)){
+      const total=p.total;
       const duration=Number(b.duration),address=params(b.address,500);
       if(total===null||!Number.isSafeInteger(total)||total<100||total>20000)return reject('Укажи итоговую цену в долларах.');
       if(!sessionDurations.includes(duration)||!address)return reject('Укажи длительность и адрес.');
@@ -83,9 +110,10 @@ export async function POST(req:Request){
       if(issue)return reject(issue,409);
       Object.assign(p,{total,deposit:flashDeposit(total),duration,address,slots,status:'offered',expires:new Date(Date.now()+72*3600000).toISOString()});
       delete p.waitSince;
-      add('artist','Отправлено предложение с итоговой ценой и датами. Оно действует 72 часа.');
-      send=notice('Цена и даты для Flash',`Итоговая стоимость — $${total}. Депозит — $${p.deposit}, остаток — $${total-p.deposit!}. Открой заявку и выбери время в течение 72 часов.`);
+      add('artist','Депозит получен. Алекс отправил варианты времени на утверждение.');
+      send=notice('Алекс предложил даты для Flash','Депозит получен. Открой заявку и подтверди удобное время в течение 72 часов.');
     }else if(b.action==='proof'&&client&&p.status==='offered'){
+      if(b.expires!==p.expires)return reject('Предложение обновилось. Открой заявку заново.',409);
       const start=params(b.start,80),proof=params(b.proof,80);
       if(!p.slots.includes(start)||Date.parse(start)<=Date.now()||!p.duration)return reject('Выбери доступное время из предложения.',409);
       if(!p.paid&&!await ownedImage(db,proof,user.userId))return reject('Приложи скриншот оплаты.');
@@ -116,7 +144,7 @@ export async function POST(req:Request){
     }else if(b.action==='confirmDeposit'&&admin&&p.status==='review'&&!p.selected&&p.proof){
       // Earlier Flash requests received deposits before sending dates.
       p.paid=true;p.status='ready';
-      add('artist','Алекс подтвердил ранее отправленный депозит и предложит даты.');
+      add('artist','Алекс подтвердил получение депозита. Следующий шаг — выбор даты.');
       send=notice('Депозит Flash получен','Алекс подтвердил депозит и предложит даты без повторной оплаты.');
     }else if(b.action==='returnProof'&&admin&&p.status==='review'){
       const reason=params(b.reason,1600);
@@ -169,6 +197,7 @@ export async function POST(req:Request){
       send=notice('Новое сообщение в заявке Flash','Открой переписку по заявке Flash.',fromStudio?undefined:'a.bolotskih@gmail.com',!fromStudio);
     }else return reject('Этот шаг сейчас недоступен. Обнови запись.',409);
 
+    p.orderNumber??=await nextOrderNumber(db,new Date(p.created||p.updated));
     const update=db.prepare('UPDATE settings SET data=? WHERE id=? AND data=?'+condition).bind(JSON.stringify(stored),key,row.data,...conditionArgs);
     if(reservation){
       const [reserved,wrote]=await db.batch([reservation,update]);
