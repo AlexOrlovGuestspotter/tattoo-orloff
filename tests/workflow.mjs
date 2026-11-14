@@ -37,6 +37,11 @@ const small=await request(client,{action:'create',data:{...form,sizeInches:0.5}}
 let p=await act(client,null,'create',{data:{...form,budget:undefined,dateStart:'',dateEnd:'',email:'  client@example.invalid  '}});assert.equal(p.instagram,'qa_client');assert.equal(p.email,'client@example.invalid');assert.equal(p.dateStart,'');assert.equal(p.bodyRegion,'arm-r');assert.ok(p.placementDetail.includes('Правое'));assert.ok(p.size.includes('10,2'));
 assert.equal(p.status,'submitted');assert.equal(p.mail[0].status,'draft');assert.match(p.orderNumber,/^\d{6}01$/);assert.ok(p.mail[0].text.includes(p.orderNumber));
 const trackRequest=new Request('http://local/api/workspace?track='+p.orderNumber);
+await act(client,p.id,'save_idea_translation',{text:'Чужое изменение'},403);
+const translated=await act(owner,p.id,'save_idea_translation',{text:'Кролик с народными цветами'});
+assert.equal(translated.idea,p.idea);
+assert.equal(translated.ideaRu,'Кролик с народными цветами');
+assert.equal((await request(client)).d.projects.find(project=>project.id===p.id).ideaRu,undefined);
 const directRequest=new Request('http://local/api/workspace?project='+p.id);
 assert.ok(p.mail[0].text.includes('?project='+p.id));
 currentUser=client;assert.equal((await route.GET(trackRequest)).status,400);
