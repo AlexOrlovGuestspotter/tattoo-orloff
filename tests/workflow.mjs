@@ -14,7 +14,11 @@ const objects=new Map();const BUCKET={async put(id,stream){objects.set(id,new Ui
 let currentUser=null;
 function load(path){const exports={};const code=ts.transpileModule(readFileSync(path,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;const sandbox={exports,require(name){if(name==='cloudflare:workers')return{env:{DB,BUCKET}};if(name.startsWith('.')&&!name.includes('chatgpt-auth'))return load(pathUtil.join(pathUtil.dirname(path),name+'.ts'));if(name.includes('chatgpt-auth'))return{getChatGPTUser:async()=>currentUser,isStudioOwner:user=>user.email==='artist@example.invalid'};throw Error(name)},Response,Request,File,FormData,Blob,URL,URLSearchParams,TextEncoder,crypto,console,fetch:()=>{throw Error('External calls must not occur in QA')}};vm.runInNewContext(code,sandbox,{filename:path});return exports;}
 const route=load('app/api/workspace/route.ts'),assetRoute=load('app/api/assets/route.ts');
-const {studioZoneLabel,bookingChatText,localSessionTime:localTime}=load('app/model.ts');
+const {studioZoneLabel,bookingChatText,sketchPaymentReceipt,sketchPaymentChatText,localSessionTime:localTime}=load('app/model.ts');
+const receiptExample='Мастер подтвердил оплату разработки. Следующий шаг: мастер подготовит и отправит эскиз до 28 ноября 2026 г.';
+assert.equal(sketchPaymentReceipt('2026-11-28').replace(/\s/g,' '),receiptExample);
+assert.equal(sketchPaymentChatText(receiptExample.replace('подготовит и ','')+'.','2026-12-15'),receiptExample);
+assert.equal(sketchPaymentChatText('Мастер подтвердил оплату разработки.','2026-11-28').replace(/\s/g,' '),receiptExample);
 const {afterSessionDay}=load('app/model.ts');
 const novemberBooking={status:'booked',appointment:{city:'Boston',start:'2026-11-14T15:00:00Z',end:'2026-11-14T18:00:00Z'}};
 assert.equal(afterSessionDay(novemberBooking,new Date('2026-11-15T04:59:59Z')),false);
@@ -85,6 +89,8 @@ await act(client,p.id,'confirm_payment',{phase:'design',reference:'not authorize
 currentUser=owner;assert.equal((await assetRoute.GET(new Request('http://local/api/assets?id='+proof.id))).status,200);
 const start=new Date(Date.now()+30*86400000).toISOString().slice(0,10)+'T12:00', proposal={starts:[start],address:'QA studio',message:'Choose a time',prep:'QA prep'};
 p=await act(owner,p.id,'confirm_payment',{phase:'design'});assert.equal(p.status,'queued');assert.equal(projectStatus(p),'Оплата эскиза подтверждена');
+assert.equal(p.history[0].text,sketchPaymentReceipt(due));
+assert.ok(p.mail[0].text.includes(sketchPaymentReceipt(due)));
 assert.equal(p.sessionOffer,undefined);await act(owner,p.id,'offer_sessions',{sessionOffer:proposal},400);
 const fd=new FormData();fd.append('file',new Blob([new Uint8Array([1,2,3])],{type:'image/png'}),'qa-design.png');currentUser=owner;const ur=await assetRoute.POST(new Request('http://local/api/assets',{method:'POST',body:fd}));assert.equal(ur.status,200);const asset=await ur.json();
 p=await act(owner,p.id,'version',{asset,text:'First direction',sessionOffer:proposal});assert.equal(p.status,'review');assert.equal(p.versions.at(-1).asset.id,asset.id);currentUser=client;assert.equal((await assetRoute.GET(new Request('http://local/api/assets?id='+asset.id))).status,200);currentUser=stranger;assert.equal((await assetRoute.GET(new Request('http://local/api/assets?id='+asset.id))).status,403);

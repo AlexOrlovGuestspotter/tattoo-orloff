@@ -95,6 +95,17 @@ export function bookingChatText(text:string, prep?:string){
   const repeated=[prep?.trim(),legacyPrep].find(note=>note&&details.endsWith('. '+note));
   return repeated?details.slice(0,-repeated.length).trimEnd():details;
 }
+const sketchPaymentConfirmed='Мастер подтвердил оплату разработки.';
+export function sketchPaymentReceipt(due?:string){
+  const deadline=due?' до '+sketchDueDate(due).replace(/\.+$/,''):'';
+  return sketchPaymentConfirmed+' Следующий шаг: мастер подготовит и отправит эскиз'+deadline+'.';
+}
+export function sketchPaymentChatText(text:string,due?:string){
+  if(text===sketchPaymentConfirmed)return sketchPaymentReceipt(due);
+  return text.startsWith(sketchPaymentConfirmed+' Следующий шаг: мастер отправит эскиз')
+    ?text.replace('мастер отправит эскиз','мастер подготовит и отправит эскиз').replace(/\.{2,}$/,'.')
+    :text;
+}
 export function sketchDueDate(value:string){
   const d=new Date(value);
   return Number.isFinite(+d)?new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(d):value;
