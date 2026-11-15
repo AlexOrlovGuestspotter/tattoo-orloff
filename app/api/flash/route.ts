@@ -4,7 +4,7 @@ import {env} from 'cloudflare:workers';
 import {getChatGPTUser,isStudioOwner} from '../../chatgpt-auth';
 import {findBodyZone} from '../../body-zones';
 import {cities,localSessionTime,studioDay,bookingConfirmation,validDay,sessionDurations} from '../../model';
-import {flashCatalog,flashQuote,flashDeposit,type FlashBooking} from '../../flash-data';
+import {flashCatalog,flashQuote,flashDeposit,flashSizeBounds,type FlashBooking} from '../../flash-data';
 
 import {prefix,listFlash,numberedFlash,readFlash,type FlashRecord} from '../../flash-store';
 import {otherCityOnDay,sessionConflict} from '../../session-conflict';
@@ -41,9 +41,9 @@ export async function POST(req:Request){
       const region=params(b.region,60),zone=findBodyZone(region,side);
       const size=Number(b.size),city=params(b.city,100),name=params(b.name,100),email=params(b.email,254);
       const motif=params(b.motif,300);
-      if(!design||!zone||zone.policy==='unavailable'||!cities.includes(city)||!name||!/^\S+@[^\s@]+\.\S+$/.test(email)||!Number.isFinite(size)||size<1||size>20||Math.round(size*2)!==size*2)return reject('Проверь размер, участок, город и контактные данные.');
-      const base=design.size_inches??7;
-      if(design.size_rule==='maximum'?size>base:size<base)return reject('Размер вне диапазона этого дизайна.');
+      if(!design||!zone||zone.policy==='unavailable'||!cities.includes(city)||!name||!/^\S+@[^\s@]+\.\S+$/.test(email)||!Number.isFinite(size)||Math.round(size*2)!==size*2)return reject('Проверь размер, участок, город и контактные данные.');
+      const {min,max}=flashSizeBounds(design);
+      if(size<min||size>max)return reject('Размер вне диапазона этого дизайна.');
       if(design.kind==='choose_one'&&!motif)return reject('Укажи выбранный мотив из листа.');
       const id=params(b.id,80);
       if(!/^[\da-f-]{36}$/.test(id))return reject('Не удалось создать заявку. Попробуй ещё раз.');
@@ -86,18 +86,18 @@ export async function POST(req:Request){
       'UPDATE reservations SET status=? WHERE project_id=? AND status=? AND EXISTS (SELECT 1 FROM settings WHERE id=? AND data=?)'
     ).bind(to,key,from,key,row.data);
 
-    if(b.action==='price'&&admin&&!p.paid&&['submitted','expired','ready','priced'].includes(p.status)){
+    if(b.action==='price'&&admin&&!p.paid&&['submitted','expired','ready','priced','proof_retry'].includes(p.status)){
       const total=Number(b.total);
       if(!Number.isSafeInteger(total)||total<100||total>20000)return reject('Укажи итоговую цену в долларах.');
       Object.assign(p,{total,deposit:flashDeposit(total),status:'priced',slots:[],expires:new Date(Date.now()+72*3600000).toISOString()});
-      delete p.waitSince;
+      delete p.waitSince;delete p.rejection;
       add('artist','Алекс утвердил цену, размер и расположение. Предложение действует 72 часа.');
       send=notice('Цена Flash согласована','Алекс подтвердил размер и расположение. Итоговая цена — $'+total+'. Открой заявку, чтобы отправить депозит.');
-    }else if(b.action==='proof'&&client&&p.status==='priced'){
+    }else if(b.action==='proof'&&client&&['priced','proof_retry'].includes(p.status)){
       if(b.expires!==p.expires)return reject('Цена обновилась. Открой предложение заново.',409);
       const proof=params(b.proof,80);
       if(!await ownedImage(db,proof,user.userId))return reject('Приложи скриншот оплаты.');
-      if(Date.parse(p.expires||'')<=Date.now())return reject('Предложение истекло. Запроси новое предложение.',409);
+      if(p.status==='priced'&&Date.parse(p.expires||'')<=Date.now())return reject('Предложение истекло. Запроси новое предложение.',409);
       p.proof=proof;p.accepted=now;p.status='review';delete p.rejection;
       add('client','Клиент подтвердил цену, размер и расположение и отправил скриншот депозита.');
       send=notice('Скриншот депозита Flash','Клиент подтвердил условия. Проверь депозит и предложи даты.','a.bolotskih@gmail.com',true);
@@ -152,10 +152,10 @@ export async function POST(req:Request){
       const reason=params(b.reason,1600);
       if(!reason)return reject('Укажи причину и что клиенту сделать дальше.');
       if(p.selected)reservation=updateReservation('flash_hold','cancelled');
-      p.rejection=reason;p.status='ready';p.slots=[];
+      p.rejection=reason;p.status='proof_retry';p.slots=[];
       delete p.selected;delete p.proof;delete p.accepted;
       add('artist',reason);
-      send=notice('Подтверждение депозита Flash отклонено',reason+' Удержание времени снято. Алекс отправит новое предложение.');
+      send=notice('Подтверждение депозита Flash отклонено',reason+' Прикрепи новый скриншот в карточке заявки.'+(reservation?' Удержание времени снято.':''));
     }else if(b.action==='newDates'&&client&&['expired','ready','frozen'].includes(p.status)){
       p.status=p.paid?'ready':'submitted';
       delete p.waitSince;delete p.frozenAt;delete p.expires;

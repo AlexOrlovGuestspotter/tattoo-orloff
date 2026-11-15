@@ -22,6 +22,7 @@ export function readFlash(data:string,now=Date.now()):FlashRecord{
   if(p.status==='dates')p.paid=true;
   if(p.status==='booked')p.paid=true;
   if(p.paid&&p.proof&&!p.accepted)p.accepted=p.updated;
+  if(!p.paid&&p.rejection&&p.total!=null&&p.deposit!=null&&['ready','submitted'].includes(p.status))p.status='proof_retry';
   if(['offered','priced'].includes(p.status)&&Date.parse(p.expires||'')<=now){
     p.status='expired';
     p.waitSince=p.expires;
@@ -60,7 +61,7 @@ export function calendarProject(p:FlashBooking):Project{
   const title=flashCatalog.find(d=>d.id===p.designId)?.title||'Эскиз';
   const start=p.move?.feeDue?undefined:p.appointment||p.selected;
   const appointment=start&&p.duration?{start,end:new Date(Date.parse(start)+p.duration*60000).toISOString(),city:p.city,address:p.address}:undefined;
-  const status=p.status==='review'||p.status==='priced'?'offered':p.status==='ready'||p.status==='dates'?'ready':p.status;
+  const status=['review','priced','proof_retry'].includes(p.status)?'offered':p.status==='ready'||p.status==='dates'?'ready':p.status;
   return {
     id:p.id,orderNumber:p.orderNumber,title:'Flash · '+title,name:p.name,email:p.email,city:p.city,status,
     flashStatus:p.move?'Перенос сеанса':flashStatus[p.status],appointment,

@@ -5,7 +5,7 @@ import {BodyMap,CityPicker,SizePicker,PeriodCalendar} from './intake-controls';
 import {Marker} from './placement-marker';
 import {findBodyZone,type BodySide} from './body-zones';
 import {cities,cityName,defaultStudioAddress,studioZone,studioZoneLabel,sessionDurations,localSessionTime,sessionPreparationGuide,studioClock} from './model';
-import {flashCatalog,flashTiers,flashQuote,flashStatus,type FlashBooking,type FlashDesign} from './flash-data';
+import {flashCatalog,flashTiers,flashQuote,flashSizeBounds,flashStatus,type FlashBooking,type FlashDesign} from './flash-data';
 import {Modal,ProjectChat,SlotTime,date,time as clock} from './project-ui';
 import {ArtistCalendar} from './artist-calendar';
 import type {Project} from './model';
@@ -96,7 +96,8 @@ export default function Flash({studio=false}:{studio?:boolean}){
 }
 
 function FlashForm({design,auth,onCancel,onDone}:{design:FlashDesign;auth?:boolean;onCancel:()=>void;onDone:(p:FlashBooking)=>void}){
-  const base=design.size_inches??7;
+  const {min,max}=flashSizeBounds(design);
+  const base=Math.min(max,design.size_inches??7);
   const key='orloff-flash-draft:'+design.id;
   const [draft,setDraft]=useState({size:base,region:'',side:'front' as BodySide,city:'',dateStart:'',dateEnd:'',detail:'',motif:'',name:'',email:'',photo:'',mark:''});
   const [hydrated,setHydrated]=useState(false);
@@ -104,7 +105,18 @@ function FlashForm({design,auth,onCancel,onDone}:{design:FlashDesign;auth?:boole
   const [marker,setMarker]=useState<'photo'|'body'>(),[busy,setBusy]=useState(false),[error,setError]=useState('');
   const [preview,setPreview]=useState('');
   const requestId=useRef('');
-  useEffect(()=>{try{const saved=sessionStorage.getItem(key);if(saved)setDraft(x=>({...x,...JSON.parse(saved)}));}catch{}setHydrated(true);},[key]);
+  useEffect(()=>{
+    try{
+      const saved=sessionStorage.getItem(key);
+      if(saved){
+        const previous=JSON.parse(saved) as Partial<typeof draft>;
+        const size=typeof previous.size==='number'&&Number.isFinite(previous.size)
+          ?Math.max(min,Math.min(max,Math.round(previous.size*2)/2)):base;
+        setDraft(current=>({...current,...previous,size}));
+      }
+    }catch{}
+    setHydrated(true);
+  },[key,min,max,base]);
   useEffect(()=>{if(hydrated)try{sessionStorage.setItem(key,JSON.stringify(draft));}catch{}},[hydrated,key,draft]);
   useEffect(()=>{if(!image){setPreview(draft.photo?'/api/assets?id='+encodeURIComponent(draft.photo):'');return;}const url=URL.createObjectURL(image);setPreview(url);return()=>URL.revokeObjectURL(url);},[image,draft.photo]);
   const {size,region,side,city,dateStart,dateEnd}=draft;
@@ -143,7 +155,7 @@ function FlashForm({design,auth,onCancel,onDone}:{design:FlashDesign;auth?:boole
       </details>
       <h2>Место и размер.</h2>
       <BodyMap flash region={region} side={side} onChange={(zone,nextSide)=>setDraft(x=>({...x,region:zone?.id||'',side:nextSide}))}/>
-      <SizePicker value={size} onChange={n=>set('size',n)} min={design.size_rule==='maximum'?1:base} max={design.size_rule==='maximum'?base:12} showPrice={false}/>
+      <SizePicker value={size} onChange={n=>set('size',n)} min={min} max={max} showPrice={false}/>
       <div className="flash-live-price"><span>{total===null?'Индивидуальный расчёт':'Ориентировочная стоимость'}</span><output aria-live="polite">{price}</output></div>
       <label className="field">Уточни место на теле<textarea value={draft.detail} onChange={e=>set('detail',e.target.value)} maxLength={1600}/></label>
       <div className="field"><span>Фото участка тела</span><small>Фото поможет с композицией. Покажи нужную область и отметь место для татуировки.</small>
@@ -228,21 +240,20 @@ function BookingCard({booking:p,studio,calendar,onChange}:{booking:FlashBooking;
       <div><dt>Депозит входит в стоимость {p.paid?'· получен':''}</dt><dd>{dollars(p.deposit)}</dd></div>
       <div><dt>Остаток к оплате на сеансе</dt><dd>{dollars(p.total-p.deposit)}</dd></div>
     </dl>}
-    {p.rejection&&<p role="status">{p.rejection} {phase!=='offered'&&'Алекс отправит новое предложение.'}</p>}
+    {p.rejection&&<p role="status">{p.rejection}</p>}
     {!studio&&phase==='submitted'&&<p>Заявка отправлена. Алекс пришлёт точную цену и доступные даты.</p>}
     {p.accepted&&<p>Цена, размер и расположение подтверждены клиентом.</p>}
     {p.paid&&<p role="status">Депозит получен.</p>}
-    {studio&&!p.paid&&['submitted','priced','expired','ready'].includes(phase)&&<form className="artist-controls" onSubmit={e=>{e.preventDefault();void act('price',{total:price});}}>
+    {studio&&!p.paid&&['submitted','priced','expired','ready','proof_retry'].includes(phase)&&<form className="artist-controls" onSubmit={e=>{e.preventDefault();void act('price',{total:price});}}>
       <label className="field">Итоговая цена, $<input type="number" required min="100" max="20000" value={price} onChange={e=>setPrice(e.target.value)}/></label>
-      <button className="btn orange" disabled={busy}>{phase==='priced'?'Обновить цену':'Утвердить размер и расположение, отправить цену'}</button>
+      <button className="btn orange" disabled={busy}>{['priced','proof_retry'].includes(phase)?'Обновить цену':'Утвердить размер и расположение, отправить цену'}</button>
     </form>}
     {studio&&p.paid&&['expired','offered','ready','dates'].includes(phase)&&
       <button className="btn light" onClick={()=>{setError('');setOffering('session');}}>{phase==='offered'?'Предложить другое время':'Предложить время'}</button>}
-    {!studio&&phase==='priced'&&<form className="note" onSubmit={e=>{e.preventDefault();if(file)void act('proof',{expires:p.expires},file);}}>
-      <h3>Оплата через Venmo</h3>
-      <p>Предложение действует до {slotLabel(p.expires!,p.city)}. Переведи {dollars(p.deposit!)} на @aleksorlove и прикрепи скриншот.</p>
-      {paymentLink}<ProofPicker file={file} onSelect={setFile} busy={busy}/>
-      <button className="btn orange" disabled={busy||!file}>Принять предложение и отправить скриншот <ArrowUpRight size={17}/></button>
+    {!studio&&['priced','proof_retry'].includes(phase)&&<form className="note" onSubmit={e=>{e.preventDefault();if(file)void act('proof',{expires:p.expires},file);}}>
+      <h3>{phase==='proof_retry'?'Прикрепить новый скриншот':'Оплата через Venmo'}</h3>
+      {phase==='proof_retry'?<p>Если депозит уже отправлен, приложи новое подтверждение этого перевода. После проверки Алекс предложит даты.</p>:<><p>Предложение действует до {slotLabel(p.expires!,p.city)}. Переведи {dollars(p.deposit!)} на @aleksorlove и прикрепи скриншот.</p>{paymentLink}</>}<ProofPicker file={file} onSelect={setFile} busy={busy}/>
+      <button className="btn orange" disabled={busy||!file}>{phase==='proof_retry'?'Отправить новый скриншот':'Принять предложение и отправить скриншот'} <ArrowUpRight size={17}/></button>
     </form>}
     {phase==='offered'&&<div className="note">
       <h3>{studio?'Отправленные даты':'Выбери дату сеанса'}</h3>

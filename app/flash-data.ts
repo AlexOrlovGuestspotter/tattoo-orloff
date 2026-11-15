@@ -3,6 +3,10 @@ import {findBodyZone, type BodySide} from './body-zones';
 
 export type FlashDesign = (typeof catalog)[number];
 export const flashCatalog = catalog;
+export function flashSizeBounds(design:FlashDesign){
+  const base=design.size_inches??7;
+  return design.size_rule==='maximum'?{min:1,max:base}:{min:base,max:12};
+}
 export const flashTiers: Record<string,string> = {
   'simple-3':'Simple · 3″','medium-3':'Medium · 3″','medium-4':'Medium · от 4″',
   'complex-4':'Complex · от 4″','complex-4-5':'Complex · 4½–5″',
@@ -18,7 +22,7 @@ export function flashBreakdown(design:FlashDesign,size:number,region:string,side
 export const flashQuote=(...args:Parameters<typeof flashBreakdown>)=>flashBreakdown(...args)?.total??null;
 export const flashDeposit=(total:number)=>total>800?150:100;
 export const flashStatus={
-  priced:'Цена предложена',submitted:'Новый запрос',offered:'Цена и даты предложены',review:'Проверка депозита',
+  proof_retry:'Нужен новый скриншот депозита',priced:'Цена предложена',submitted:'Новый запрос',offered:'Цена и даты предложены',review:'Проверка депозита',
   expired:'Срок предложения истёк',ready:'Нужны новые даты',booked:'Сеанс забронирован',
   completed:'Сеанс завершён',frozen:'Проект заморожен',closed:'Проект закрыт',
   quote:'Нужна оценка',deposit:'Ожидается депозит',dates:'Подбор даты',
