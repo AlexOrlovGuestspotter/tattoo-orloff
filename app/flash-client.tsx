@@ -13,6 +13,7 @@ import {ArtistCalendar} from './artist-calendar';
 import {useSlotAvailability,useManualCalendar} from './calendar-client';
 import {useLiveRefresh} from './live-refresh';
 import {sessionTimeLabel} from './session-format';
+import {slotTimeIssue,validSlotTime} from './slot-validation';
 import type {Project} from './model';
 import './flash.css';
 
@@ -393,22 +394,24 @@ function OfferForm({booking:p,calendar,busy,move,error,onSend}:{booking:FlashBoo
   const [duration,setDuration]=useState(p.duration||120),[calendarOpen,setCalendarOpen]=useState(false);
   const [address,setAddress]=useState((move?p.move?.address: p.address)||defaultStudioAddress(city));
   const [confirmed,setConfirmed]=useState(false);
-  const conflicts=slots.some(value=>{
-    if(!value)return false;
+  const slotIssues=slots.map(value=>{
+    const issue=slotTimeIssue(value,duration,city);
+    if(issue||!validSlotTime(value,duration,city))return issue;
     const start=Date.parse(localSessionTime(value,city)),end=start+duration*60000;
     return [...calendar,...manual.projects].some(event=>event.id!==p.id&&event.appointment&&(!event.flashStatus||['booked','completed','offered'].includes(event.status))&&
-      (Date.parse(event.appointment.start)<end&&Date.parse(event.appointment.end)>start||event.appointment.city!==city&&local(event.appointment.start,event.appointment.city).slice(0,10)===value.slice(0,10)));
+      (Date.parse(event.appointment.start)<end&&Date.parse(event.appointment.end)>start||event.appointment.city!==city&&local(event.appointment.start,event.appointment.city).slice(0,10)===value.slice(0,10)))?'Этот вариант пересекается с другим сеансом или на эту дату уже есть запись в другом городе. Выбери другое время.':'';
   });
-  return <form onSubmit={e=>{e.preventDefault();if(!conflicts)onSend({slots,duration,address,confirmed});}}>
+  const validSlots=slots.every(s=>validSlotTime(s,duration,city))&&!slotIssues.some(Boolean);
+  const badSlot=/^Вариант (\d+)/.exec(error)?.[1];
+  return <form onSubmit={e=>{e.preventDefault();if(validSlots)onSend({slots,duration,address,confirmed});}}>
     {!move&&<label className="field">Длительность<select value={duration} onChange={e=>setDuration(Number(e.target.value))}>{sessionDurations.map(n=><option value={n} key={n}>{n} мин</option>)}</select></label>}
     <p>Местное время, {cityName(city)}.</p>
     <button type="button" className="btn light" onClick={()=>setCalendarOpen(!calendarOpen)}>{calendarOpen?'Скрыть календарь':'Открыть календарь'}</button>
     {calendarOpen&&<div className="artist-calendar-panel"><ArtistCalendar projects={calendar} onOpen={()=>{}} onPick={day=>setSlots(old=>{const empty=old.findIndex(s=>!s);return empty>=0?old.map((s,i)=>i===empty?day+'T13:00':s):old.length<3?[...old,day+'T13:00']:old;})}/></div>}
-    {slots.map((v,i)=><label key={i} className="field">Вариант {i+1}<SlotTime value={v} onChange={value=>setSlots(x=>x.map((old,j)=>i===j?value:old))}/>{i>0&&<button type="button" className="text-link" onClick={()=>setSlots(x=>x.filter((_,j)=>i!==j))}>Удалить вариант</button>}</label>)}
+    {slots.map((v,i)=><label key={i} className="field">Вариант {i+1}{(slotIssues[i]||Number(badSlot)===i+1&&error)&&<span className="slot-error" role="alert">{slotIssues[i]||error}</span>}<SlotTime value={v} onChange={value=>setSlots(x=>x.map((old,j)=>i===j?value:old))}/>{i>0&&<button type="button" className="text-link" onClick={()=>setSlots(x=>x.filter((_,j)=>i!==j))}>Удалить вариант</button>}</label>)}
     {slots.length<3&&<button type="button" className="text-link" onClick={()=>setSlots(x=>[...x,''])}>Добавить дату</button>}
-    {conflicts&&<p role="alert">Одно из предложенных окон пересекается с сеансом или удерживаемым временем.</p>}
     <label className="field">Адрес студии<input required value={address} onChange={e=>setAddress(e.target.value)}/></label>
     {move&&p.move?.proof&&!p.move.confirmed&&<><a href={'/api/assets?id='+p.move.proof}>Скриншот оплаты переноса</a><label className="check-card"><input type="checkbox" required checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/>Плата за перенос $100 поступила</label></>}
-    {error&&<p role="alert">{error}</p>}<button className="btn full" disabled={busy||conflicts||slots.some(s=>!s||!Number.isFinite(Date.parse(localSessionTime(s,city))))}>{move?'Отправить варианты':'Отправить даты на утверждение'}</button>
+    {!badSlot&&error&&<p className="slot-error" role="alert">{error}</p>}<button className="btn full" disabled={busy||!validSlots}>{move?'Отправить варианты':'Отправить даты на утверждение'}</button>
   </form>;
 }
