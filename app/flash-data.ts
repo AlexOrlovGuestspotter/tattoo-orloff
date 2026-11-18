@@ -8,8 +8,10 @@ export const flashCatalog=catalog.map(design=>({...design,
   design_number:displayNumbers.get(design.catalog_number)??design.design_number??design.catalog_number,
 }));
 export type FlashDesign = (typeof flashCatalog)[number];
+// Gallery placement is independent of the permanent design numbers.
+const galleryPosition=(design:FlashDesign)=>design.design_number<=26?design.design_number+37:design.design_number<=63?design.design_number-26:design.design_number;
 export const availableFlashCatalog=flashCatalog.filter(design=>!design.retired)
-  .sort((a,b)=>a.design_number-b.design_number);
+  .sort((a,b)=>galleryPosition(a)-galleryPosition(b));
 export const flashDesignLabel=(design:FlashDesign)=>design.title+' №'+(design.design_number??design.catalog_number);
 export const requiresFlashSelection=(design:FlashDesign)=>design.id==='adventure-time-set';
 export function flashSizeBounds(design:FlashDesign){

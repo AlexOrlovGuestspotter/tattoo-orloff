@@ -18,8 +18,10 @@ assert.equal(new Set(flashCatalog.map(d=>d.id)).size,flashCatalog.length);
 assert.equal(new Set(flashCatalog.map(d=>d.catalog_number)).size,flashCatalog.length);
 assert.deepEqual(flashCatalog.filter(d=>d.retired).map(d=>d.catalog_number),[103,132,133,134,135,198]);
 const expectedOrder=[57,58,59,60,61,62,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,191,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,143,144,145,146,147,148,149,150,151,152,153,154,155,219,220,221,222,223,224,225,226,156,157,158,159,160,161,162,163,164,165,166,167,168,169,170,171,172,173,174,175,176,177,136,137,138,139,140,141,142,210,211,212,213,214,215,216,178,179,180,181,182,183,184,185,186,187,188,189,196,193,194,195,217,64,246,197,206,207,208,203,204,205,199,200,201,218,192,202,190,237,234,232,241,235,227,236,240,228,233,229,230,231,238,239,63,209,242,243,244,245];
-assert.deepEqual(availableFlashCatalog.map(d=>d.catalog_number),expectedOrder);
-assert.deepEqual(availableFlashCatalog.map(d=>d.design_number),expectedOrder.map((_,i)=>i+1));
+const galleryOrder=[...expectedOrder.slice(26,63),...expectedOrder.slice(0,26),...expectedOrder.slice(63)];
+assert.deepEqual(availableFlashCatalog.map(d=>d.catalog_number),galleryOrder);
+assert.deepEqual(availableFlashCatalog.map(d=>d.design_number),galleryOrder.map(n=>expectedOrder.indexOf(n)+1));
+assert.deepEqual([...availableFlashCatalog].sort((a,b)=>a.design_number-b.design_number).map(d=>d.catalog_number),expectedOrder);
 assert.equal(new Set(availableFlashCatalog.map(d=>d.id)).size,240);
 const rawCatalog=load('app/flash-catalog.json');
 for(const d of flashCatalog){
@@ -87,4 +89,4 @@ assert.equal(adventure.design_number,142);assert.equal(adventure.kind,'choose_ma
 assert.equal(adventure.min_inches,2);assert.equal(adventure.max_inches,5);
 for(const [size,price] of [[2,350],[2.5,350],[3,350],[3.5,400],[4,450],[5,550]])assert.equal(flashQuote(adventure,size,'arm-r','front'),price);
 assert.ok(readFileSync('app/api/flash/route.ts','utf8').includes('d.id===b.designId&&!d.retired'));
-console.log('PASS: 240 available designs in approved order, continuous display numbering, stable IDs and settings, archived Plants 103, all pricing, bounds, deposits and images.');
+console.log('PASS: Bugs 27-63 first, unchanged design numbers 1-26 next, Medallions 64 onward unchanged; all 240 IDs, titles, pricing, bounds, deposits and images preserved.');
