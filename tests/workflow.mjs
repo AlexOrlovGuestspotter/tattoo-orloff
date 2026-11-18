@@ -256,4 +256,4 @@ for(const design of catalogForApi){
     assert.equal(response.status,400,design.id+' invalid or retired selection');
   }
 }
-console.log('PASS: Flash API rejects all out-of-range sizes and all 5 retired designs.');
+console.log('PASS: Flash API rejects all out-of-range sizes and all retired designs, including Plants 103.');

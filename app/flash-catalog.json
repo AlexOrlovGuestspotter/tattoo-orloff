@@ -1680,7 +1680,7 @@
     "size_rule": "at",
     "png": "/flash/simple/simple-3/botanical-stems-25-01.png",
     "catalog_number": 103,
-    "retired": false,
+    "retired": true,
     "min_inches": 2,
     "max_inches": 8
   },

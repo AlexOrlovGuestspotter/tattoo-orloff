@@ -1,9 +1,15 @@
 import catalog from './flash-catalog.json';
+import displayOrder from './flash-display-order.json';
 import {findBodyZone, type BodySide} from './body-zones';
 
-export type FlashDesign = (typeof catalog)[number];
-export const flashCatalog = catalog;
-export const availableFlashCatalog=flashCatalog.filter(design=>!design.retired);
+// Keep persistent catalog IDs and booking references separate from display numbering.
+const displayNumbers=new Map(displayOrder.map((number,index)=>[number,index+1]));
+export const flashCatalog=catalog.map(design=>({...design,
+  design_number:displayNumbers.get(design.catalog_number)??design.design_number??design.catalog_number,
+}));
+export type FlashDesign = (typeof flashCatalog)[number];
+export const availableFlashCatalog=flashCatalog.filter(design=>!design.retired)
+  .sort((a,b)=>a.design_number-b.design_number);
 export const flashDesignLabel=(design:FlashDesign)=>design.title+' №'+(design.design_number??design.catalog_number);
 export function flashSizeBounds(design:FlashDesign){
   return {min:design.min_inches,max:design.max_inches};
