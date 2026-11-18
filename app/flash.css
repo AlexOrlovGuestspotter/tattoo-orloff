@@ -49,3 +49,29 @@
 .flash-application .flash-preview{flex-wrap:wrap}
 .flash-application .flash-preview strong{font-size:1.15rem}
 .flash-application .placement-preview img{max-height:260px;object-fit:contain}
+.adventure-sheet img{transform:rotate(-2deg)}
+.adventure-application{display:block!important;max-width:1200px;margin:auto}
+.adventure-application>aside{position:static!important;border:0!important;padding:28px clamp(16px,4vw,48px) 0!important}
+.adventure-application>aside .eyebrow{display:none}
+.adventure-application>aside h1{font-size:clamp(1.8rem,5vw,3rem);margin:20px 0 8px}
+.adventure-application>aside .flash-preview img{display:none}
+.adventure-application .form-panel{width:100%;max-width:none;padding:20px clamp(16px,4vw,48px) 48px}
+.flash-selection{margin:0 0 44px}
+.flash-selection h2{margin-top:0}
+.flash-selection h2 b{color:#d64629}
+.flash-selection-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}
+.flash-selection-toolbar button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:8px 12px;border:1px solid #b8b2a5;background:#fffdf8;color:#29251e;border-radius:5px;cursor:pointer;font:inherit}
+.flash-selection-toolbar button[aria-pressed=true]{background:#e7d9cc;border-color:#a43b28;color:#8e241e}
+.flash-selection-toolbar button:disabled{opacity:.5;cursor:default}
+.flash-selection-toolbar button.btn{background:#27251e;color:#fffdf8}
+.flash-selection-toolbar output{min-width:48px;text-align:center;font-size:.9rem}
+.flash-selection-viewport{position:relative;width:100%;height:clamp(260px,58dvh,540px);overflow:hidden;touch-action:none;overscroll-behavior:contain;background:#fffdf8;border:1px solid #b8b2a5;border-radius:8px;cursor:crosshair}
+.flash-selection-viewport[data-mode=pan]{cursor:grab}
+.flash-selection-viewport canvas{position:absolute;left:50%;top:50%;max-width:none;max-height:none;transform-origin:center;pointer-events:none}
+.flash-selection-loading{position:absolute;inset:0;display:grid;place-items:center;background:#fffdf8}
+.flash-selection-progress{display:grid;gap:6px;margin:12px 0}
+.flash-selection-progress progress{width:100%;accent-color:#b53a2b}
+.flash-selected-characters{margin:20px 0}
+.flash-selected-characters a{display:block}
+.flash-selected-characters img{display:block;width:100%;max-height:500px;object-fit:contain;background:#fffdf8;border:1px solid #c6bdaf;margin:8px 0}
+@media(max-width:600px){.flash-selection-toolbar button{font-size:.85rem;padding:8px}.flash-selection-viewport{height:340px}.adventure-application .form-panel{padding-inline:16px}}

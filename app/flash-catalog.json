@@ -2506,16 +2506,16 @@
     "category": "simple",
     "tier": "simple-3",
     "collection": "adventure-time",
-    "kind": "choose_one",
+    "kind": "choose_many",
     "price_usd": 350,
     "size_inches": 3,
-    "size_rule": "maximum",
+    "size_rule": "minimum",
     "png": "/flash/simple/simple-3/adventure-time-set.png",
-    "description": "Any one design from this set is $350 at up to 3 inches.",
+    "description": "Circle one or more characters. Price is for the complete composition at the selected size.",
     "catalog_number": 155,
     "retired": false,
-    "min_inches": 1,
-    "max_inches": 3
+    "min_inches": 2,
+    "max_inches": 5
   },
   {
     "id": "folk-flower-01",

@@ -257,3 +257,25 @@ for(const design of catalogForApi){
   }
 }
 console.log('PASS: Flash API rejects all out-of-range sizes and all retired designs, including Plants 103.');
+const adventureRequest={action:'create',designId:'adventure-time-set',size:4,region:'arm-r',side:'front',city:'Boston',name:'QA selection',email:'selection@example.invalid'};
+async function selectAdventure(data){
+ currentUser=client;
+ return flashApi.POST(new Request('http://local/api/flash',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...adventureRequest,id:crypto.randomUUID(),...data})}));
+}
+assert.equal((await selectAdventure({motif:'Two characters'})).status,400);
+assert.equal((await selectAdventure({mark:proof.id})).status,400);
+assert.equal((await selectAdventure({selection:'missing-image'})).status,400);
+const selectionForm=new FormData();selectionForm.append('file',new Blob([new Uint8Array([1,2,3])],{type:'image/png'}),'adventure-time-selection.png');
+const selectedAsset=await (await assetRoute.POST(new Request('http://local/api/assets',{method:'POST',body:selectionForm}))).json();
+const selectedResponse=await selectAdventure({selection:selectedAsset.id,mark:proof.id,motif:'Two circled characters'});
+assert.equal(selectedResponse.status,200);
+const selectedBooking=(await selectedResponse.json()).booking;
+assert.equal(selectedBooking.selection,selectedAsset.id);assert.equal(selectedBooking.mark,proof.id);
+assert.equal(selectedBooking.estimate,450);assert.equal(selectedBooking.motif,'Two circled characters');
+currentUser=owner;
+const studioSelection=await (await flashApi.GET(new Request('http://local/api/flash?studio=1&booking='+selectedBooking.id))).json();
+assert.equal(studioSelection.bookings[0].selection,selectedAsset.id);
+assert.equal((await assetRoute.GET(new Request('http://local/api/assets?id='+selectedAsset.id))).status,200);
+currentUser=stranger;
+assert.equal((await assetRoute.GET(new Request('http://local/api/assets?id='+selectedAsset.id))).status,403);
+console.log('PASS: Adventure Time requires an owned selection image, preserves separate body marks, prices the whole composition, and delivers private annotations to the artist.');

@@ -11,6 +11,7 @@ export type FlashDesign = (typeof flashCatalog)[number];
 export const availableFlashCatalog=flashCatalog.filter(design=>!design.retired)
   .sort((a,b)=>a.design_number-b.design_number);
 export const flashDesignLabel=(design:FlashDesign)=>design.title+' №'+(design.design_number??design.catalog_number);
+export const requiresFlashSelection=(design:FlashDesign)=>design.id==='adventure-time-set';
 export function flashSizeBounds(design:FlashDesign){
   return {min:design.min_inches,max:design.max_inches};
 }
@@ -36,7 +37,7 @@ export const flashStatus={
 } as const;
 export type FlashBooking={
   id:string; orderNumber?:string; designId:string; name:string; email:string; city:string; size:number;
-  region:string; side:BodySide; detail:string; motif:string; mark?:string; photo?:string; dateStart?:string; dateEnd?:string;
+  region:string; side:BodySide; detail:string; motif:string; mark?:string; photo?:string; selection?:string; dateStart?:string; dateEnd?:string;
   estimate?:number|null; total:number|null; deposit:number|null; proof?:string; paid?:boolean;
   status:keyof typeof flashStatus; slots:string[]; address?:string;
   duration?:number; appointment?:string; completedAt?:string; updated:string; expires?:string;

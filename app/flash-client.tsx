@@ -3,9 +3,10 @@ import {useEffect,useRef,useState} from 'react';
 import {ArrowLeft,ArrowRight,Heart,X,CalendarDays,Check,Upload,PenLine,ArrowUpRight} from 'lucide-react';
 import {BodyMap,CityPicker,SizePicker,PeriodCalendar} from './intake-controls';
 import {Marker} from './placement-marker';
+import {FlashSelection,type SelectionPaths} from './flash-selection';
 import {findBodyZone,type BodySide} from './body-zones';
 import {cities,cityName,defaultStudioAddress,studioZone,studioZoneLabel,sessionDurations,localSessionTime,sessionPreparationGuide,studioClock} from './model';
-import {flashCatalog,availableFlashCatalog,flashDesignLabel,flashTiers,flashQuote,flashSizeBounds,flashStatus,type FlashBooking,type FlashDesign} from './flash-data';
+import {flashCatalog,availableFlashCatalog,flashDesignLabel,flashTiers,flashQuote,flashSizeBounds,flashStatus,requiresFlashSelection,type FlashBooking,type FlashDesign} from './flash-data';
 import {Modal,ProjectChat,SlotTime,date,time as clock} from './project-ui';
 import {ArtistCalendar} from './artist-calendar';
 import type {Project} from './model';
@@ -25,17 +26,24 @@ async function request(action:string,data:object){
   if(!res.ok)throw new Error(result.error);
   return result.booking;
 }
-async function upload(file:File){
+async function upload(file:File,onProgress?:(percent:number)=>void){
   const body=new FormData();body.append('file',file);
+  if(onProgress)return new Promise<string>((resolve,reject)=>{
+    const xhr=new XMLHttpRequest();xhr.open('POST','/api/assets');xhr.timeout=120000;
+    onProgress(0);xhr.upload.onprogress=e=>{if(e.lengthComputable)onProgress(Math.round(e.loaded/e.total*100));};
+    xhr.onerror=xhr.ontimeout=()=>reject(Error('Файл не загружен. Проверь соединение и попробуй ещё раз.'));
+    xhr.onload=()=>{try{const data=JSON.parse(xhr.responseText);if(xhr.status<200||xhr.status>=300||!data.id)throw Error(data.error||'Файл не загружен. Попробуй ещё раз.');resolve(data.id);}catch(e){reject(e);}};
+    xhr.send(body);
+  });
   const res=await fetch('/api/assets',{method:'POST',body});
   const data=await res.json() as {error?:string;id:string};
   if(!res.ok)throw new Error(data.error);
   return data.id;
 }
 
-export default function Flash({studio=false}:{studio?:boolean}){
+export default function Flash({studio=false,initialDesign}:{studio?:boolean;initialDesign?:string}){
   const [tier,setTier]=useState(''),[favOnly,setFavOnly]=useState(false),[favs,setFavs]=useState<string[]>([]);
-  const [selected,setSelected]=useState<FlashDesign>(),[tone,setTone]=useState(shades[0]),[apply,setApply]=useState<FlashDesign>();
+  const [selected,setSelected]=useState<FlashDesign>(),[tone,setTone]=useState(shades[0]),[apply,setApply]=useState<FlashDesign|undefined>(()=>availableFlashCatalog.find(d=>d.id===initialDesign));
   const [focused,setFocused]=useState(''),[calendar,setCalendar]=useState<Project[]>([]);
   const [own,setOwn]=useState(studio),[bookings,setBookings]=useState<FlashBooking[]>([]),[admin,setAdmin]=useState(false),[auth,setAuth]=useState<boolean>(),[error,setError]=useState('');
   const dialog=useRef<HTMLDialogElement>(null);
@@ -69,7 +77,7 @@ export default function Flash({studio=false}:{studio?:boolean}){
       {admin&&!studio&&<a href="/flash/studio">Студия Flash</a>}
     </nav></header>
     {error&&<p role="alert">{error}</p>}
-    {apply&&!studio?<FlashForm key={apply.id} design={apply} auth={auth} onCancel={()=>setApply(undefined)} onDone={keep}/>
+    {apply&&!studio?<FlashForm key={apply.id} design={apply} auth={auth} onCancel={()=>{if(initialDesign)window.location.assign('/flash');else setApply(undefined);}} onDone={keep}/>
     :own?<section className="flash-work">
       <h1>{studio?'Студия Flash':'Мои записи Flash'}</h1>
       {focused&&<button className="text-link" onClick={()=>setFocused('')}>Все заявки Flash</button>}
@@ -80,7 +88,7 @@ export default function Flash({studio=false}:{studio?:boolean}){
       <h1>Доступные флеши</h1>
       <div className="flash-filters"><label>Категория <select value={tier} onChange={e=>setTier(e.target.value)}><option value="">Все дизайны</option>{Object.entries(flashTiers).map(([key,name])=><option value={key} key={key}>{name}</option>)}</select></label>
         <button aria-pressed={favOnly} onClick={()=>setFavOnly(!favOnly)}><Heart size={18} fill={favOnly?'currentColor':'none'}/> Избранное</button></div>
-      <div className="flash-sheet">{display.map(d=><button key={d.id} onClick={()=>setSelected(d)} aria-label={number(d)} className="flash-tile"><img src={d.png} alt="" loading="lazy" decoding="async"/><span>{number(d)}</span></button>)}</div>
+      <div className="flash-sheet">{display.map(d=><button key={d.id} onClick={()=>{if(requiresFlashSelection(d))window.location.assign('/flash/adventure-time');else setSelected(d);}} aria-label={number(d)} className={'flash-tile'+(requiresFlashSelection(d)?' adventure-sheet':'')}><img src={d.png} alt="" loading="lazy" decoding="async"/><span>{number(d)}</span></button>)}</div>
       {!display.length&&<p>В этом разделе пока нет выбранных дизайнов.</p>}
     </section>}
     <dialog className="flash-dialog" ref={dialog} onClose={()=>setSelected(undefined)} onClick={e=>{if(e.target===e.currentTarget)setSelected(undefined)}}>
@@ -96,14 +104,16 @@ export default function Flash({studio=false}:{studio?:boolean}){
 }
 
 function FlashForm({design,auth,onCancel,onDone}:{design:FlashDesign;auth?:boolean;onCancel:()=>void;onDone:(p:FlashBooking)=>void}){
+  const special=requiresFlashSelection(design);
   const {min,max}=flashSizeBounds(design);
   const base=Math.max(min,Math.min(max,design.size_inches??7));
   const key='orloff-flash-draft:'+design.id;
-  const [draft,setDraft]=useState({size:base,region:'',side:'front' as BodySide,city:'',dateStart:'',dateEnd:'',detail:'',motif:'',name:'',email:'',photo:'',mark:''});
+  const [draft,setDraft]=useState({size:base,region:'',side:'front' as BodySide,city:'',dateStart:'',dateEnd:'',detail:'',motif:'',name:'',email:'',photo:'',mark:'',selection:'',selectionData:'',selectionPaths:[] as SelectionPaths});
   const [hydrated,setHydrated]=useState(false);
   const [image,setImage]=useState<File>(),[annotation,setAnnotation]=useState<File>();
   const [marker,setMarker]=useState<'photo'|'body'>(),[busy,setBusy]=useState(false),[error,setError]=useState('');
   const [preview,setPreview]=useState('');
+  const [selectionProgress,setSelectionProgress]=useState<number>();
   const requestId=useRef('');
   useEffect(()=>{
     try{
@@ -112,7 +122,8 @@ function FlashForm({design,auth,onCancel,onDone}:{design:FlashDesign;auth?:boole
         const previous=JSON.parse(saved) as Partial<typeof draft>;
         const size=typeof previous.size==='number'&&Number.isFinite(previous.size)
           ?Math.max(min,Math.min(max,Math.round(previous.size*2)/2)):base;
-        setDraft(current=>({...current,...previous,size}));
+        const selectionPaths=Array.isArray(previous.selectionPaths)?previous.selectionPaths.filter(stroke=>Array.isArray(stroke)&&stroke.length>1&&stroke.every(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y))).slice(0,200):[];
+        setDraft(current=>({...current,...previous,size,selectionPaths}));
       }
     }catch{}
     setHydrated(true);
@@ -122,6 +133,11 @@ function FlashForm({design,auth,onCancel,onDone}:{design:FlashDesign;auth?:boole
   const {size,region,side,city,dateStart,dateEnd}=draft;
   const set=<K extends keyof typeof draft>(field:K,value:(typeof draft)[K])=>setDraft(x=>({...x,[field]:value}));
   const total=flashQuote(design,size,region,side),price=total===null?'Стоимость рассчитает Алекс':dollars(total);
+  const selectionSaved=!!(draft.selection||draft.selectionData)&&draft.selectionPaths.length>0;
+  async function saveSelection(file:File){
+    const data=await new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(Error('Не удалось сохранить обводку. Попробуй ещё раз.'));reader.readAsDataURL(file);});
+    setDraft(x=>({...x,selection:'',selectionData:data}));
+  }
   async function attach(file?:File,mark=false){
     if(!file)return;
     if(!['image/png','image/jpeg','image/webp'].includes(file.type)||!file.size||file.size>12*1024*1024){setError('Выбери JPG, PNG или WebP до 12 МБ.');return;}
@@ -134,19 +150,28 @@ function FlashForm({design,auth,onCancel,onDone}:{design:FlashDesign;auth?:boole
   }
   async function submit(){
     if(busy||auth!==true||!region||!city)return;
+    if(special&&!selectionSaved){setError('Обведи персонажей на листе и сохрани обводку.');return;}
     if((dateStart||dateEnd)&&(!dateStart||!dateEnd||dateEnd<=dateStart)){setError('Отметь начало и конец удобного периода.');return;}
     setBusy(true);setError('');
     try{
       const photo=image?await upload(image):draft.photo;
       const mark=annotation?await upload(annotation):draft.mark;
+      let selection=draft.selection;
+      if(special&&!selection&&draft.selectionData){
+        const blob=await (await fetch(draft.selectionData)).blob();
+        selection=await upload(new File([blob],'adventure-time-selection.png',{type:'image/png'}),setSelectionProgress);
+        setDraft(x=>({...x,selection}));
+      }
       requestId.current||=crypto.randomUUID();
-      const booking=await request('create',{...draft,photo,mark,id:requestId.current,designId:design.id});
+      const {selectionPaths,selectionData,...fields}=draft;
+      const booking=await request('create',{...fields,photo,mark,selection,id:requestId.current,designId:design.id});
       try{sessionStorage.removeItem(key);}catch{}onDone(booking);
-    }catch(e){setError((e as Error).message);}finally{setBusy(false);}
+    }catch(e){setError((e as Error).message);}finally{setBusy(false);setSelectionProgress(undefined);}
   }
-  return <section className="application flash-application">
+  return <section className={'application flash-application'+(special?' adventure-application':'')}>
     <aside><button className="text-link" type="button" disabled={busy} onClick={onCancel}><ArrowLeft size={16}/> К дизайнам</button><span className="eyebrow">ТВОЯ ЗАЯВКА</span><h1>{number(design)}</h1><div className="flash-preview"><img src={design.png} alt={design.title}/><strong>{size.toLocaleString('ru-RU')}″ · {price}</strong></div></aside>
     <form className="form-panel" onSubmit={e=>{e.preventDefault();void submit();}}>
+      {special&&<FlashSelection src={design.png} paths={draft.selectionPaths} onChange={selectionPaths=>setDraft(x=>({...x,selectionPaths,selection:'',selectionData:''}))} onSave={saveSelection} saved={selectionSaved} busy={busy} progress={selectionProgress}/>}
       <h2>Где и когда тебе удобно?</h2>
       <CityPicker value={city} onChange={next=>setDraft(x=>({...x,city:next,dateStart:'',dateEnd:''}))}/>
       <p className="fine">Бостон — основной город Алекса.</p>
@@ -166,6 +191,7 @@ function FlashForm({design,auth,onCancel,onDone}:{design:FlashDesign;auth?:boole
       {(annotation||draft.mark)&&<p className="fine">Отметка сохранена. <button type="button" className="text-link" onClick={()=>{setAnnotation(undefined);set('mark','');}}>Удалить отметку</button></p>}
       <p className="fine">Фото тела остаётся внутри проекта.</p>
       {design.kind==='choose_one'&&<label className="field">Какой мотив из листа ты выбрал?<input required maxLength={300} value={draft.motif} onChange={e=>set('motif',e.target.value)}/></label>}
+      {special&&<label className="field">Комментарий к выбранным персонажам<textarea maxLength={300} value={draft.motif} onChange={e=>set('motif',e.target.value)}/></label>}
       <h2>Проверим детали.</h2>
       <div className="review-block"><dl className="review-details">
         <div><dt>Город и сроки</dt><dd>{city?cityName(city):'Выбери город'}{dateStart&&dateEnd&&<p>{date(dateStart)} — {date(dateEnd)}</p>}</dd></div>
@@ -174,7 +200,7 @@ function FlashForm({design,auth,onCancel,onDone}:{design:FlashDesign;auth?:boole
       <label className="field">Твоё имя <b>*</b><input required maxLength={100} autoComplete="name" value={draft.name} onChange={e=>set('name',e.target.value)}/></label>
       <label className="field">Твоя электронная почта <b>*</b><input type="email" required maxLength={254} autoComplete="email" value={draft.email} onChange={e=>set('email',e.target.value)}/></label>
       {error&&<p role="alert" className="field-error">{error}</p>}
-      <div className="form-actions">{auth===false?<a className="btn" href={'/signin-with-chatgpt?return_to='+encodeURIComponent('/flash?design='+design.id)}>Войти через ChatGPT</a>:<button className="btn orange" disabled={busy||auth!==true||!city||!region}>Запросить точную цену <ArrowRight size={17}/></button>}</div>
+      <div className="form-actions">{auth===false?<a className="btn" href={'/signin-with-chatgpt?return_to='+encodeURIComponent(special?'/flash/adventure-time':'/flash?design='+design.id)}>Войти через ChatGPT</a>:<button className="btn orange" disabled={busy||auth!==true||!city||!region||special&&!selectionSaved}>Запросить точную цену <ArrowRight size={17}/></button>}</div>
     </form>
     {marker&&<Modal title="Уточнить расположение" onClose={()=>setMarker(undefined)}><Marker base={marker==='photo'?preview:undefined} body={marker==='body'} initialSide={side} onSave={f=>{setMarker(undefined);void attach(f,true);}}/></Modal>}
   </section>;
@@ -233,6 +259,8 @@ function BookingCard({booking:p,studio,calendar,onChange}:{booking:FlashBooking;
     <div className="project-columns"><section><div className="flash-project-controls">
     {p.detail&&<p>{p.detail}</p>}
     {p.dateStart&&p.dateEnd&&<p>Удобный период: {date(p.dateStart)} — {date(p.dateEnd)}</p>}
+    {p.motif&&<p>Выбранные персонажи: {p.motif}</p>}
+    {p.selection&&<section className="flash-selected-characters"><h3>Выбранные персонажи</h3><a href={'/api/assets?id='+encodeURIComponent(p.selection)} target="_blank" rel="noreferrer"><img src={'/api/assets?id='+encodeURIComponent(p.selection)} alt="Лист Adventure Time с красной обводкой выбранных персонажей"/>Открыть обводку в полном размере <ArrowUpRight size={15}/></a></section>}
     {(p.photo||p.mark)&&<div className="attachments">{[[p.photo,'Фото участка тела'],[p.mark,'Отметка расположения']].map(([id,label])=>id&&<a key={label} href={'/api/assets?id='+encodeURIComponent(id)} target="_blank" rel="noreferrer"><img src={'/api/assets?id='+encodeURIComponent(id)} alt=""/>{label} <ArrowUpRight size={13}/></a>)}</div>}
     {p.total===null&&(estimate!==null?<p>Ориентировочная стоимость <strong>{dollars(estimate)}</strong></p>:<p>Стоимость рассчитает Алекс.</p>)}
     {p.total!==null&&p.deposit!==null&&<dl className="flash-breakdown flash-summary">

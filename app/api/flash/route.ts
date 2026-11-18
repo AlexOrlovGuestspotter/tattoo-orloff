@@ -4,7 +4,7 @@ import {env} from 'cloudflare:workers';
 import {getChatGPTUser,isStudioOwner} from '../../chatgpt-auth';
 import {findBodyZone} from '../../body-zones';
 import {cities,localSessionTime,studioDay,bookingConfirmation,validDay,sessionDurations} from '../../model';
-import {flashCatalog,flashQuote,flashDeposit,flashSizeBounds,type FlashBooking} from '../../flash-data';
+import {flashCatalog,flashQuote,flashDeposit,flashSizeBounds,requiresFlashSelection,type FlashBooking} from '../../flash-data';
 
 import {prefix,listFlash,numberedFlash,readFlash,type FlashRecord} from '../../flash-store';
 import {otherCityOnDay,sessionConflict} from '../../session-conflict';
@@ -47,12 +47,13 @@ export async function POST(req:Request){
       if(design.kind==='choose_one'&&!motif)return reject('Укажи выбранный мотив из листа.');
       const id=params(b.id,80);
       if(!/^[\da-f-]{36}$/.test(id))return reject('Не удалось создать заявку. Попробуй ещё раз.');
-      const mark=params(b.mark,80),photo=params(b.photo,80);
-      for(const id of [mark,photo])if(id&&!await ownedImage(db,id,user.userId))return reject('Вложение недоступно. Загрузи изображение заново.');
+      const mark=params(b.mark,80),photo=params(b.photo,80),selection=params(b.selection,80);
+      if(requiresFlashSelection(design)&&!selection)return reject('Обведи выбранных персонажей и сохрани обводку.');
+      for(const id of [mark,photo,selection])if(id&&!await ownedImage(db,id,user.userId))return reject('Вложение недоступно. Загрузи изображение заново.');
       const dateStart=params(b.dateStart,10),dateEnd=params(b.dateEnd,10);
       if((dateStart||dateEnd)&&(!validDay(dateStart)||!validDay(dateEnd)||dateStart<studioDay(new Date(),city)||dateEnd<=dateStart))return reject('Укажи корректный диапазон будущих дат.');
       const total=flashQuote(design,size,region,side);
-      const booking:FlashBooking={id,designId:design.id,name,email,city,size,region,side,detail:params(b.detail,1600),motif,estimate:total,total:null,deposit:null,status:'submitted',slots:[],updated:new Date().toISOString(),...(mark?{mark}:{}),...(photo?{photo}:{}),...(dateStart?{dateStart,dateEnd}:{})};
+      const booking:FlashBooking={id,designId:design.id,name,email,city,size,region,side,detail:params(b.detail,1600),motif,estimate:total,total:null,deposit:null,status:'submitted',slots:[],updated:new Date().toISOString(),...(mark?{mark}:{}),...(photo?{photo}:{}),...(selection?{selection}:{}),...(dateStart?{dateStart,dateEnd}:{})};
       const storageKey=prefix+id;
       const existing=await db.prepare('SELECT data FROM settings WHERE id=?').bind(storageKey).first<RecordRow>();
       if(existing){

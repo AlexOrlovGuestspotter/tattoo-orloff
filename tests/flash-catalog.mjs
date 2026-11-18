@@ -82,6 +82,9 @@ for(const d of availableFlashCatalog){
   assert.equal(complex.total,ordinary+complex.area,d.id+' total at '+size);
  }
 }
-assert.equal(flashCatalog.find(d=>d.catalog_number===155).max_inches,3);
+const adventure=flashCatalog.find(d=>d.catalog_number===155);
+assert.equal(adventure.design_number,142);assert.equal(adventure.kind,'choose_many');
+assert.equal(adventure.min_inches,2);assert.equal(adventure.max_inches,5);
+for(const [size,price] of [[2,350],[2.5,350],[3,350],[3.5,400],[4,450],[5,550]])assert.equal(flashQuote(adventure,size,'arm-r','front'),price);
 assert.ok(readFileSync('app/api/flash/route.ts','utf8').includes('d.id===b.designId&&!d.retired'));
 console.log('PASS: 240 available designs in approved order, continuous display numbering, stable IDs and settings, archived Plants 103, all pricing, bounds, deposits and images.');
