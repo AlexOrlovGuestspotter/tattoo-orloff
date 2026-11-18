@@ -12,7 +12,7 @@ sql(readFileSync('drizzle/0000_warm_starfox.sql','utf8').replaceAll('--> stateme
 const DB={prepare(query){let args=[];const q={bind(...values){args=values;return q},async first(){return sql(query,args).results[0]||null},async all(){return sql(query,args)},async run(){return sql(query,args)}};return q},async batch(items){const results=[];for(const item of items)results.push(await item.run());return results}};
 const objects=new Map();const BUCKET={async put(id,stream){objects.set(id,new Uint8Array(await new Response(stream).arrayBuffer()))},async get(id){return objects.has(id)?{body:objects.get(id)}:null}};
 let currentUser=null;
-function load(path){const exports={};const code=ts.transpileModule(readFileSync(path,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;const sandbox={exports,require(name){if(name==='cloudflare:workers')return{env:{DB,BUCKET}};if(name.startsWith('.')&&!name.includes('chatgpt-auth'))return load(pathUtil.join(pathUtil.dirname(path),name+'.ts'));if(name.includes('chatgpt-auth'))return{getChatGPTUser:async()=>currentUser,isStudioOwner:user=>user.email==='artist@example.invalid'};throw Error(name)},Response,Request,File,FormData,Blob,URL,URLSearchParams,TextEncoder,crypto,console,fetch:()=>{throw Error('External calls must not occur in QA')}};vm.runInNewContext(code,sandbox,{filename:path});return exports;}
+function load(path){if(path.endsWith('.json'))return {default:JSON.parse(readFileSync(path,'utf8'))};const exports={};const code=ts.transpileModule(readFileSync(path,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;const sandbox={exports,require(name){if(name==='cloudflare:workers')return{env:{DB,BUCKET}};if(name.startsWith('.')&&!name.includes('chatgpt-auth'))return load(pathUtil.join(pathUtil.dirname(path),name+(name.endsWith('.json')?'':'.ts')));if(name.includes('chatgpt-auth'))return{getChatGPTUser:async()=>currentUser,isStudioOwner:user=>user.email==='artist@example.invalid'};throw Error(name)},Response,Request,File,FormData,Blob,URL,URLSearchParams,TextEncoder,crypto,console,fetch:()=>{throw Error('External calls must not occur in QA')}};vm.runInNewContext(code,sandbox,{filename:path});return exports;}
 const route=load('app/api/workspace/route.ts'),assetRoute=load('app/api/assets/route.ts');
 const {studioZoneLabel,bookingChatText,sketchPaymentReceipt,sketchPaymentChatText,localSessionTime:localTime}=load('app/model.ts');
 const receiptExample='Мастер подтвердил оплату разработки. Следующий шаг: мастер подготовит и отправит эскиз до 28 ноября 2026 г.';
@@ -246,3 +246,14 @@ const emptyResponse=await assetRoute.POST(new Request('http://local/api/assets',
 assert.equal(emptyResponse.status,400);
 assert.equal((await emptyResponse.json()).error,'Файл пустой, попробуйте другой файл.');
 assert.equal(projectStatus({status:'booked',reschedule:{offer:{slots:[{start:new Date(Date.now()-3600000).toISOString()}]}}}),'Нужны новые даты переноса');
+const flashApi=load('app/api/flash/route.ts');
+const catalogForApi=JSON.parse(readFileSync('app/flash-catalog.json','utf8'));
+currentUser=client;
+for(const design of catalogForApi){
+  const sizes=design.retired?[design.min_inches]:[design.min_inches-.5,design.max_inches+.5];
+  for(const size of sizes){
+    const response=await flashApi.POST(new Request('http://local/api/flash',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'create',designId:design.id,size,region:'arm-r',side:'front',city:'Boston',name:'QA',email:'client@example.invalid',id:crypto.randomUUID()})}));
+    assert.equal(response.status,400,design.id+' invalid or retired selection');
+  }
+}
+console.log('PASS: Flash API rejects all out-of-range sizes and all 5 retired designs.');

@@ -36,7 +36,7 @@ export async function POST(req:Request){
   try{
     const b=await req.json() as Record<string,unknown>;
     if(b.action==='create'){
-      const design=flashCatalog.find(d=>d.id===b.designId);
+      const design=flashCatalog.find(d=>d.id===b.designId&&!d.retired);
       const side=b.side==='back'?'back':'front';
       const region=params(b.region,60),zone=findBodyZone(region,side);
       const size=Number(b.size),city=params(b.city,100),name=params(b.name,100),email=params(b.email,254);

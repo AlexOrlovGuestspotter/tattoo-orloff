@@ -1,7 +1,7 @@
 [
   {
     "id": "bugs-27",
-    "title": "Bugs #27",
+    "title": "Bugs",
     "category": "simple",
     "tier": "simple-3",
     "collection": "bugs",
@@ -10,11 +10,15 @@
     "size_inches": 3,
     "size_rule": "at",
     "png": "/flash/simple/simple-3/bugs-27.png",
-    "design_number": 27
+    "design_number": 27,
+    "catalog_number": 1,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "bugs-28",
-    "title": "Bugs #28",
+    "title": "Bugs",
     "category": "simple",
     "tier": "simple-3",
     "collection": "bugs",
@@ -23,11 +27,15 @@
     "size_inches": 3,
     "size_rule": "at",
     "png": "/flash/simple/simple-3/bugs-28.png",
-    "design_number": 28
+    "design_number": 28,
+    "catalog_number": 2,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "bugs-29",
-    "title": "Bugs #29",
+    "title": "Bugs",
     "category": "simple",
     "tier": "simple-3",
     "collection": "bugs",
@@ -36,11 +44,15 @@
     "size_inches": 3,
     "size_rule": "at",
     "png": "/flash/simple/simple-3/bugs-29.png",
-    "design_number": 29
+    "design_number": 29,
+    "catalog_number": 3,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "bugs-30",
-    "title": "Bugs #30",
+    "title": "Bugs",
     "category": "simple",
     "tier": "simple-3",
     "collection": "bugs",
@@ -49,11 +61,15 @@
     "size_inches": 3,
     "size_rule": "at",
     "png": "/flash/simple/simple-3/bugs-30.png",
-    "design_number": 30
+    "design_number": 30,
+    "catalog_number": 4,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "bugs-31",
-    "title": "Bugs #31",
+    "title": "Bugs",
     "category": "simple",
     "tier": "simple-3",
     "collection": "bugs",
@@ -62,11 +78,15 @@
     "size_inches": 3,
     "size_rule": "at",
     "png": "/flash/simple/simple-3/bugs-31.png",
-    "design_number": 31
+    "design_number": 31,
+    "catalog_number": 5,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "bugs-32",
-    "title": "Bugs #32",
+    "title": "Bugs",
     "category": "simple",
     "tier": "simple-3",
     "collection": "bugs",
@@ -75,11 +95,15 @@
     "size_inches": 3,
     "size_rule": "at",
     "png": "/flash/simple/simple-3/bugs-32.png",
-    "design_number": 32
+    "design_number": 32,
+    "catalog_number": 6,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "bugs-33",
-    "title": "Bugs #33",
+    "title": "Bugs",
     "category": "simple",
     "tier": "simple-3",
     "collection": "bugs",
@@ -88,11 +112,15 @@
     "size_inches": 3,
     "size_rule": "at",
     "png": "/flash/simple/simple-3/bugs-33.png",
-    "design_number": 33
+    "design_number": 33,
+    "catalog_number": 7,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "bugs-34",
-    "title": "Bugs #34",
+    "title": "Bugs",
     "category": "simple",
     "tier": "simple-3",
     "collection": "bugs",
@@ -101,11 +129,15 @@
     "size_inches": 3,
     "size_rule": "at",
     "png": "/flash/simple/simple-3/bugs-34.png",
-    "design_number": 34
+    "design_number": 34,
+    "catalog_number": 8,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "bugs-35",
-    "title": "Bugs #35",
+    "title": "Bugs",
     "category": "simple",
     "tier": "simple-3",
     "collection": "bugs",
@@ -114,11 +146,15 @@
     "size_inches": 3,
     "size_rule": "at",
     "png": "/flash/simple/simple-3/bugs-35.png",
-    "design_number": 35
+    "design_number": 35,
+    "catalog_number": 9,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "bugs-36",
-    "title": "Bugs #36",
+    "title": "Bugs",
     "category": "simple",
     "tier": "simple-3",
     "collection": "bugs",
@@ -127,11 +163,15 @@
     "size_inches": 3,
     "size_rule": "at",
     "png": "/flash/simple/simple-3/bugs-36.png",
-    "design_number": 36
+    "design_number": 36,
+    "catalog_number": 10,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "bugs-37",
-    "title": "Bugs #37",
+    "title": "Bugs",
     "category": "simple",
     "tier": "simple-3",
     "collection": "bugs",
@@ -140,11 +180,15 @@
     "size_inches": 3,
     "size_rule": "at",
     "png": "/flash/simple/simple-3/bugs-37.png",
-    "design_number": 37
+    "design_number": 37,
+    "catalog_number": 11,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "bugs-38",
-    "title": "Bugs #38",
+    "title": "Bugs",
     "category": "simple",
     "tier": "simple-3",
     "collection": "bugs",
@@ -153,11 +197,15 @@
     "size_inches": 3,
     "size_rule": "at",
     "png": "/flash/simple/simple-3/bugs-38.png",
-    "design_number": 38
+    "design_number": 38,
+    "catalog_number": 12,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "bugs-39",
-    "title": "Bugs #39",
+    "title": "Bugs",
     "category": "simple",
     "tier": "simple-3",
     "collection": "bugs",
@@ -166,11 +214,15 @@
     "size_inches": 3,
     "size_rule": "at",
     "png": "/flash/simple/simple-3/bugs-39.png",
-    "design_number": 39
+    "design_number": 39,
+    "catalog_number": 13,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "bugs-40",
-    "title": "Bugs #40",
+    "title": "Bugs",
     "category": "simple",
     "tier": "simple-3",
     "collection": "bugs",
@@ -179,11 +231,15 @@
     "size_inches": 3,
     "size_rule": "at",
     "png": "/flash/simple/simple-3/bugs-40.png",
-    "design_number": 40
+    "design_number": 40,
+    "catalog_number": 14,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "bugs-41",
-    "title": "Bugs #41",
+    "title": "Bugs",
     "category": "simple",
     "tier": "simple-3",
     "collection": "bugs",
@@ -192,11 +248,15 @@
     "size_inches": 3,
     "size_rule": "at",
     "png": "/flash/simple/simple-3/bugs-41.png",
-    "design_number": 41
+    "design_number": 41,
+    "catalog_number": 15,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "bugs-42",
-    "title": "Bugs #42",
+    "title": "Bugs",
     "category": "simple",
     "tier": "simple-3",
     "collection": "bugs",
@@ -205,11 +265,15 @@
     "size_inches": 3,
     "size_rule": "at",
     "png": "/flash/simple/simple-3/bugs-42.png",
-    "design_number": 42
+    "design_number": 42,
+    "catalog_number": 16,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "bugs-43",
-    "title": "Bugs #43",
+    "title": "Bugs",
     "category": "simple",
     "tier": "simple-3",
     "collection": "bugs",
@@ -218,11 +282,15 @@
     "size_inches": 3,
     "size_rule": "at",
     "png": "/flash/simple/simple-3/bugs-43.png",
-    "design_number": 43
+    "design_number": 43,
+    "catalog_number": 17,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "bugs-44",
-    "title": "Bugs #44",
+    "title": "Bugs",
     "category": "simple",
     "tier": "simple-3",
     "collection": "bugs",
@@ -231,11 +299,15 @@
     "size_inches": 3,
     "size_rule": "at",
     "png": "/flash/simple/simple-3/bugs-44.png",
-    "design_number": 44
+    "design_number": 44,
+    "catalog_number": 18,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "bugs-45",
-    "title": "Bugs #45",
+    "title": "Bugs",
     "category": "simple",
     "tier": "simple-3",
     "collection": "bugs",
@@ -244,11 +316,15 @@
     "size_inches": 3,
     "size_rule": "at",
     "png": "/flash/simple/simple-3/bugs-45.png",
-    "design_number": 45
+    "design_number": 45,
+    "catalog_number": 19,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "bugs-46",
-    "title": "Bugs #46",
+    "title": "Bugs",
     "category": "simple",
     "tier": "simple-3",
     "collection": "bugs",
@@ -257,11 +333,15 @@
     "size_inches": 3,
     "size_rule": "at",
     "png": "/flash/simple/simple-3/bugs-46.png",
-    "design_number": 46
+    "design_number": 46,
+    "catalog_number": 20,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "bugs-47",
-    "title": "Bugs #47",
+    "title": "Bugs",
     "category": "simple",
     "tier": "simple-3",
     "collection": "bugs",
@@ -270,11 +350,15 @@
     "size_inches": 3,
     "size_rule": "at",
     "png": "/flash/simple/simple-3/bugs-47.png",
-    "design_number": 47
+    "design_number": 47,
+    "catalog_number": 21,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "bugs-48",
-    "title": "Bugs #48",
+    "title": "Bugs",
     "category": "simple",
     "tier": "simple-3",
     "collection": "bugs",
@@ -283,11 +367,15 @@
     "size_inches": 3,
     "size_rule": "at",
     "png": "/flash/simple/simple-3/bugs-48.png",
-    "design_number": 48
+    "design_number": 48,
+    "catalog_number": 22,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "bugs-49",
-    "title": "Bugs #49",
+    "title": "Bugs",
     "category": "simple",
     "tier": "simple-3",
     "collection": "bugs",
@@ -296,11 +384,15 @@
     "size_inches": 3,
     "size_rule": "at",
     "png": "/flash/simple/simple-3/bugs-49.png",
-    "design_number": 49
+    "design_number": 49,
+    "catalog_number": 23,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "bugs-50",
-    "title": "Bugs #50",
+    "title": "Bugs",
     "category": "simple",
     "tier": "simple-3",
     "collection": "bugs",
@@ -309,11 +401,15 @@
     "size_inches": 3,
     "size_rule": "at",
     "png": "/flash/simple/simple-3/bugs-50.png",
-    "design_number": 50
+    "design_number": 50,
+    "catalog_number": 24,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "bugs-51",
-    "title": "Bugs #51",
+    "title": "Bugs",
     "category": "simple",
     "tier": "simple-3",
     "collection": "bugs",
@@ -322,11 +418,15 @@
     "size_inches": 3,
     "size_rule": "at",
     "png": "/flash/simple/simple-3/bugs-51.png",
-    "design_number": 51
+    "design_number": 51,
+    "catalog_number": 25,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "bugs-52",
-    "title": "Bugs #52",
+    "title": "Bugs",
     "category": "simple",
     "tier": "simple-3",
     "collection": "bugs",
@@ -335,11 +435,15 @@
     "size_inches": 3,
     "size_rule": "at",
     "png": "/flash/simple/simple-3/bugs-52.png",
-    "design_number": 52
+    "design_number": 52,
+    "catalog_number": 26,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "bugs-53",
-    "title": "Bugs #53",
+    "title": "Bugs",
     "category": "simple",
     "tier": "simple-3",
     "collection": "bugs",
@@ -348,11 +452,15 @@
     "size_inches": 3,
     "size_rule": "at",
     "png": "/flash/simple/simple-3/bugs-53.png",
-    "design_number": 53
+    "design_number": 53,
+    "catalog_number": 27,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "bugs-54",
-    "title": "Bugs #54",
+    "title": "Bugs",
     "category": "simple",
     "tier": "simple-3",
     "collection": "bugs",
@@ -361,11 +469,15 @@
     "size_inches": 3,
     "size_rule": "at",
     "png": "/flash/simple/simple-3/bugs-54.png",
-    "design_number": 54
+    "design_number": 54,
+    "catalog_number": 28,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "bugs-55",
-    "title": "Bugs #55",
+    "title": "Bugs",
     "category": "simple",
     "tier": "simple-3",
     "collection": "bugs",
@@ -374,11 +486,15 @@
     "size_inches": 3,
     "size_rule": "at",
     "png": "/flash/simple/simple-3/bugs-55.png",
-    "design_number": 55
+    "design_number": 55,
+    "catalog_number": 29,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "bugs-56",
-    "title": "Bugs #56",
+    "title": "Bugs",
     "category": "simple",
     "tier": "simple-3",
     "collection": "bugs",
@@ -387,11 +503,15 @@
     "size_inches": 3,
     "size_rule": "at",
     "png": "/flash/simple/simple-3/bugs-56.png",
-    "design_number": 56
+    "design_number": 56,
+    "catalog_number": 30,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "bugs-57",
-    "title": "Bugs #57",
+    "title": "Bugs",
     "category": "simple",
     "tier": "simple-3",
     "collection": "bugs",
@@ -400,11 +520,15 @@
     "size_inches": 3,
     "size_rule": "at",
     "png": "/flash/simple/simple-3/bugs-57.png",
-    "design_number": 57
+    "design_number": 57,
+    "catalog_number": 31,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "bugs-58",
-    "title": "Bugs #58",
+    "title": "Bugs",
     "category": "simple",
     "tier": "simple-3",
     "collection": "bugs",
@@ -413,11 +537,15 @@
     "size_inches": 3,
     "size_rule": "at",
     "png": "/flash/simple/simple-3/bugs-58.png",
-    "design_number": 58
+    "design_number": 58,
+    "catalog_number": 32,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "bugs-59",
-    "title": "Bugs #59",
+    "title": "Bugs",
     "category": "simple",
     "tier": "simple-3",
     "collection": "bugs",
@@ -426,11 +554,15 @@
     "size_inches": 3,
     "size_rule": "at",
     "png": "/flash/simple/simple-3/bugs-59.png",
-    "design_number": 59
+    "design_number": 59,
+    "catalog_number": 33,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "bugs-60",
-    "title": "Bugs #60",
+    "title": "Bugs",
     "category": "simple",
     "tier": "simple-3",
     "collection": "bugs",
@@ -439,11 +571,15 @@
     "size_inches": 3,
     "size_rule": "at",
     "png": "/flash/simple/simple-3/bugs-60.png",
-    "design_number": 60
+    "design_number": 60,
+    "catalog_number": 34,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "bugs-61",
-    "title": "Bugs #61",
+    "title": "Bugs",
     "category": "simple",
     "tier": "simple-3",
     "collection": "bugs",
@@ -452,11 +588,15 @@
     "size_inches": 3,
     "size_rule": "at",
     "png": "/flash/simple/simple-3/bugs-61.png",
-    "design_number": 61
+    "design_number": 61,
+    "catalog_number": 35,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "bugs-62",
-    "title": "Bugs #62",
+    "title": "Bugs",
     "category": "simple",
     "tier": "simple-3",
     "collection": "bugs",
@@ -465,11 +605,15 @@
     "size_inches": 3,
     "size_rule": "at",
     "png": "/flash/simple/simple-3/bugs-62.png",
-    "design_number": 62
+    "design_number": 62,
+    "catalog_number": 36,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "bugs-63",
-    "title": "Bugs #63",
+    "title": "Bugs",
     "category": "simple",
     "tier": "simple-3",
     "collection": "bugs",
@@ -478,11 +622,15 @@
     "size_inches": 3,
     "size_rule": "at",
     "png": "/flash/simple/simple-3/bugs-63.png",
-    "design_number": 63
+    "design_number": 63,
+    "catalog_number": 37,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "pennsylvania-dutch-01",
-    "title": "Pennsylvania Dutch 01",
+    "title": "Penn Dutch",
     "category": "simple",
     "tier": "simple-3",
     "collection": "pennsylvania-dutch",
@@ -490,11 +638,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/pennsylvania-dutch-01.png"
+    "png": "/flash/simple/simple-3/pennsylvania-dutch-01.png",
+    "catalog_number": 38,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 7
   },
   {
     "id": "pennsylvania-dutch-02",
-    "title": "Pennsylvania Dutch 02",
+    "title": "Penn Dutch",
     "category": "simple",
     "tier": "simple-3",
     "collection": "pennsylvania-dutch",
@@ -502,11 +654,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/pennsylvania-dutch-02.png"
+    "png": "/flash/simple/simple-3/pennsylvania-dutch-02.png",
+    "catalog_number": 39,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 7
   },
   {
     "id": "pennsylvania-dutch-03",
-    "title": "Pennsylvania Dutch 03",
+    "title": "Penn Dutch",
     "category": "simple",
     "tier": "simple-3",
     "collection": "pennsylvania-dutch",
@@ -514,11 +670,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/pennsylvania-dutch-03.png"
+    "png": "/flash/simple/simple-3/pennsylvania-dutch-03.png",
+    "catalog_number": 40,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 7
   },
   {
     "id": "pennsylvania-dutch-04",
-    "title": "Pennsylvania Dutch 04",
+    "title": "Penn Dutch",
     "category": "simple",
     "tier": "simple-3",
     "collection": "pennsylvania-dutch",
@@ -526,11 +686,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/pennsylvania-dutch-04.png"
+    "png": "/flash/simple/simple-3/pennsylvania-dutch-04.png",
+    "catalog_number": 41,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 7
   },
   {
     "id": "pennsylvania-dutch-05",
-    "title": "Pennsylvania Dutch 05",
+    "title": "Penn Dutch",
     "category": "simple",
     "tier": "simple-3",
     "collection": "pennsylvania-dutch",
@@ -538,11 +702,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/pennsylvania-dutch-05.png"
+    "png": "/flash/simple/simple-3/pennsylvania-dutch-05.png",
+    "catalog_number": 42,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 7
   },
   {
     "id": "pennsylvania-dutch-06",
-    "title": "Pennsylvania Dutch 06",
+    "title": "Penn Dutch",
     "category": "simple",
     "tier": "simple-3",
     "collection": "pennsylvania-dutch",
@@ -550,11 +718,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/pennsylvania-dutch-06.png"
+    "png": "/flash/simple/simple-3/pennsylvania-dutch-06.png",
+    "catalog_number": 43,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 7
   },
   {
     "id": "pennsylvania-dutch-07",
-    "title": "Pennsylvania Dutch 07",
+    "title": "Penn Dutch",
     "category": "simple",
     "tier": "simple-3",
     "collection": "pennsylvania-dutch",
@@ -562,11 +734,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/pennsylvania-dutch-07.png"
+    "png": "/flash/simple/simple-3/pennsylvania-dutch-07.png",
+    "catalog_number": 44,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 7
   },
   {
     "id": "pennsylvania-dutch-08",
-    "title": "Pennsylvania Dutch 08",
+    "title": "Penn Dutch",
     "category": "simple",
     "tier": "simple-3",
     "collection": "pennsylvania-dutch",
@@ -574,11 +750,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/pennsylvania-dutch-08.png"
+    "png": "/flash/simple/simple-3/pennsylvania-dutch-08.png",
+    "catalog_number": 45,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 7
   },
   {
     "id": "pennsylvania-dutch-09",
-    "title": "Pennsylvania Dutch 09",
+    "title": "Penn Dutch",
     "category": "simple",
     "tier": "simple-3",
     "collection": "pennsylvania-dutch",
@@ -586,11 +766,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/pennsylvania-dutch-09.png"
+    "png": "/flash/simple/simple-3/pennsylvania-dutch-09.png",
+    "catalog_number": 46,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 7
   },
   {
     "id": "pennsylvania-dutch-10",
-    "title": "Pennsylvania Dutch 10",
+    "title": "Penn Dutch",
     "category": "simple",
     "tier": "simple-3",
     "collection": "pennsylvania-dutch",
@@ -598,11 +782,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/pennsylvania-dutch-10.png"
+    "png": "/flash/simple/simple-3/pennsylvania-dutch-10.png",
+    "catalog_number": 47,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 7
   },
   {
     "id": "pennsylvania-dutch-11",
-    "title": "Pennsylvania Dutch 11",
+    "title": "Penn Dutch",
     "category": "simple",
     "tier": "simple-3",
     "collection": "pennsylvania-dutch",
@@ -610,11 +798,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/pennsylvania-dutch-11.png"
+    "png": "/flash/simple/simple-3/pennsylvania-dutch-11.png",
+    "catalog_number": 48,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 7
   },
   {
     "id": "pennsylvania-dutch-12",
-    "title": "Pennsylvania Dutch 12",
+    "title": "Penn Dutch",
     "category": "simple",
     "tier": "simple-3",
     "collection": "pennsylvania-dutch",
@@ -622,11 +814,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/pennsylvania-dutch-12.png"
+    "png": "/flash/simple/simple-3/pennsylvania-dutch-12.png",
+    "catalog_number": 49,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 7
   },
   {
     "id": "pennsylvania-dutch-13",
-    "title": "Pennsylvania Dutch 13",
+    "title": "Penn Dutch",
     "category": "simple",
     "tier": "simple-3",
     "collection": "pennsylvania-dutch",
@@ -634,11 +830,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/pennsylvania-dutch-13.png"
+    "png": "/flash/simple/simple-3/pennsylvania-dutch-13.png",
+    "catalog_number": 50,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 7
   },
   {
     "id": "pennsylvania-dutch-14",
-    "title": "Pennsylvania Dutch 14",
+    "title": "Penn Dutch",
     "category": "simple",
     "tier": "simple-3",
     "collection": "pennsylvania-dutch",
@@ -646,11 +846,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/pennsylvania-dutch-14.png"
+    "png": "/flash/simple/simple-3/pennsylvania-dutch-14.png",
+    "catalog_number": 51,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 7
   },
   {
     "id": "pennsylvania-dutch-15",
-    "title": "Pennsylvania Dutch 15",
+    "title": "Penn Dutch",
     "category": "simple",
     "tier": "simple-3",
     "collection": "pennsylvania-dutch",
@@ -658,11 +862,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/pennsylvania-dutch-15.png"
+    "png": "/flash/simple/simple-3/pennsylvania-dutch-15.png",
+    "catalog_number": 52,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 7
   },
   {
     "id": "pennsylvania-dutch-16",
-    "title": "Pennsylvania Dutch 16",
+    "title": "Penn Dutch",
     "category": "simple",
     "tier": "simple-3",
     "collection": "pennsylvania-dutch",
@@ -670,11 +878,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/pennsylvania-dutch-16.png"
+    "png": "/flash/simple/simple-3/pennsylvania-dutch-16.png",
+    "catalog_number": 53,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 7
   },
   {
     "id": "pennsylvania-dutch-17",
-    "title": "Pennsylvania Dutch 17",
+    "title": "Penn Dutch",
     "category": "simple",
     "tier": "simple-3",
     "collection": "pennsylvania-dutch",
@@ -682,11 +894,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/pennsylvania-dutch-17.png"
+    "png": "/flash/simple/simple-3/pennsylvania-dutch-17.png",
+    "catalog_number": 54,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 7
   },
   {
     "id": "pennsylvania-dutch-18",
-    "title": "Pennsylvania Dutch 18",
+    "title": "Penn Dutch",
     "category": "simple",
     "tier": "simple-3",
     "collection": "pennsylvania-dutch",
@@ -694,11 +910,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/pennsylvania-dutch-18.png"
+    "png": "/flash/simple/simple-3/pennsylvania-dutch-18.png",
+    "catalog_number": 55,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 7
   },
   {
     "id": "pennsylvania-dutch-19",
-    "title": "Pennsylvania Dutch 19",
+    "title": "Penn Dutch",
     "category": "simple",
     "tier": "simple-3",
     "collection": "pennsylvania-dutch",
@@ -706,11 +926,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/pennsylvania-dutch-19.png"
+    "png": "/flash/simple/simple-3/pennsylvania-dutch-19.png",
+    "catalog_number": 56,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 7
   },
   {
     "id": "abstract-circle-01",
-    "title": "Abstract Circle 01",
+    "title": "Abstraction",
     "category": "simple",
     "tier": "simple-3",
     "collection": "abstract-circle",
@@ -718,11 +942,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/abstract-circle-01.png"
+    "png": "/flash/simple/simple-3/abstract-circle-01.png",
+    "catalog_number": 57,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 3
   },
   {
     "id": "abstract-circle-02",
-    "title": "Abstract Circle 02",
+    "title": "Abstraction",
     "category": "simple",
     "tier": "simple-3",
     "collection": "abstract-circle",
@@ -730,11 +958,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/abstract-circle-02.png"
+    "png": "/flash/simple/simple-3/abstract-circle-02.png",
+    "catalog_number": 58,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 3
   },
   {
     "id": "abstract-circle-03",
-    "title": "Abstract Circle 03",
+    "title": "Abstraction",
     "category": "simple",
     "tier": "simple-3",
     "collection": "abstract-circle",
@@ -742,11 +974,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/abstract-circle-03.png"
+    "png": "/flash/simple/simple-3/abstract-circle-03.png",
+    "catalog_number": 59,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 3
   },
   {
     "id": "spiral-01",
-    "title": "Spiral 01",
+    "title": "Abstraction",
     "category": "simple",
     "tier": "simple-3",
     "collection": "spiral",
@@ -754,11 +990,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/spiral-01.png"
+    "png": "/flash/simple/simple-3/spiral-01.png",
+    "catalog_number": 60,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 7
   },
   {
     "id": "spiral-02",
-    "title": "Spiral 02",
+    "title": "Abstraction",
     "category": "simple",
     "tier": "simple-3",
     "collection": "spiral",
@@ -766,11 +1006,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/spiral-02.png"
+    "png": "/flash/simple/simple-3/spiral-02.png",
+    "catalog_number": 61,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 7
   },
   {
     "id": "spiral-03",
-    "title": "Spiral 03",
+    "title": "Abstraction",
     "category": "simple",
     "tier": "simple-3",
     "collection": "spiral",
@@ -778,11 +1022,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/spiral-03.png"
+    "png": "/flash/simple/simple-3/spiral-03.png",
+    "catalog_number": 62,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 7
   },
   {
     "id": "floral-garland",
-    "title": "Floral Garland",
+    "title": "Floral design",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical",
@@ -790,11 +1038,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/floral-garland.png"
+    "png": "/flash/simple/simple-3/floral-garland.png",
+    "catalog_number": 63,
+    "retired": false,
+    "min_inches": 3,
+    "max_inches": 8
   },
   {
     "id": "running-hare",
-    "title": "Running Hare",
+    "title": "Koschei’s Hare",
     "category": "simple",
     "tier": "simple-3",
     "collection": "animals",
@@ -802,11 +1054,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/running-hare.png"
+    "png": "/flash/simple/simple-3/running-hare.png",
+    "catalog_number": 64,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 6
   },
   {
     "id": "botanical-circles-22-01",
-    "title": "Botanical Circles 22 01",
+    "title": "Medallions",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-circles-22",
@@ -814,11 +1070,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-circles-22-01.png"
+    "png": "/flash/simple/simple-3/botanical-circles-22-01.png",
+    "catalog_number": 65,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "botanical-circles-22-02",
-    "title": "Botanical Circles 22 02",
+    "title": "Medallions",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-circles-22",
@@ -826,11 +1086,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-circles-22-02.png"
+    "png": "/flash/simple/simple-3/botanical-circles-22-02.png",
+    "catalog_number": 66,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "botanical-circles-22-03",
-    "title": "Botanical Circles 22 03",
+    "title": "Medallions",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-circles-22",
@@ -838,11 +1102,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-circles-22-03.png"
+    "png": "/flash/simple/simple-3/botanical-circles-22-03.png",
+    "catalog_number": 67,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "botanical-circles-22-04",
-    "title": "Botanical Circles 22 04",
+    "title": "Medallions",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-circles-22",
@@ -850,11 +1118,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-circles-22-04.png"
+    "png": "/flash/simple/simple-3/botanical-circles-22-04.png",
+    "catalog_number": 68,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "botanical-circles-22-05",
-    "title": "Botanical Circles 22 05",
+    "title": "Medallions",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-circles-22",
@@ -862,11 +1134,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-circles-22-05.png"
+    "png": "/flash/simple/simple-3/botanical-circles-22-05.png",
+    "catalog_number": 69,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "botanical-circles-22-06",
-    "title": "Botanical Circles 22 06",
+    "title": "Medallions",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-circles-22",
@@ -874,11 +1150,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-circles-22-06.png"
+    "png": "/flash/simple/simple-3/botanical-circles-22-06.png",
+    "catalog_number": 70,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "botanical-circles-22-07",
-    "title": "Botanical Circles 22 07",
+    "title": "Medallions",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-circles-22",
@@ -886,11 +1166,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-circles-22-07.png"
+    "png": "/flash/simple/simple-3/botanical-circles-22-07.png",
+    "catalog_number": 71,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "botanical-circles-22-08",
-    "title": "Botanical Circles 22 08",
+    "title": "Medallions",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-circles-22",
@@ -898,11 +1182,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-circles-22-08.png"
+    "png": "/flash/simple/simple-3/botanical-circles-22-08.png",
+    "catalog_number": 72,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "botanical-circles-22-09",
-    "title": "Botanical Circles 22 09",
+    "title": "Medallions",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-circles-22",
@@ -910,11 +1198,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-circles-22-09.png"
+    "png": "/flash/simple/simple-3/botanical-circles-22-09.png",
+    "catalog_number": 73,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "botanical-circles-22-10",
-    "title": "Botanical Circles 22 10",
+    "title": "Medallions",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-circles-22",
@@ -922,11 +1214,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-circles-22-10.png"
+    "png": "/flash/simple/simple-3/botanical-circles-22-10.png",
+    "catalog_number": 74,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "botanical-circles-22-11",
-    "title": "Botanical Circles 22 11",
+    "title": "Medallions",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-circles-22",
@@ -934,11 +1230,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-circles-22-11.png"
+    "png": "/flash/simple/simple-3/botanical-circles-22-11.png",
+    "catalog_number": 75,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "botanical-circles-22-12",
-    "title": "Botanical Circles 22 12",
+    "title": "Medallions",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-circles-22",
@@ -946,11 +1246,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-circles-22-12.png"
+    "png": "/flash/simple/simple-3/botanical-circles-22-12.png",
+    "catalog_number": 76,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "botanical-circles-23-01",
-    "title": "Botanical Circles 23 01",
+    "title": "Medallions",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-circles-23",
@@ -958,11 +1262,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-circles-23-01.png"
+    "png": "/flash/simple/simple-3/botanical-circles-23-01.png",
+    "catalog_number": 77,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "botanical-circles-23-02",
-    "title": "Botanical Circles 23 02",
+    "title": "Medallions",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-circles-23",
@@ -970,11 +1278,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-circles-23-02.png"
+    "png": "/flash/simple/simple-3/botanical-circles-23-02.png",
+    "catalog_number": 78,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "botanical-circles-23-03",
-    "title": "Botanical Circles 23 03",
+    "title": "Medallions",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-circles-23",
@@ -982,11 +1294,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-circles-23-03.png"
+    "png": "/flash/simple/simple-3/botanical-circles-23-03.png",
+    "catalog_number": 79,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "botanical-circles-23-04",
-    "title": "Botanical Circles 23 04",
+    "title": "Medallions",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-circles-23",
@@ -994,11 +1310,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-circles-23-04.png"
+    "png": "/flash/simple/simple-3/botanical-circles-23-04.png",
+    "catalog_number": 80,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "botanical-circles-23-05",
-    "title": "Botanical Circles 23 05",
+    "title": "Medallions",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-circles-23",
@@ -1006,11 +1326,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-circles-23-05.png"
+    "png": "/flash/simple/simple-3/botanical-circles-23-05.png",
+    "catalog_number": 81,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "botanical-circles-23-06",
-    "title": "Botanical Circles 23 06",
+    "title": "Medallions",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-circles-23",
@@ -1018,11 +1342,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-circles-23-06.png"
+    "png": "/flash/simple/simple-3/botanical-circles-23-06.png",
+    "catalog_number": 82,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "botanical-circles-23-07",
-    "title": "Botanical Circles 23 07",
+    "title": "Medallions",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-circles-23",
@@ -1030,11 +1358,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-circles-23-07.png"
+    "png": "/flash/simple/simple-3/botanical-circles-23-07.png",
+    "catalog_number": 83,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "botanical-circles-23-08",
-    "title": "Botanical Circles 23 08",
+    "title": "Medallions",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-circles-23",
@@ -1042,11 +1374,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-circles-23-08.png"
+    "png": "/flash/simple/simple-3/botanical-circles-23-08.png",
+    "catalog_number": 84,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "botanical-circles-23-09",
-    "title": "Botanical Circles 23 09",
+    "title": "Medallions",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-circles-23",
@@ -1054,11 +1390,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-circles-23-09.png"
+    "png": "/flash/simple/simple-3/botanical-circles-23-09.png",
+    "catalog_number": 85,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "botanical-circles-23-10",
-    "title": "Botanical Circles 23 10",
+    "title": "Medallions",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-circles-23",
@@ -1066,11 +1406,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-circles-23-10.png"
+    "png": "/flash/simple/simple-3/botanical-circles-23-10.png",
+    "catalog_number": 86,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "botanical-circles-23-11",
-    "title": "Botanical Circles 23 11",
+    "title": "Medallions",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-circles-23",
@@ -1078,11 +1422,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-circles-23-11.png"
+    "png": "/flash/simple/simple-3/botanical-circles-23-11.png",
+    "catalog_number": 87,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "botanical-circles-23-12",
-    "title": "Botanical Circles 23 12",
+    "title": "Medallions",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-circles-23",
@@ -1090,11 +1438,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-circles-23-12.png"
+    "png": "/flash/simple/simple-3/botanical-circles-23-12.png",
+    "catalog_number": 88,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "botanical-stems-01",
-    "title": "Botanical Stems 01",
+    "title": "Plants",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-stems",
@@ -1102,11 +1454,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-stems-01.png"
+    "png": "/flash/simple/simple-3/botanical-stems-01.png",
+    "catalog_number": 89,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 8
   },
   {
     "id": "botanical-stems-02",
-    "title": "Botanical Stems 02",
+    "title": "Plants",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-stems",
@@ -1114,11 +1470,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-stems-02.png"
+    "png": "/flash/simple/simple-3/botanical-stems-02.png",
+    "catalog_number": 90,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 8
   },
   {
     "id": "botanical-stems-03",
-    "title": "Botanical Stems 03",
+    "title": "Plants",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-stems",
@@ -1126,11 +1486,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-stems-03.png"
+    "png": "/flash/simple/simple-3/botanical-stems-03.png",
+    "catalog_number": 91,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 8
   },
   {
     "id": "botanical-stems-04",
-    "title": "Botanical Stems 04",
+    "title": "Plants",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-stems",
@@ -1138,11 +1502,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-stems-04.png"
+    "png": "/flash/simple/simple-3/botanical-stems-04.png",
+    "catalog_number": 92,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 8
   },
   {
     "id": "botanical-stems-05",
-    "title": "Botanical Stems 05",
+    "title": "Plants",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-stems",
@@ -1150,11 +1518,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-stems-05.png"
+    "png": "/flash/simple/simple-3/botanical-stems-05.png",
+    "catalog_number": 93,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 8
   },
   {
     "id": "botanical-stems-06",
-    "title": "Botanical Stems 06",
+    "title": "Plants",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-stems",
@@ -1162,11 +1534,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-stems-06.png"
+    "png": "/flash/simple/simple-3/botanical-stems-06.png",
+    "catalog_number": 94,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 8
   },
   {
     "id": "botanical-stems-07",
-    "title": "Botanical Stems 07",
+    "title": "Plants",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-stems",
@@ -1174,11 +1550,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-stems-07.png"
+    "png": "/flash/simple/simple-3/botanical-stems-07.png",
+    "catalog_number": 95,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 8
   },
   {
     "id": "botanical-stems-08",
-    "title": "Botanical Stems 08",
+    "title": "Plants",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-stems",
@@ -1186,11 +1566,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-stems-08.png"
+    "png": "/flash/simple/simple-3/botanical-stems-08.png",
+    "catalog_number": 96,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 8
   },
   {
     "id": "botanical-stems-09",
-    "title": "Botanical Stems 09",
+    "title": "Plants",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-stems",
@@ -1198,11 +1582,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-stems-09.png"
+    "png": "/flash/simple/simple-3/botanical-stems-09.png",
+    "catalog_number": 97,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 8
   },
   {
     "id": "botanical-stems-10",
-    "title": "Botanical Stems 10",
+    "title": "Plants",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-stems",
@@ -1210,11 +1598,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-stems-10.png"
+    "png": "/flash/simple/simple-3/botanical-stems-10.png",
+    "catalog_number": 98,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 8
   },
   {
     "id": "botanical-stems-11",
-    "title": "Botanical Stems 11",
+    "title": "Plants",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-stems",
@@ -1222,11 +1614,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-stems-11.png"
+    "png": "/flash/simple/simple-3/botanical-stems-11.png",
+    "catalog_number": 99,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 8
   },
   {
     "id": "botanical-stems-12",
-    "title": "Botanical Stems 12",
+    "title": "Plants",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-stems",
@@ -1234,11 +1630,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-stems-12.png"
+    "png": "/flash/simple/simple-3/botanical-stems-12.png",
+    "catalog_number": 100,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 8
   },
   {
     "id": "botanical-stems-13",
-    "title": "Botanical Stems 13",
+    "title": "Plants",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-stems",
@@ -1246,11 +1646,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-stems-13.png"
+    "png": "/flash/simple/simple-3/botanical-stems-13.png",
+    "catalog_number": 101,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 8
   },
   {
     "id": "botanical-stems-14",
-    "title": "Botanical Stems 14",
+    "title": "Plants",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-stems",
@@ -1258,11 +1662,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-stems-14.png"
+    "png": "/flash/simple/simple-3/botanical-stems-14.png",
+    "catalog_number": 102,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 8
   },
   {
     "id": "botanical-stems-25-01",
-    "title": "Botanical Stems 25 01",
+    "title": "Plants",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-stems-25",
@@ -1270,11 +1678,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-stems-25-01.png"
+    "png": "/flash/simple/simple-3/botanical-stems-25-01.png",
+    "catalog_number": 103,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 8
   },
   {
     "id": "botanical-stems-25-02",
-    "title": "Botanical Stems 25 02",
+    "title": "Plants",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-stems-25",
@@ -1282,11 +1694,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-stems-25-02.png"
+    "png": "/flash/simple/simple-3/botanical-stems-25-02.png",
+    "catalog_number": 104,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 8
   },
   {
     "id": "botanical-stems-25-03",
-    "title": "Botanical Stems 25 03",
+    "title": "Plants",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-stems-25",
@@ -1294,11 +1710,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-stems-25-03.png"
+    "png": "/flash/simple/simple-3/botanical-stems-25-03.png",
+    "catalog_number": 105,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 8
   },
   {
     "id": "botanical-stems-25-04",
-    "title": "Botanical Stems 25 04",
+    "title": "Plants",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-stems-25",
@@ -1306,11 +1726,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-stems-25-04.png"
+    "png": "/flash/simple/simple-3/botanical-stems-25-04.png",
+    "catalog_number": 106,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 8
   },
   {
     "id": "botanical-stems-25-05",
-    "title": "Botanical Stems 25 05",
+    "title": "Plants",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-stems-25",
@@ -1318,11 +1742,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-stems-25-05.png"
+    "png": "/flash/simple/simple-3/botanical-stems-25-05.png",
+    "catalog_number": 107,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 8
   },
   {
     "id": "botanical-stems-25-06",
-    "title": "Botanical Stems 25 06",
+    "title": "Plants",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-stems-25",
@@ -1330,11 +1758,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-stems-25-06.png"
+    "png": "/flash/simple/simple-3/botanical-stems-25-06.png",
+    "catalog_number": 108,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 8
   },
   {
     "id": "botanical-stems-25-07",
-    "title": "Botanical Stems 25 07",
+    "title": "Plants",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-stems-25",
@@ -1342,11 +1774,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-stems-25-07.png"
+    "png": "/flash/simple/simple-3/botanical-stems-25-07.png",
+    "catalog_number": 109,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 8
   },
   {
     "id": "botanical-stems-25-08",
-    "title": "Botanical Stems 25 08",
+    "title": "Plants",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-stems-25",
@@ -1354,11 +1790,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-stems-25-08.png"
+    "png": "/flash/simple/simple-3/botanical-stems-25-08.png",
+    "catalog_number": 110,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 8
   },
   {
     "id": "botanical-stems-25-09",
-    "title": "Botanical Stems 25 09",
+    "title": "Plants",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-stems-25",
@@ -1366,11 +1806,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-stems-25-09.png"
+    "png": "/flash/simple/simple-3/botanical-stems-25-09.png",
+    "catalog_number": 111,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 8
   },
   {
     "id": "botanical-stems-25-10",
-    "title": "Botanical Stems 25 10",
+    "title": "Plants",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-stems-25",
@@ -1378,11 +1822,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-stems-25-10.png"
+    "png": "/flash/simple/simple-3/botanical-stems-25-10.png",
+    "catalog_number": 112,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 8
   },
   {
     "id": "botanical-stems-25-11",
-    "title": "Botanical Stems 25 11",
+    "title": "Plants",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-stems-25",
@@ -1390,11 +1838,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-stems-25-11.png"
+    "png": "/flash/simple/simple-3/botanical-stems-25-11.png",
+    "catalog_number": 113,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 8
   },
   {
     "id": "botanical-stems-25-12",
-    "title": "Botanical Stems 25 12",
+    "title": "Plants",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-stems-25",
@@ -1402,11 +1854,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-stems-25-12.png"
+    "png": "/flash/simple/simple-3/botanical-stems-25-12.png",
+    "catalog_number": 114,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 8
   },
   {
     "id": "botanical-stems-25-13",
-    "title": "Botanical Stems 25 13",
+    "title": "Plants",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-stems-25",
@@ -1414,11 +1870,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-stems-25-13.png"
+    "png": "/flash/simple/simple-3/botanical-stems-25-13.png",
+    "catalog_number": 115,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 8
   },
   {
     "id": "botanical-stems-25-14",
-    "title": "Botanical Stems 25 14",
+    "title": "Plants",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-stems-25",
@@ -1426,11 +1886,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-stems-25-14.png"
+    "png": "/flash/simple/simple-3/botanical-stems-25-14.png",
+    "catalog_number": 116,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 8
   },
   {
     "id": "floral-sheet-16-01",
-    "title": "Floral Sheet 16 01",
+    "title": "Ornaments",
     "category": "simple",
     "tier": "simple-3",
     "collection": "floral-sheet-16",
@@ -1438,11 +1902,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/floral-sheet-16-01.png"
+    "png": "/flash/simple/simple-3/floral-sheet-16-01.png",
+    "catalog_number": 117,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 8
   },
   {
     "id": "floral-sheet-16-02",
-    "title": "Floral Sheet 16 02",
+    "title": "Ornaments",
     "category": "simple",
     "tier": "simple-3",
     "collection": "floral-sheet-16",
@@ -1450,11 +1918,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/floral-sheet-16-02.png"
+    "png": "/flash/simple/simple-3/floral-sheet-16-02.png",
+    "catalog_number": 118,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 8
   },
   {
     "id": "floral-sheet-16-03",
-    "title": "Floral Sheet 16 03",
+    "title": "Ornaments",
     "category": "simple",
     "tier": "simple-3",
     "collection": "floral-sheet-16",
@@ -1462,11 +1934,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/floral-sheet-16-03.png"
+    "png": "/flash/simple/simple-3/floral-sheet-16-03.png",
+    "catalog_number": 119,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 8
   },
   {
     "id": "floral-sheet-16-04",
-    "title": "Floral Sheet 16 04",
+    "title": "Ornaments",
     "category": "simple",
     "tier": "simple-3",
     "collection": "floral-sheet-16",
@@ -1474,11 +1950,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/floral-sheet-16-04.png"
+    "png": "/flash/simple/simple-3/floral-sheet-16-04.png",
+    "catalog_number": 120,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 8
   },
   {
     "id": "floral-sheet-16-05",
-    "title": "Floral Sheet 16 05",
+    "title": "Ornaments",
     "category": "simple",
     "tier": "simple-3",
     "collection": "floral-sheet-16",
@@ -1486,11 +1966,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/floral-sheet-16-05.png"
+    "png": "/flash/simple/simple-3/floral-sheet-16-05.png",
+    "catalog_number": 121,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 8
   },
   {
     "id": "floral-sheet-16-06",
-    "title": "Floral Sheet 16 06",
+    "title": "Ornaments",
     "category": "simple",
     "tier": "simple-3",
     "collection": "floral-sheet-16",
@@ -1498,11 +1982,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/floral-sheet-16-06.png"
+    "png": "/flash/simple/simple-3/floral-sheet-16-06.png",
+    "catalog_number": 122,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 8
   },
   {
     "id": "silhouette-sheet-21-01",
-    "title": "Silhouette Sheet 21 01",
+    "title": "Stamps",
     "category": "simple",
     "tier": "simple-3",
     "collection": "silhouette-sheet-21",
@@ -1510,11 +1998,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/silhouette-sheet-21-01.png"
+    "png": "/flash/simple/simple-3/silhouette-sheet-21-01.png",
+    "catalog_number": 123,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "silhouette-sheet-21-02",
-    "title": "Silhouette Sheet 21 02",
+    "title": "Stamps",
     "category": "simple",
     "tier": "simple-3",
     "collection": "silhouette-sheet-21",
@@ -1522,11 +2014,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/silhouette-sheet-21-02.png"
+    "png": "/flash/simple/simple-3/silhouette-sheet-21-02.png",
+    "catalog_number": 124,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "silhouette-sheet-21-03",
-    "title": "Silhouette Sheet 21 03",
+    "title": "Stamps",
     "category": "simple",
     "tier": "simple-3",
     "collection": "silhouette-sheet-21",
@@ -1534,11 +2030,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/silhouette-sheet-21-03.png"
+    "png": "/flash/simple/simple-3/silhouette-sheet-21-03.png",
+    "catalog_number": 125,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "silhouette-sheet-21-04",
-    "title": "Silhouette Sheet 21 04",
+    "title": "Stamps",
     "category": "simple",
     "tier": "simple-3",
     "collection": "silhouette-sheet-21",
@@ -1546,11 +2046,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/silhouette-sheet-21-04.png"
+    "png": "/flash/simple/simple-3/silhouette-sheet-21-04.png",
+    "catalog_number": 126,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "silhouette-sheet-21-05",
-    "title": "Silhouette Sheet 21 05",
+    "title": "Stamps",
     "category": "simple",
     "tier": "simple-3",
     "collection": "silhouette-sheet-21",
@@ -1558,11 +2062,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/silhouette-sheet-21-05.png"
+    "png": "/flash/simple/simple-3/silhouette-sheet-21-05.png",
+    "catalog_number": 127,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "silhouette-sheet-21-06",
-    "title": "Silhouette Sheet 21 06",
+    "title": "Stamps",
     "category": "simple",
     "tier": "simple-3",
     "collection": "silhouette-sheet-21",
@@ -1570,11 +2078,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/silhouette-sheet-21-06.png"
+    "png": "/flash/simple/simple-3/silhouette-sheet-21-06.png",
+    "catalog_number": 128,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "silhouette-sheet-21-07",
-    "title": "Silhouette Sheet 21 07",
+    "title": "Stamps",
     "category": "simple",
     "tier": "simple-3",
     "collection": "silhouette-sheet-21",
@@ -1582,11 +2094,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/silhouette-sheet-21-07.png"
+    "png": "/flash/simple/simple-3/silhouette-sheet-21-07.png",
+    "catalog_number": 129,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "silhouette-sheet-21-08",
-    "title": "Silhouette Sheet 21 08",
+    "title": "Stamps",
     "category": "simple",
     "tier": "simple-3",
     "collection": "silhouette-sheet-21",
@@ -1594,11 +2110,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/silhouette-sheet-21-08.png"
+    "png": "/flash/simple/simple-3/silhouette-sheet-21-08.png",
+    "catalog_number": 130,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "silhouette-sheet-21-09",
-    "title": "Silhouette Sheet 21 09",
+    "title": "Stamps",
     "category": "simple",
     "tier": "simple-3",
     "collection": "silhouette-sheet-21",
@@ -1606,7 +2126,11 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/silhouette-sheet-21-09.png"
+    "png": "/flash/simple/simple-3/silhouette-sheet-21-09.png",
+    "catalog_number": 131,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "botanical-medallion-01",
@@ -1618,7 +2142,11 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-medallion-01.png"
+    "png": "/flash/simple/simple-3/botanical-medallion-01.png",
+    "catalog_number": 132,
+    "retired": true,
+    "min_inches": 3,
+    "max_inches": 12
   },
   {
     "id": "botanical-medallion-02",
@@ -1630,7 +2158,11 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-medallion-02.png"
+    "png": "/flash/simple/simple-3/botanical-medallion-02.png",
+    "catalog_number": 133,
+    "retired": true,
+    "min_inches": 3,
+    "max_inches": 12
   },
   {
     "id": "botanical-medallion-03",
@@ -1642,7 +2174,11 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-medallion-03.png"
+    "png": "/flash/simple/simple-3/botanical-medallion-03.png",
+    "catalog_number": 134,
+    "retired": true,
+    "min_inches": 3,
+    "max_inches": 12
   },
   {
     "id": "botanical-medallion-04",
@@ -1654,11 +2190,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-medallion-04.png"
+    "png": "/flash/simple/simple-3/botanical-medallion-04.png",
+    "catalog_number": 135,
+    "retired": true,
+    "min_inches": 3,
+    "max_inches": 12
   },
   {
     "id": "folk-ornament-01",
-    "title": "Folk Ornament 01",
+    "title": "Pyrex small",
     "category": "simple",
     "tier": "simple-3",
     "collection": "folk-ornament",
@@ -1666,11 +2206,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/folk-ornament-01.png"
+    "png": "/flash/simple/simple-3/folk-ornament-01.png",
+    "catalog_number": 136,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 5
   },
   {
     "id": "folk-ornament-02",
-    "title": "Folk Ornament 02",
+    "title": "Pyrex small",
     "category": "simple",
     "tier": "simple-3",
     "collection": "folk-ornament",
@@ -1678,11 +2222,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/folk-ornament-02.png"
+    "png": "/flash/simple/simple-3/folk-ornament-02.png",
+    "catalog_number": 137,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 5
   },
   {
     "id": "folk-ornament-03",
-    "title": "Folk Ornament 03",
+    "title": "Pyrex small",
     "category": "simple",
     "tier": "simple-3",
     "collection": "folk-ornament",
@@ -1690,11 +2238,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/folk-ornament-03.png"
+    "png": "/flash/simple/simple-3/folk-ornament-03.png",
+    "catalog_number": 138,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 5
   },
   {
     "id": "folk-ornament-04",
-    "title": "Folk Ornament 04",
+    "title": "Pyrex small",
     "category": "simple",
     "tier": "simple-3",
     "collection": "folk-ornament",
@@ -1702,11 +2254,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/folk-ornament-04.png"
+    "png": "/flash/simple/simple-3/folk-ornament-04.png",
+    "catalog_number": 139,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 5
   },
   {
     "id": "folk-ornament-05",
-    "title": "Folk Ornament 05",
+    "title": "Pyrex small",
     "category": "simple",
     "tier": "simple-3",
     "collection": "folk-ornament",
@@ -1714,11 +2270,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/folk-ornament-05.png"
+    "png": "/flash/simple/simple-3/folk-ornament-05.png",
+    "catalog_number": 140,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 5
   },
   {
     "id": "folk-ornament-06",
-    "title": "Folk Ornament 06",
+    "title": "Pyrex small",
     "category": "simple",
     "tier": "simple-3",
     "collection": "folk-ornament",
@@ -1726,11 +2286,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/folk-ornament-06.png"
+    "png": "/flash/simple/simple-3/folk-ornament-06.png",
+    "catalog_number": 141,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 5
   },
   {
     "id": "folk-ornament-07",
-    "title": "Folk Ornament 07",
+    "title": "Pyrex small",
     "category": "simple",
     "tier": "simple-3",
     "collection": "folk-ornament",
@@ -1738,11 +2302,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/folk-ornament-07.png"
+    "png": "/flash/simple/simple-3/folk-ornament-07.png",
+    "catalog_number": 142,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 5
   },
   {
     "id": "botanical-block-01",
-    "title": "Botanical Block 01",
+    "title": "Squares and birds",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-block",
@@ -1750,11 +2318,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-block-01.png"
+    "png": "/flash/simple/simple-3/botanical-block-01.png",
+    "catalog_number": 143,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "botanical-block-02",
-    "title": "Botanical Block 02",
+    "title": "Squares and birds",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-block",
@@ -1762,11 +2334,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-block-02.png"
+    "png": "/flash/simple/simple-3/botanical-block-02.png",
+    "catalog_number": 144,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "botanical-block-03",
-    "title": "Botanical Block 03",
+    "title": "Squares and birds",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-block",
@@ -1774,11 +2350,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-block-03.png"
+    "png": "/flash/simple/simple-3/botanical-block-03.png",
+    "catalog_number": 145,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "botanical-block-04",
-    "title": "Botanical Block 04",
+    "title": "Squares and birds",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-block",
@@ -1786,11 +2366,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-block-04.png"
+    "png": "/flash/simple/simple-3/botanical-block-04.png",
+    "catalog_number": 146,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "botanical-block-05",
-    "title": "Botanical Block 05",
+    "title": "Squares and birds",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-block",
@@ -1798,11 +2382,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-block-05.png"
+    "png": "/flash/simple/simple-3/botanical-block-05.png",
+    "catalog_number": 147,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "botanical-block-06",
-    "title": "Botanical Block 06",
+    "title": "Squares and birds",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-block",
@@ -1810,11 +2398,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-block-06.png"
+    "png": "/flash/simple/simple-3/botanical-block-06.png",
+    "catalog_number": 148,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "botanical-block-07",
-    "title": "Botanical Block 07",
+    "title": "Squares and birds",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-block",
@@ -1822,11 +2414,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-block-07.png"
+    "png": "/flash/simple/simple-3/botanical-block-07.png",
+    "catalog_number": 149,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "botanical-block-08",
-    "title": "Botanical Block 08",
+    "title": "Squares and birds",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-block",
@@ -1834,11 +2430,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-block-08.png"
+    "png": "/flash/simple/simple-3/botanical-block-08.png",
+    "catalog_number": 150,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "botanical-block-09",
-    "title": "Botanical Block 09",
+    "title": "Squares and birds",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-block",
@@ -1846,11 +2446,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-block-09.png"
+    "png": "/flash/simple/simple-3/botanical-block-09.png",
+    "catalog_number": 151,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "botanical-block-10",
-    "title": "Botanical Block 10",
+    "title": "Squares and birds",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-block",
@@ -1858,11 +2462,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-block-10.png"
+    "png": "/flash/simple/simple-3/botanical-block-10.png",
+    "catalog_number": 152,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "botanical-block-11",
-    "title": "Botanical Block 11",
+    "title": "Squares and birds",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-block",
@@ -1870,11 +2478,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-block-11.png"
+    "png": "/flash/simple/simple-3/botanical-block-11.png",
+    "catalog_number": 153,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "botanical-block-12",
-    "title": "Botanical Block 12",
+    "title": "Squares and birds",
     "category": "simple",
     "tier": "simple-3",
     "collection": "botanical-block",
@@ -1882,7 +2494,11 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/botanical-block-12.png"
+    "png": "/flash/simple/simple-3/botanical-block-12.png",
+    "catalog_number": 154,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "adventure-time-set",
@@ -1895,11 +2511,15 @@
     "size_inches": 3,
     "size_rule": "maximum",
     "png": "/flash/simple/simple-3/adventure-time-set.png",
-    "description": "Any one design from this set is $350 at up to 3 inches."
+    "description": "Any one design from this set is $350 at up to 3 inches.",
+    "catalog_number": 155,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 3
   },
   {
     "id": "folk-flower-01",
-    "title": "Folk Flower 01",
+    "title": "Emblems",
     "category": "simple",
     "tier": "simple-3",
     "collection": "folk-flower",
@@ -1907,11 +2527,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/folk-flower-01.png"
+    "png": "/flash/simple/simple-3/folk-flower-01.png",
+    "catalog_number": 156,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "folk-flower-02",
-    "title": "Folk Flower 02",
+    "title": "Emblems",
     "category": "simple",
     "tier": "simple-3",
     "collection": "folk-flower",
@@ -1919,11 +2543,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/folk-flower-02.png"
+    "png": "/flash/simple/simple-3/folk-flower-02.png",
+    "catalog_number": 157,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "folk-flower-03",
-    "title": "Folk Flower 03",
+    "title": "Emblems",
     "category": "simple",
     "tier": "simple-3",
     "collection": "folk-flower",
@@ -1931,11 +2559,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/folk-flower-03.png"
+    "png": "/flash/simple/simple-3/folk-flower-03.png",
+    "catalog_number": 158,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "folk-flower-04",
-    "title": "Folk Flower 04",
+    "title": "Emblems",
     "category": "simple",
     "tier": "simple-3",
     "collection": "folk-flower",
@@ -1943,11 +2575,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/folk-flower-04.png"
+    "png": "/flash/simple/simple-3/folk-flower-04.png",
+    "catalog_number": 159,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "floral-emblem-01",
-    "title": "Floral Emblem 01",
+    "title": "Emblems",
     "category": "simple",
     "tier": "simple-3",
     "collection": "floral-emblem",
@@ -1955,11 +2591,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/floral-emblem-01.png"
+    "png": "/flash/simple/simple-3/floral-emblem-01.png",
+    "catalog_number": 160,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "floral-emblem-02",
-    "title": "Floral Emblem 02",
+    "title": "Emblems",
     "category": "simple",
     "tier": "simple-3",
     "collection": "floral-emblem",
@@ -1967,11 +2607,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/floral-emblem-02.png"
+    "png": "/flash/simple/simple-3/floral-emblem-02.png",
+    "catalog_number": 161,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "floral-emblem-03",
-    "title": "Floral Emblem 03",
+    "title": "Emblems",
     "category": "simple",
     "tier": "simple-3",
     "collection": "floral-emblem",
@@ -1979,11 +2623,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/floral-emblem-03.png"
+    "png": "/flash/simple/simple-3/floral-emblem-03.png",
+    "catalog_number": 162,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "floral-emblem-04",
-    "title": "Floral Emblem 04",
+    "title": "Emblems",
     "category": "simple",
     "tier": "simple-3",
     "collection": "floral-emblem",
@@ -1991,11 +2639,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/floral-emblem-04.png"
+    "png": "/flash/simple/simple-3/floral-emblem-04.png",
+    "catalog_number": 163,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "floral-emblem-05",
-    "title": "Floral Emblem 05",
+    "title": "Emblems",
     "category": "simple",
     "tier": "simple-3",
     "collection": "floral-emblem",
@@ -2003,11 +2655,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/floral-emblem-05.png"
+    "png": "/flash/simple/simple-3/floral-emblem-05.png",
+    "catalog_number": 164,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "floral-emblem-06",
-    "title": "Floral Emblem 06",
+    "title": "Emblems",
     "category": "simple",
     "tier": "simple-3",
     "collection": "floral-emblem",
@@ -2015,11 +2671,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/floral-emblem-06.png"
+    "png": "/flash/simple/simple-3/floral-emblem-06.png",
+    "catalog_number": 165,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "floral-emblem-07",
-    "title": "Floral Emblem 07",
+    "title": "Emblems",
     "category": "simple",
     "tier": "simple-3",
     "collection": "floral-emblem",
@@ -2027,11 +2687,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/floral-emblem-07.png"
+    "png": "/flash/simple/simple-3/floral-emblem-07.png",
+    "catalog_number": 166,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "floral-emblem-08",
-    "title": "Floral Emblem 08",
+    "title": "Emblems",
     "category": "simple",
     "tier": "simple-3",
     "collection": "floral-emblem",
@@ -2039,11 +2703,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/floral-emblem-08.png"
+    "png": "/flash/simple/simple-3/floral-emblem-08.png",
+    "catalog_number": 167,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "floral-emblem-09",
-    "title": "Floral Emblem 09",
+    "title": "Emblems",
     "category": "simple",
     "tier": "simple-3",
     "collection": "floral-emblem",
@@ -2051,11 +2719,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/floral-emblem-09.png"
+    "png": "/flash/simple/simple-3/floral-emblem-09.png",
+    "catalog_number": 168,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "floral-emblem-10",
-    "title": "Floral Emblem 10",
+    "title": "Emblems",
     "category": "simple",
     "tier": "simple-3",
     "collection": "floral-emblem",
@@ -2063,11 +2735,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/floral-emblem-10.png"
+    "png": "/flash/simple/simple-3/floral-emblem-10.png",
+    "catalog_number": 169,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "floral-emblem-11",
-    "title": "Floral Emblem 11",
+    "title": "Emblems",
     "category": "simple",
     "tier": "simple-3",
     "collection": "floral-emblem",
@@ -2075,11 +2751,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/floral-emblem-11.png"
+    "png": "/flash/simple/simple-3/floral-emblem-11.png",
+    "catalog_number": 170,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "floral-emblem-12",
-    "title": "Floral Emblem 12",
+    "title": "Emblems",
     "category": "simple",
     "tier": "simple-3",
     "collection": "floral-emblem",
@@ -2087,11 +2767,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/floral-emblem-12.png"
+    "png": "/flash/simple/simple-3/floral-emblem-12.png",
+    "catalog_number": 171,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "floral-emblem-13",
-    "title": "Floral Emblem 13",
+    "title": "Emblems",
     "category": "simple",
     "tier": "simple-3",
     "collection": "floral-emblem",
@@ -2099,11 +2783,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/floral-emblem-13.png"
+    "png": "/flash/simple/simple-3/floral-emblem-13.png",
+    "catalog_number": 172,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "floral-emblem-14",
-    "title": "Floral Emblem 14",
+    "title": "Emblems",
     "category": "simple",
     "tier": "simple-3",
     "collection": "floral-emblem",
@@ -2111,11 +2799,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/floral-emblem-14.png"
+    "png": "/flash/simple/simple-3/floral-emblem-14.png",
+    "catalog_number": 173,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "floral-emblem-15",
-    "title": "Floral Emblem 15",
+    "title": "Emblems",
     "category": "simple",
     "tier": "simple-3",
     "collection": "floral-emblem",
@@ -2123,11 +2815,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/floral-emblem-15.png"
+    "png": "/flash/simple/simple-3/floral-emblem-15.png",
+    "catalog_number": 174,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "floral-emblem-16",
-    "title": "Floral Emblem 16",
+    "title": "Emblems",
     "category": "simple",
     "tier": "simple-3",
     "collection": "floral-emblem",
@@ -2135,11 +2831,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/floral-emblem-16.png"
+    "png": "/flash/simple/simple-3/floral-emblem-16.png",
+    "catalog_number": 175,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "floral-emblem-17",
-    "title": "Floral Emblem 17",
+    "title": "Emblems",
     "category": "simple",
     "tier": "simple-3",
     "collection": "floral-emblem",
@@ -2147,11 +2847,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/floral-emblem-17.png"
+    "png": "/flash/simple/simple-3/floral-emblem-17.png",
+    "catalog_number": 176,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "floral-emblem-18",
-    "title": "Floral Emblem 18",
+    "title": "Emblems",
     "category": "simple",
     "tier": "simple-3",
     "collection": "floral-emblem",
@@ -2159,11 +2863,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/floral-emblem-18.png"
+    "png": "/flash/simple/simple-3/floral-emblem-18.png",
+    "catalog_number": 177,
+    "retired": false,
+    "min_inches": 1,
+    "max_inches": 4
   },
   {
     "id": "dune-01",
-    "title": "Dune 01",
+    "title": "Duna",
     "category": "simple",
     "tier": "simple-3",
     "collection": "dune",
@@ -2171,11 +2879,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/dune-01.png"
+    "png": "/flash/simple/simple-3/dune-01.png",
+    "catalog_number": 178,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 5
   },
   {
     "id": "dune-03",
-    "title": "Dune 03",
+    "title": "Duna",
     "category": "simple",
     "tier": "simple-3",
     "collection": "dune",
@@ -2183,11 +2895,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/dune-03.png"
+    "png": "/flash/simple/simple-3/dune-03.png",
+    "catalog_number": 179,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 5
   },
   {
     "id": "dune-04",
-    "title": "Dune 04",
+    "title": "Duna",
     "category": "simple",
     "tier": "simple-3",
     "collection": "dune",
@@ -2195,11 +2911,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/dune-04.png"
+    "png": "/flash/simple/simple-3/dune-04.png",
+    "catalog_number": 180,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 5
   },
   {
     "id": "dune-07",
-    "title": "Dune 07",
+    "title": "Duna",
     "category": "simple",
     "tier": "simple-3",
     "collection": "dune",
@@ -2207,11 +2927,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/dune-07.png"
+    "png": "/flash/simple/simple-3/dune-07.png",
+    "catalog_number": 181,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 5
   },
   {
     "id": "dune-09",
-    "title": "Dune 09",
+    "title": "Duna",
     "category": "simple",
     "tier": "simple-3",
     "collection": "dune",
@@ -2219,11 +2943,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/dune-09.png"
+    "png": "/flash/simple/simple-3/dune-09.png",
+    "catalog_number": 182,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 5
   },
   {
     "id": "dune-10",
-    "title": "Dune 10",
+    "title": "Duna",
     "category": "simple",
     "tier": "simple-3",
     "collection": "dune",
@@ -2231,11 +2959,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/dune-10.png"
+    "png": "/flash/simple/simple-3/dune-10.png",
+    "catalog_number": 183,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 5
   },
   {
     "id": "dune-11",
-    "title": "Dune 11",
+    "title": "Duna",
     "category": "simple",
     "tier": "simple-3",
     "collection": "dune",
@@ -2243,11 +2975,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/dune-11.png"
+    "png": "/flash/simple/simple-3/dune-11.png",
+    "catalog_number": 184,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 5
   },
   {
     "id": "dune-12",
-    "title": "Dune 12",
+    "title": "Duna",
     "category": "simple",
     "tier": "simple-3",
     "collection": "dune",
@@ -2255,11 +2991,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/dune-12.png"
+    "png": "/flash/simple/simple-3/dune-12.png",
+    "catalog_number": 185,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 5
   },
   {
     "id": "dune-13",
-    "title": "Dune 13",
+    "title": "Duna",
     "category": "simple",
     "tier": "simple-3",
     "collection": "dune",
@@ -2267,11 +3007,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/dune-13.png"
+    "png": "/flash/simple/simple-3/dune-13.png",
+    "catalog_number": 186,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 5
   },
   {
     "id": "dune-14",
-    "title": "Dune 14",
+    "title": "Duna",
     "category": "simple",
     "tier": "simple-3",
     "collection": "dune",
@@ -2279,11 +3023,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/dune-14.png"
+    "png": "/flash/simple/simple-3/dune-14.png",
+    "catalog_number": 187,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 5
   },
   {
     "id": "dune-15",
-    "title": "Dune 15",
+    "title": "Duna",
     "category": "simple",
     "tier": "simple-3",
     "collection": "dune",
@@ -2291,11 +3039,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/dune-15.png"
+    "png": "/flash/simple/simple-3/dune-15.png",
+    "catalog_number": 188,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 5
   },
   {
     "id": "dune-16",
-    "title": "Dune 16",
+    "title": "Duna",
     "category": "simple",
     "tier": "simple-3",
     "collection": "dune",
@@ -2303,11 +3055,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/dune-16.png"
+    "png": "/flash/simple/simple-3/dune-16.png",
+    "catalog_number": 189,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 5
   },
   {
     "id": "tree-character",
-    "title": "Tree Character",
+    "title": "Mr. Twig",
     "category": "simple",
     "tier": "simple-3",
     "collection": "characters",
@@ -2315,11 +3071,15 @@
     "price_usd": 350,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/simple/simple-3/tree-character.png"
+    "png": "/flash/simple/simple-3/tree-character.png",
+    "catalog_number": 190,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 4
   },
   {
     "id": "pennsylvania-dutch-bird",
-    "title": "Pennsylvania Dutch Bird",
+    "title": "Penn Dutch",
     "category": "medium",
     "tier": "medium-3",
     "collection": "pennsylvania-dutch",
@@ -2327,11 +3087,15 @@
     "price_usd": 400,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/medium/medium-3/pennsylvania-dutch-bird.png"
+    "png": "/flash/medium/medium-3/pennsylvania-dutch-bird.png",
+    "catalog_number": 191,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 5
   },
   {
     "id": "floral-bee",
-    "title": "Floral Bee",
+    "title": "Bee",
     "category": "medium",
     "tier": "medium-3",
     "collection": "animals",
@@ -2339,11 +3103,15 @@
     "price_usd": 400,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/medium/medium-3/floral-bee.png"
+    "png": "/flash/medium/medium-3/floral-bee.png",
+    "catalog_number": 192,
+    "retired": false,
+    "min_inches": 2,
+    "max_inches": 5
   },
   {
     "id": "dune-08",
-    "title": "Dune 08",
+    "title": "Mentat",
     "category": "medium",
     "tier": "medium-3",
     "collection": "dune",
@@ -2351,11 +3119,15 @@
     "price_usd": 400,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/medium/medium-3/dune-08.png"
+    "png": "/flash/medium/medium-3/dune-08.png",
+    "catalog_number": 193,
+    "retired": false,
+    "min_inches": 3,
+    "max_inches": 5
   },
   {
     "id": "dune-02",
-    "title": "Dune 02",
+    "title": "Paul Atreides",
     "category": "medium",
     "tier": "medium-3",
     "collection": "dune",
@@ -2363,11 +3135,15 @@
     "price_usd": 400,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/medium/medium-3/dune-02.png"
+    "png": "/flash/medium/medium-3/dune-02.png",
+    "catalog_number": 194,
+    "retired": false,
+    "min_inches": 3,
+    "max_inches": 5
   },
   {
     "id": "dune-05",
-    "title": "Dune 05",
+    "title": "Fremen",
     "category": "medium",
     "tier": "medium-3",
     "collection": "dune",
@@ -2375,11 +3151,15 @@
     "price_usd": 400,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/medium/medium-3/dune-05.png"
+    "png": "/flash/medium/medium-3/dune-05.png",
+    "catalog_number": 195,
+    "retired": false,
+    "min_inches": 3,
+    "max_inches": 5
   },
   {
     "id": "dune-06",
-    "title": "Dune 06",
+    "title": "Dune",
     "category": "medium",
     "tier": "medium-3",
     "collection": "dune",
@@ -2387,11 +3167,15 @@
     "price_usd": 400,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/medium/medium-3/dune-06.png"
+    "png": "/flash/medium/medium-3/dune-06.png",
+    "catalog_number": 196,
+    "retired": false,
+    "min_inches": 3,
+    "max_inches": 5
   },
   {
     "id": "crowned-frog",
-    "title": "Crowned Frog",
+    "title": "The Frog Princess",
     "category": "medium",
     "tier": "medium-3",
     "collection": "animals",
@@ -2399,7 +3183,11 @@
     "price_usd": 400,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/medium/medium-3/crowned-frog.png"
+    "png": "/flash/medium/medium-3/crowned-frog.png",
+    "catalog_number": 197,
+    "retired": false,
+    "min_inches": 3,
+    "max_inches": 5
   },
   {
     "id": "rabbit-medallion",
@@ -2411,11 +3199,15 @@
     "price_usd": 400,
     "size_inches": 3,
     "size_rule": "at",
-    "png": "/flash/medium/medium-3/rabbit-medallion.png"
+    "png": "/flash/medium/medium-3/rabbit-medallion.png",
+    "catalog_number": 198,
+    "retired": true,
+    "min_inches": 3,
+    "max_inches": 12
   },
   {
     "id": "mushrooms-01",
-    "title": "Mushrooms 01",
+    "title": "Mushrooms",
     "category": "medium",
     "tier": "medium-4",
     "collection": "mushrooms",
@@ -2423,11 +3215,15 @@
     "price_usd": 450,
     "size_inches": 4,
     "size_rule": "recommended_minimum",
-    "png": "/flash/medium/medium-4/mushrooms-01.png"
+    "png": "/flash/medium/medium-4/mushrooms-01.png",
+    "catalog_number": 199,
+    "retired": false,
+    "min_inches": 3,
+    "max_inches": 7
   },
   {
     "id": "mushrooms-02",
-    "title": "Mushrooms 02",
+    "title": "Mushrooms",
     "category": "medium",
     "tier": "medium-4",
     "collection": "mushrooms",
@@ -2435,11 +3231,15 @@
     "price_usd": 450,
     "size_inches": 4,
     "size_rule": "recommended_minimum",
-    "png": "/flash/medium/medium-4/mushrooms-02.png"
+    "png": "/flash/medium/medium-4/mushrooms-02.png",
+    "catalog_number": 200,
+    "retired": false,
+    "min_inches": 3,
+    "max_inches": 7
   },
   {
     "id": "mushrooms-03",
-    "title": "Mushrooms 03",
+    "title": "Mushrooms",
     "category": "medium",
     "tier": "medium-4",
     "collection": "mushrooms",
@@ -2447,11 +3247,15 @@
     "price_usd": 450,
     "size_inches": 4,
     "size_rule": "recommended_minimum",
-    "png": "/flash/medium/medium-4/mushrooms-03.png"
+    "png": "/flash/medium/medium-4/mushrooms-03.png",
+    "catalog_number": 201,
+    "retired": false,
+    "min_inches": 3,
+    "max_inches": 7
   },
   {
     "id": "horned-walker",
-    "title": "Horned Walker",
+    "title": "Forest Shedim",
     "category": "medium",
     "tier": "medium-4",
     "collection": "characters",
@@ -2459,11 +3263,15 @@
     "price_usd": 450,
     "size_inches": 4,
     "size_rule": "recommended_minimum",
-    "png": "/flash/medium/medium-4/horned-walker.png"
+    "png": "/flash/medium/medium-4/horned-walker.png",
+    "catalog_number": 202,
+    "retired": false,
+    "min_inches": 4,
+    "max_inches": 6
   },
   {
     "id": "floral-silhouette-01",
-    "title": "Floral Silhouette 01",
+    "title": "Plants2",
     "category": "medium",
     "tier": "medium-4",
     "collection": "floral-silhouette",
@@ -2471,11 +3279,15 @@
     "price_usd": 450,
     "size_inches": 4,
     "size_rule": "recommended_minimum",
-    "png": "/flash/medium/medium-4/floral-silhouette-01.png"
+    "png": "/flash/medium/medium-4/floral-silhouette-01.png",
+    "catalog_number": 203,
+    "retired": false,
+    "min_inches": 3,
+    "max_inches": 8
   },
   {
     "id": "floral-silhouette-02",
-    "title": "Floral Silhouette 02",
+    "title": "Plants2",
     "category": "medium",
     "tier": "medium-4",
     "collection": "floral-silhouette",
@@ -2483,11 +3295,15 @@
     "price_usd": 450,
     "size_inches": 4,
     "size_rule": "recommended_minimum",
-    "png": "/flash/medium/medium-4/floral-silhouette-02.png"
+    "png": "/flash/medium/medium-4/floral-silhouette-02.png",
+    "catalog_number": 204,
+    "retired": false,
+    "min_inches": 3,
+    "max_inches": 8
   },
   {
     "id": "floral-silhouette-03",
-    "title": "Floral Silhouette 03",
+    "title": "Plants2",
     "category": "medium",
     "tier": "medium-4",
     "collection": "floral-silhouette",
@@ -2495,11 +3311,15 @@
     "price_usd": 450,
     "size_inches": 4,
     "size_rule": "recommended_minimum",
-    "png": "/flash/medium/medium-4/floral-silhouette-03.png"
+    "png": "/flash/medium/medium-4/floral-silhouette-03.png",
+    "catalog_number": 205,
+    "retired": false,
+    "min_inches": 3,
+    "max_inches": 8
   },
   {
     "id": "floral-snake-01",
-    "title": "Floral Snake 01",
+    "title": "Snakes",
     "category": "medium",
     "tier": "medium-4",
     "collection": "floral-snake",
@@ -2507,11 +3327,15 @@
     "price_usd": 450,
     "size_inches": 4,
     "size_rule": "recommended_minimum",
-    "png": "/flash/medium/medium-4/floral-snake-01.png"
+    "png": "/flash/medium/medium-4/floral-snake-01.png",
+    "catalog_number": 206,
+    "retired": false,
+    "min_inches": 3,
+    "max_inches": 6
   },
   {
     "id": "floral-snake-02",
-    "title": "Floral Snake 02",
+    "title": "Snakes",
     "category": "medium",
     "tier": "medium-4",
     "collection": "floral-snake",
@@ -2519,11 +3343,15 @@
     "price_usd": 450,
     "size_inches": 4,
     "size_rule": "recommended_minimum",
-    "png": "/flash/medium/medium-4/floral-snake-02.png"
+    "png": "/flash/medium/medium-4/floral-snake-02.png",
+    "catalog_number": 207,
+    "retired": false,
+    "min_inches": 3,
+    "max_inches": 6
   },
   {
     "id": "floral-snake-03",
-    "title": "Floral Snake 03",
+    "title": "Snakes",
     "category": "medium",
     "tier": "medium-4",
     "collection": "floral-snake",
@@ -2531,11 +3359,15 @@
     "price_usd": 450,
     "size_inches": 4,
     "size_rule": "recommended_minimum",
-    "png": "/flash/medium/medium-4/floral-snake-03.png"
+    "png": "/flash/medium/medium-4/floral-snake-03.png",
+    "catalog_number": 208,
+    "retired": false,
+    "min_inches": 3,
+    "max_inches": 6
   },
   {
     "id": "wide-floral-garland",
-    "title": "Wide Floral Garland",
+    "title": "Floral design",
     "category": "medium",
     "tier": "medium-4",
     "collection": "botanical",
@@ -2543,11 +3375,15 @@
     "price_usd": 450,
     "size_inches": 4,
     "size_rule": "recommended_minimum",
-    "png": "/flash/medium/medium-4/wide-floral-garland.png"
+    "png": "/flash/medium/medium-4/wide-floral-garland.png",
+    "catalog_number": 209,
+    "retired": false,
+    "min_inches": 4,
+    "max_inches": 10
   },
   {
     "id": "folk-bouquet-01",
-    "title": "Folk Bouquet 01",
+    "title": "Pyrex medium",
     "category": "medium",
     "tier": "medium-4",
     "collection": "folk-bouquet",
@@ -2555,11 +3391,15 @@
     "price_usd": 450,
     "size_inches": 4,
     "size_rule": "recommended_minimum",
-    "png": "/flash/medium/medium-4/folk-bouquet-01.png"
+    "png": "/flash/medium/medium-4/folk-bouquet-01.png",
+    "catalog_number": 210,
+    "retired": false,
+    "min_inches": 3,
+    "max_inches": 7
   },
   {
     "id": "folk-bouquet-02",
-    "title": "Folk Bouquet 02",
+    "title": "Pyrex medium",
     "category": "medium",
     "tier": "medium-4",
     "collection": "folk-bouquet",
@@ -2567,11 +3407,15 @@
     "price_usd": 450,
     "size_inches": 4,
     "size_rule": "recommended_minimum",
-    "png": "/flash/medium/medium-4/folk-bouquet-02.png"
+    "png": "/flash/medium/medium-4/folk-bouquet-02.png",
+    "catalog_number": 211,
+    "retired": false,
+    "min_inches": 3,
+    "max_inches": 7
   },
   {
     "id": "folk-bouquet-03",
-    "title": "Folk Bouquet 03",
+    "title": "Pyrex medium",
     "category": "medium",
     "tier": "medium-4",
     "collection": "folk-bouquet",
@@ -2579,11 +3423,15 @@
     "price_usd": 450,
     "size_inches": 4,
     "size_rule": "recommended_minimum",
-    "png": "/flash/medium/medium-4/folk-bouquet-03.png"
+    "png": "/flash/medium/medium-4/folk-bouquet-03.png",
+    "catalog_number": 212,
+    "retired": false,
+    "min_inches": 3,
+    "max_inches": 7
   },
   {
     "id": "folk-bouquet-04",
-    "title": "Folk Bouquet 04",
+    "title": "Pyrex medium",
     "category": "medium",
     "tier": "medium-4",
     "collection": "folk-bouquet",
@@ -2591,11 +3439,15 @@
     "price_usd": 450,
     "size_inches": 4,
     "size_rule": "recommended_minimum",
-    "png": "/flash/medium/medium-4/folk-bouquet-04.png"
+    "png": "/flash/medium/medium-4/folk-bouquet-04.png",
+    "catalog_number": 213,
+    "retired": false,
+    "min_inches": 3,
+    "max_inches": 7
   },
   {
     "id": "folk-bouquet-05",
-    "title": "Folk Bouquet 05",
+    "title": "Pyrex medium",
     "category": "medium",
     "tier": "medium-4",
     "collection": "folk-bouquet",
@@ -2603,11 +3455,15 @@
     "price_usd": 450,
     "size_inches": 4,
     "size_rule": "recommended_minimum",
-    "png": "/flash/medium/medium-4/folk-bouquet-05.png"
+    "png": "/flash/medium/medium-4/folk-bouquet-05.png",
+    "catalog_number": 214,
+    "retired": false,
+    "min_inches": 3,
+    "max_inches": 7
   },
   {
     "id": "folk-bouquet-06",
-    "title": "Folk Bouquet 06",
+    "title": "Pyrex medium",
     "category": "medium",
     "tier": "medium-4",
     "collection": "folk-bouquet",
@@ -2615,11 +3471,15 @@
     "price_usd": 450,
     "size_inches": 4,
     "size_rule": "recommended_minimum",
-    "png": "/flash/medium/medium-4/folk-bouquet-06.png"
+    "png": "/flash/medium/medium-4/folk-bouquet-06.png",
+    "catalog_number": 215,
+    "retired": false,
+    "min_inches": 3,
+    "max_inches": 7
   },
   {
     "id": "folk-bouquet-07",
-    "title": "Folk Bouquet 07",
+    "title": "Pyrex medium",
     "category": "medium",
     "tier": "medium-4",
     "collection": "folk-bouquet",
@@ -2627,7 +3487,11 @@
     "price_usd": 450,
     "size_inches": 4,
     "size_rule": "recommended_minimum",
-    "png": "/flash/medium/medium-4/folk-bouquet-07.png"
+    "png": "/flash/medium/medium-4/folk-bouquet-07.png",
+    "catalog_number": 216,
+    "retired": false,
+    "min_inches": 3,
+    "max_inches": 7
   },
   {
     "id": "jackalope",
@@ -2639,11 +3503,15 @@
     "price_usd": 500,
     "size_inches": 4,
     "size_rule": "minimum",
-    "png": "/flash/complex/complex-4/jackalope.png"
+    "png": "/flash/complex/complex-4/jackalope.png",
+    "catalog_number": 217,
+    "retired": false,
+    "min_inches": 4,
+    "max_inches": 6
   },
   {
     "id": "bouquet-carrier",
-    "title": "Bouquet Carrier",
+    "title": "Flowers carrier",
     "category": "complex",
     "tier": "complex-4",
     "collection": "characters",
@@ -2651,11 +3519,15 @@
     "price_usd": 500,
     "size_inches": 4,
     "size_rule": "minimum",
-    "png": "/flash/complex/complex-4/bouquet-carrier.png"
+    "png": "/flash/complex/complex-4/bouquet-carrier.png",
+    "catalog_number": 218,
+    "retired": false,
+    "min_inches": 4,
+    "max_inches": 6
   },
   {
     "id": "adventure-time-combination-01",
-    "title": "Adventure Time Combination 01",
+    "title": "AdvTime Combinations",
     "category": "complex",
     "tier": "complex-4",
     "collection": "adventure-time-combinations",
@@ -2663,11 +3535,15 @@
     "price_usd": 450,
     "size_inches": 4,
     "size_rule": "minimum",
-    "png": "/flash/complex/complex-4/adventure-time-combination-01.png"
+    "png": "/flash/complex/complex-4/adventure-time-combination-01.png",
+    "catalog_number": 219,
+    "retired": false,
+    "min_inches": 4,
+    "max_inches": 6
   },
   {
     "id": "adventure-time-combination-02",
-    "title": "Adventure Time Combination 02",
+    "title": "AdvTime Combinations",
     "category": "complex",
     "tier": "complex-4",
     "collection": "adventure-time-combinations",
@@ -2675,11 +3551,15 @@
     "price_usd": 450,
     "size_inches": 4,
     "size_rule": "minimum",
-    "png": "/flash/complex/complex-4/adventure-time-combination-02.png"
+    "png": "/flash/complex/complex-4/adventure-time-combination-02.png",
+    "catalog_number": 220,
+    "retired": false,
+    "min_inches": 4,
+    "max_inches": 6
   },
   {
     "id": "adventure-time-combination-03",
-    "title": "Adventure Time Combination 03",
+    "title": "AdvTime Combinations",
     "category": "complex",
     "tier": "complex-4",
     "collection": "adventure-time-combinations",
@@ -2687,11 +3567,15 @@
     "price_usd": 450,
     "size_inches": 4,
     "size_rule": "minimum",
-    "png": "/flash/complex/complex-4/adventure-time-combination-03.png"
+    "png": "/flash/complex/complex-4/adventure-time-combination-03.png",
+    "catalog_number": 221,
+    "retired": false,
+    "min_inches": 4,
+    "max_inches": 6
   },
   {
     "id": "adventure-time-combination-04",
-    "title": "Adventure Time Combination 04",
+    "title": "AdvTime Combinations",
     "category": "complex",
     "tier": "complex-4",
     "collection": "adventure-time-combinations",
@@ -2699,11 +3583,15 @@
     "price_usd": 450,
     "size_inches": 4,
     "size_rule": "minimum",
-    "png": "/flash/complex/complex-4/adventure-time-combination-04.png"
+    "png": "/flash/complex/complex-4/adventure-time-combination-04.png",
+    "catalog_number": 222,
+    "retired": false,
+    "min_inches": 4,
+    "max_inches": 6
   },
   {
     "id": "adventure-time-combination-05",
-    "title": "Adventure Time Combination 05",
+    "title": "AdvTime Combinations",
     "category": "complex",
     "tier": "complex-4",
     "collection": "adventure-time-combinations",
@@ -2711,11 +3599,15 @@
     "price_usd": 450,
     "size_inches": 4,
     "size_rule": "minimum",
-    "png": "/flash/complex/complex-4/adventure-time-combination-05.png"
+    "png": "/flash/complex/complex-4/adventure-time-combination-05.png",
+    "catalog_number": 223,
+    "retired": false,
+    "min_inches": 4,
+    "max_inches": 6
   },
   {
     "id": "adventure-time-combination-06",
-    "title": "Adventure Time Combination 06",
+    "title": "AdvTime Combinations",
     "category": "complex",
     "tier": "complex-4",
     "collection": "adventure-time-combinations",
@@ -2723,11 +3615,15 @@
     "price_usd": 500,
     "size_inches": 4,
     "size_rule": "minimum",
-    "png": "/flash/complex/complex-4/adventure-time-combination-06.png"
+    "png": "/flash/complex/complex-4/adventure-time-combination-06.png",
+    "catalog_number": 224,
+    "retired": false,
+    "min_inches": 4,
+    "max_inches": 6
   },
   {
     "id": "adventure-time-combination-07",
-    "title": "Adventure Time Combination 07",
+    "title": "AdvTime Combinations",
     "category": "complex",
     "tier": "complex-4",
     "collection": "adventure-time-combinations",
@@ -2735,11 +3631,15 @@
     "price_usd": 500,
     "size_inches": 4,
     "size_rule": "minimum",
-    "png": "/flash/complex/complex-4/adventure-time-combination-07.png"
+    "png": "/flash/complex/complex-4/adventure-time-combination-07.png",
+    "catalog_number": 225,
+    "retired": false,
+    "min_inches": 4,
+    "max_inches": 6
   },
   {
     "id": "adventure-time-combination-08",
-    "title": "Adventure Time Combination 08",
+    "title": "AdvTime Combinations",
     "category": "complex",
     "tier": "complex-4",
     "collection": "adventure-time-combinations",
@@ -2747,7 +3647,11 @@
     "price_usd": 500,
     "size_inches": 4,
     "size_rule": "minimum",
-    "png": "/flash/complex/complex-4/adventure-time-combination-08.png"
+    "png": "/flash/complex/complex-4/adventure-time-combination-08.png",
+    "catalog_number": 226,
+    "retired": false,
+    "min_inches": 4,
+    "max_inches": 6
   },
   {
     "id": "baba-yaga",
@@ -2760,7 +3664,11 @@
     "size_inches": 4.5,
     "size_rule": "minimum",
     "size_inches_upper": 5,
-    "png": "/flash/complex/complex-4-5/baba-yaga.png"
+    "png": "/flash/complex/complex-4-5/baba-yaga.png",
+    "catalog_number": 227,
+    "retired": false,
+    "min_inches": 4.5,
+    "max_inches": 6.5
   },
   {
     "id": "dryad",
@@ -2773,7 +3681,11 @@
     "size_inches": 4.5,
     "size_rule": "minimum",
     "size_inches_upper": 5,
-    "png": "/flash/complex/complex-4-5/dryad.png"
+    "png": "/flash/complex/complex-4-5/dryad.png",
+    "catalog_number": 228,
+    "retired": false,
+    "min_inches": 4.5,
+    "max_inches": 6.5
   },
   {
     "id": "firefly-boy",
@@ -2786,7 +3698,11 @@
     "size_inches": 4.5,
     "size_rule": "minimum",
     "size_inches_upper": 5,
-    "png": "/flash/complex/complex-4-5/firefly-boy.png"
+    "png": "/flash/complex/complex-4-5/firefly-boy.png",
+    "catalog_number": 229,
+    "retired": false,
+    "min_inches": 4.5,
+    "max_inches": 6.5
   },
   {
     "id": "kikimora",
@@ -2799,19 +3715,27 @@
     "size_inches": 4.5,
     "size_rule": "minimum",
     "size_inches_upper": 5,
-    "png": "/flash/complex/complex-4-5/kikimora.png"
+    "png": "/flash/complex/complex-4-5/kikimora.png",
+    "catalog_number": 230,
+    "retired": false,
+    "min_inches": 4.5,
+    "max_inches": 6.5
   },
   {
     "id": "mother-poppy-and-her-daughter",
-    "title": "Mother Poppy and Her Daughter",
+    "title": "Mother Poppy&Daughter",
     "category": "complex",
     "tier": "complex-4",
     "collection": "characters",
     "kind": "design",
     "price_usd": 500,
-    "size_inches": 4.0,
+    "size_inches": 4,
     "size_rule": "minimum",
-    "png": "/flash/complex/complex-4/mother-poppy-and-her-daughter.png"
+    "png": "/flash/complex/complex-4/mother-poppy-and-her-daughter.png",
+    "catalog_number": 231,
+    "retired": false,
+    "min_inches": 4,
+    "max_inches": 6
   },
   {
     "id": "huldra",
@@ -2823,7 +3747,11 @@
     "price_usd": 600,
     "size_inches": 5,
     "size_rule": "minimum",
-    "png": "/flash/complex/complex-5/huldra.png"
+    "png": "/flash/complex/complex-5/huldra.png",
+    "catalog_number": 232,
+    "retired": false,
+    "min_inches": 5,
+    "max_inches": 8
   },
   {
     "id": "the-queen",
@@ -2835,7 +3763,11 @@
     "price_usd": 600,
     "size_inches": 5,
     "size_rule": "minimum",
-    "png": "/flash/complex/complex-5/the-queen.png"
+    "png": "/flash/complex/complex-5/the-queen.png",
+    "catalog_number": 233,
+    "retired": false,
+    "min_inches": 5,
+    "max_inches": 8
   },
   {
     "id": "shishigami",
@@ -2847,7 +3779,11 @@
     "price_usd": 600,
     "size_inches": 5,
     "size_rule": "minimum",
-    "png": "/flash/complex/complex-5/shishigami.png"
+    "png": "/flash/complex/complex-5/shishigami.png",
+    "catalog_number": 234,
+    "retired": false,
+    "min_inches": 5,
+    "max_inches": 8
   },
   {
     "id": "koschei-the-deathless",
@@ -2859,7 +3795,11 @@
     "price_usd": 600,
     "size_inches": 5,
     "size_rule": "minimum",
-    "png": "/flash/complex/complex-5/koschei-the-deathless.png"
+    "png": "/flash/complex/complex-5/koschei-the-deathless.png",
+    "catalog_number": 235,
+    "retired": false,
+    "min_inches": 5,
+    "max_inches": 8
   },
   {
     "id": "satyr-warlock",
@@ -2871,7 +3811,11 @@
     "price_usd": 600,
     "size_inches": 5,
     "size_rule": "minimum",
-    "png": "/flash/complex/complex-5/satyr-warlock.png"
+    "png": "/flash/complex/complex-5/satyr-warlock.png",
+    "catalog_number": 236,
+    "retired": false,
+    "min_inches": 5,
+    "max_inches": 8
   },
   {
     "id": "bulbous-girl",
@@ -2883,11 +3827,15 @@
     "price_usd": 600,
     "size_inches": 5,
     "size_rule": "minimum",
-    "png": "/flash/complex/complex-5/bulbous-girl.png"
+    "png": "/flash/complex/complex-5/bulbous-girl.png",
+    "catalog_number": 237,
+    "retired": false,
+    "min_inches": 5,
+    "max_inches": 8
   },
   {
     "id": "mothman-folded-wings",
-    "title": "Mothman — Folded Wings",
+    "title": "Mothman (Folded Wings)",
     "category": "complex",
     "tier": "complex-5",
     "collection": "characters",
@@ -2895,11 +3843,15 @@
     "price_usd": 600,
     "size_inches": 5,
     "size_rule": "minimum",
-    "png": "/flash/complex/complex-5/mothman-folded-wings.png"
+    "png": "/flash/complex/complex-5/mothman-folded-wings.png",
+    "catalog_number": 238,
+    "retired": false,
+    "min_inches": 5,
+    "max_inches": 8
   },
   {
     "id": "mothman-open-wings",
-    "title": "Mothman — Open Wings",
+    "title": "Mothman (Open Wings)",
     "category": "complex",
     "tier": "complex-5",
     "collection": "characters",
@@ -2907,7 +3859,11 @@
     "price_usd": 700,
     "size_inches": 5,
     "size_rule": "minimum",
-    "png": "/flash/complex/complex-5/mothman-open-wings.png"
+    "png": "/flash/complex/complex-5/mothman-open-wings.png",
+    "catalog_number": 239,
+    "retired": false,
+    "min_inches": 5,
+    "max_inches": 8
   },
   {
     "id": "elena-and-the-grey-wolf",
@@ -2919,7 +3875,11 @@
     "price_usd": 800,
     "size_inches": 6,
     "size_rule": "minimum",
-    "png": "/flash/complex/complex-6/elena-and-the-grey-wolf.png"
+    "png": "/flash/complex/complex-6/elena-and-the-grey-wolf.png",
+    "catalog_number": 240,
+    "retired": false,
+    "min_inches": 6,
+    "max_inches": 8
   },
   {
     "id": "zmey-gorynych",
@@ -2931,58 +3891,78 @@
     "price_usd": 800,
     "size_inches": 6,
     "size_rule": "minimum",
-    "png": "/flash/complex/complex-6/zmey-gorynych.png"
+    "png": "/flash/complex/complex-6/zmey-gorynych.png",
+    "catalog_number": 241,
+    "retired": false,
+    "min_inches": 6,
+    "max_inches": 8
   },
   {
     "id": "available-design-story-05",
-    "title": "№5 · Vertical Floral Branch",
+    "title": "Floral design",
     "category": "complex",
     "tier": "complex-7",
     "collection": "highlight-florals",
     "kind": "design",
-    "price_usd": null,
+    "price_usd": 750,
     "size_inches": 7,
     "size_rule": "minimum",
     "png": "/flash/complex/complex-7/available-design-story-05.png",
-    "description": "Цена рассчитывается индивидуально"
+    "description": "Цена рассчитывается индивидуально",
+    "catalog_number": 242,
+    "retired": false,
+    "min_inches": 7,
+    "max_inches": 12
   },
   {
     "id": "available-design-story-07",
-    "title": "№7 · Lower Back Floral Garland",
+    "title": "Floral design",
     "category": "complex",
     "tier": "complex-7",
     "collection": "highlight-florals",
     "kind": "design",
-    "price_usd": null,
+    "price_usd": 800,
     "size_inches": 7,
     "size_rule": "minimum",
     "png": "/flash/complex/complex-7/available-design-story-07.png",
-    "description": "Цена рассчитывается индивидуально"
+    "description": "Цена рассчитывается индивидуально",
+    "catalog_number": 243,
+    "retired": false,
+    "min_inches": 7,
+    "max_inches": 12
   },
   {
     "id": "available-design-story-08",
-    "title": "№8 · Floral Scroll Ornament",
+    "title": "Floral design",
     "category": "complex",
     "tier": "complex-7",
     "collection": "highlight-florals",
     "kind": "design",
-    "price_usd": null,
+    "price_usd": 800,
     "size_inches": 7,
     "size_rule": "minimum",
     "png": "/flash/complex/complex-7/available-design-story-08.png",
-    "description": "Цена рассчитывается индивидуально"
+    "description": "Цена рассчитывается индивидуально",
+    "catalog_number": 244,
+    "retired": false,
+    "min_inches": 7,
+    "max_inches": 12
   },
   {
     "id": "available-design-story-09",
-    "title": "№9 · Symmetrical Floral Ornament",
+    "title": "Floral design",
     "category": "complex",
     "tier": "complex-7",
     "collection": "highlight-florals",
     "kind": "design",
-    "price_usd": null,
+    "price_usd": 800,
     "size_inches": 7,
     "size_rule": "minimum",
     "png": "/flash/complex/complex-7/available-design-story-09.png",
-    "description": "Цена рассчитывается индивидуально"
+    "description": "Цена рассчитывается индивидуально",
+    "catalog_number": 245,
+    "retired": false,
+    "min_inches": 7,
+    "max_inches": 12
   }
 ]

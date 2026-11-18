@@ -9,9 +9,9 @@
 .flash-sheet{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#fffdf8;color:#211e17;border-radius:5px;padding:clamp(5px,2vw,16px);gap:clamp(4px,1vw,10px)}
 .flash-tile{aspect-ratio:1;position:relative;display:grid;place-items:center;border:0;border-radius:4px;background:transparent;cursor:pointer;padding:13%;overflow:hidden;isolation:isolate}
 .flash-tile img,.flash-art img,.flash-preview img{display:block;width:100%;height:100%;object-fit:contain;min-width:0;min-height:0}
-.flash-tile img{position:absolute;inset:13%;width:74%;height:74%}
+.flash-tile img{position:absolute;inset:7% 10% 24%;width:80%;height:69%}
 .flash-tile:hover,.flash-tile:focus-visible{background:#ede9dc}
-.flash-tile span{position:absolute;bottom:5%;color:#211c16;background:#f0ece4e8;border-radius:20px;padding:3px 8px;font-size:clamp(.62rem,1.4vw,.85rem)}
+.flash-tile span{position:absolute;bottom:4%;max-width:94%;color:#211c16;background:#f0ece4e8;border-radius:6px;padding:3px 6px;font-size:clamp(.62rem,1.4vw,.85rem);line-height:1.2;overflow-wrap:anywhere;text-align:center}
 .flash-dialog{color:#1a1814;background:#f9f5ec;border:0;border-radius:12px;width:min(92vw,540px);max-height:94dvh;padding:0;margin:auto}
 .flash-dialog::backdrop{background:#000b}
 .flash-detail{padding:14px 18px 20px}

@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import {readFileSync,existsSync} from 'node:fs';
+import {createRequire} from 'node:module';
+import vm from 'node:vm';
+import path from 'node:path';
+const require=createRequire(import.meta.url),ts=require('typescript');
+function load(file){
+ if(file.endsWith('.json'))return JSON.parse(readFileSync(file,'utf8'));
+ const exports={};
+ const code=ts.transpileModule(readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText;
+ vm.runInNewContext(code,{exports,require(name){if(!name.startsWith('.'))throw Error(name);return load(path.join(path.dirname(file),name)+(name.endsWith('.json')?'':'.ts'));},Intl,Date,Number,Map,Set},{filename:file});
+ return exports;
+}
+const {flashCatalog,availableFlashCatalog,flashSizeBounds,flashBreakdown,flashQuote,flashDeposit,flashDesignLabel}=load('app/flash-data.ts');
+const rules=[[38,56,2,7,"Penn Dutch"],[57,59,1,3,"Abstraction"],[60,62,2,7,"Abstraction"],[63,63,3,8,"Floral design"],[64,64,2,6,"Koschei’s Hare"],[65,88,1,4,"Medallions"],[89,116,2,8,"Plants"],[117,122,2,8,"Ornaments"],[123,131,1,4,"Stamps"],[136,142,2,5,"Pyrex small"],[143,154,1,4,"Squares and birds"],[156,177,1,4,"Emblems"],[178,189,2,5,"Duna"],[190,190,2,4,"Mr. Twig"],[191,191,2,5,"Penn Dutch"],[192,192,2,5,"Bee"],[193,193,3,5,"Mentat"],[194,194,3,5,"Paul Atreides"],[195,195,3,5,"Fremen"],[196,196,3,5,"Dune"],[197,197,3,5,"The Frog Princess"],[199,201,3,7,"Mushrooms"],[202,202,4,6,"Forest Shedim"],[203,205,3,8,"Plants2"],[206,208,3,6,"Snakes"],[209,209,4,10,"Floral design"],[210,216,3,7,"Pyrex medium"],[217,217,4,6,"Jackalope"],[218,218,4,6,"Flowers carrier"],[219,226,4,6,"AdvTime Combinations"],[227,227,4.5,6.5,"Baba Yaga"],[228,228,4.5,6.5,"Dryad"],[229,229,4.5,6.5,"Firefly Boy"],[230,230,4.5,6.5,"Kikimora"],[231,231,4,6,"Mother Poppy&Daughter"],[232,232,5,8,"Huldra"],[233,233,5,8,"Queen of the Night"],[234,234,5,8,"Shishigami"],[235,235,5,8,"Koschei the Deathless"],[236,236,5,8,"Satyr Warlock"],[237,237,5,8,"Bulbous Girl"],[238,239,5,8,"Mothman"],[240,240,6,8,"Elena and the Grey Wolf"],[241,241,6,8,"Zmey Gorynych"],[242,245,7,12,"Floral design"]];
+assert.equal(flashCatalog.length,245);assert.equal(availableFlashCatalog.length,240);
+assert.deepEqual(flashCatalog.filter(d=>d.retired).map(d=>d.catalog_number),[132,133,134,135,198]);
+for(const d of flashCatalog){
+ assert.ok(existsSync('public'+d.png),d.id+' image');
+ const b=flashSizeBounds(d);
+ assert.ok(b.min>=1&&b.max<=12&&b.min<=b.max,d.id);
+ assert.ok(d.title&&flashDesignLabel(d).includes('№'));
+ if(d.collection==='bugs'){assert.equal(b.min,1);assert.equal(b.max,4);}
+ else {
+  const r=rules.find(([a,z])=>d.catalog_number>=a&&d.catalog_number<=z);
+  if(r){assert.equal(b.min,r[2],d.id);assert.equal(b.max,r[3],d.id);}
+ }
+ if(b.min<3)for(let size=b.min;size<=3;size+=.5)assert.equal(flashQuote(d,size,'arm-r','front'),flashQuote(d,3,'arm-r','front'),d.id+' sub-3 price');
+}
+for(const n of [242,243,244,245]){
+ const d=flashCatalog.find(d=>d.catalog_number===n),base=n===242?750:800;
+ assert.equal(d.title,'Floral design');assert.equal(flashQuote(d,7,'arm-r','front'),base);
+ assert.equal(flashQuote(d,7.5,'arm-r','front'),base+50);
+ assert.equal(flashQuote(d,8,'arm-r','front'),base+100);
+ assert.equal(flashQuote(d,12,'arm-r','front'),base+500);
+}
+for(const id of ['bugs-27','pennsylvania-dutch-01']){
+ const d=flashCatalog.find(d=>d.id===id);assert.equal(flashQuote(d,4,'arm-r','front'),450);
+}
+assert.equal(flashDeposit(800),100);assert.equal(flashDeposit(801),150);
+const zones=load('app/body-zones.ts').bodyZones('front');
+const hard=zones.find(z=>z.policy==='coefficient');
+assert.ok(hard);
+for(const n of [38,191,227,242]){
+ const d=flashCatalog.find(d=>d.catalog_number===n),size=Math.max(3,d.min_inches);
+ assert.equal(flashBreakdown(d,size,hard.id,'front').area,d.price_usd>=500?100:50);
+}
+assert.equal(flashCatalog.find(d=>d.catalog_number===155).max_inches,3);
+assert.ok(readFileSync('app/api/flash/route.ts','utf8').includes('d.id===b.designId&&!d.retired'));
+console.log('PASS: 245 stable entries, 240 available designs, all requested bounds, sub-3 price floor, complex floral prices, zone surcharges, deposits, images, archived-design gate.');

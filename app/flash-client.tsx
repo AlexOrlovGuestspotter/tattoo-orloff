@@ -5,7 +5,7 @@ import {BodyMap,CityPicker,SizePicker,PeriodCalendar} from './intake-controls';
 import {Marker} from './placement-marker';
 import {findBodyZone,type BodySide} from './body-zones';
 import {cities,cityName,defaultStudioAddress,studioZone,studioZoneLabel,sessionDurations,localSessionTime,sessionPreparationGuide,studioClock} from './model';
-import {flashCatalog,flashTiers,flashQuote,flashSizeBounds,flashStatus,type FlashBooking,type FlashDesign} from './flash-data';
+import {flashCatalog,availableFlashCatalog,flashDesignLabel,flashTiers,flashQuote,flashSizeBounds,flashStatus,type FlashBooking,type FlashDesign} from './flash-data';
 import {Modal,ProjectChat,SlotTime,date,time as clock} from './project-ui';
 import {ArtistCalendar} from './artist-calendar';
 import type {Project} from './model';
@@ -13,11 +13,11 @@ import './flash.css';
 
 const shades=['#fffdf8','#f2d1ba','#d79c78','#a77359','#795441'];
 const dollars=(n:number)=>'$'+n.toLocaleString('en-US');
-const number=(i:FlashDesign)=>i.design_number ? 'Bugs №'+i.design_number : '№'+(flashCatalog.findIndex(x=>x.id===i.id)+1);
+const number=flashDesignLabel;
 function minimum(d:FlashDesign){
-  const size=d.size_inches;
-  const measure=d.size_rule==='maximum'?'До ':d.size_rule==='recommended_minimum'?'Рекомендуется от ':'От ';
-  return size ? measure+size.toLocaleString('ru-RU')+'″'+(d.price_usd===null?' · Цена рассчитывается индивидуально':' · '+dollars(d.price_usd)) : 'Цена рассчитывается индивидуально';
+  const {min,max}=flashSizeBounds(d);
+  const range=min.toLocaleString('ru-RU')+'–'+max.toLocaleString('ru-RU')+'″';
+  return range+(d.price_usd===null?' · Стоимость рассчитает Алекс':' · от '+dollars(d.price_usd));
 }
 async function request(action:string,data:object){
   const res=await fetch('/api/flash',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...data})});
@@ -45,7 +45,7 @@ export default function Flash({studio=false}:{studio?:boolean}){
     if(params.has('bookings')||params.has('booking'))setOwn(true);
     setFocused(params.get('booking')||'');
     const resume=new URLSearchParams(window.location.search).get('design');
-    if(resume)setApply(flashCatalog.find(d=>d.id===resume));
+    if(resume)setApply(availableFlashCatalog.find(d=>d.id===resume));
     fetch(studio?'/api/flash?studio=1':'/api/flash').then(async r=>{
       if(r.status===401){setAuth(false);return;}
       if(!r.ok)throw Error('Не удалось загрузить записи.');
@@ -60,7 +60,7 @@ export default function Flash({studio=false}:{studio?:boolean}){
     if(studio)void fetch('/api/workspace').then(r=>r.json()).then(data=>setCalendar((data as {projects:Project[]}).projects||[])).catch(()=>{});
     else window.scrollTo(0,0);
   }
-  const display=flashCatalog.filter(d=>(!tier||d.tier===tier)&&(!favOnly||favs.includes(d.id)));
+  const display=availableFlashCatalog.filter(d=>(!tier||d.tier===tier)&&(!favOnly||favs.includes(d.id)));
   const ix=selected?display.findIndex(d=>d.id===selected.id):-1;
   return <main className="flash-page">
     <header className="flash-head"><a href="/" className="wordmark">tattoo <span>orloff</span></a><nav aria-label="Flash">
@@ -80,7 +80,7 @@ export default function Flash({studio=false}:{studio?:boolean}){
       <h1>Доступные флеши</h1>
       <div className="flash-filters"><label>Категория <select value={tier} onChange={e=>setTier(e.target.value)}><option value="">Все дизайны</option>{Object.entries(flashTiers).map(([key,name])=><option value={key} key={key}>{name}</option>)}</select></label>
         <button aria-pressed={favOnly} onClick={()=>setFavOnly(!favOnly)}><Heart size={18} fill={favOnly?'currentColor':'none'}/> Избранное</button></div>
-      <div className="flash-sheet">{display.map(d=><button key={d.id} onClick={()=>setSelected(d)} aria-label={number(d)+' '+d.title} className="flash-tile"><img src={d.png} alt="" loading="lazy" decoding="async"/><span>{number(d)}</span></button>)}</div>
+      <div className="flash-sheet">{display.map(d=><button key={d.id} onClick={()=>setSelected(d)} aria-label={number(d)} className="flash-tile"><img src={d.png} alt="" loading="lazy" decoding="async"/><span>{number(d)}</span></button>)}</div>
       {!display.length&&<p>В этом разделе пока нет выбранных дизайнов.</p>}
     </section>}
     <dialog className="flash-dialog" ref={dialog} onClose={()=>setSelected(undefined)} onClick={e=>{if(e.target===e.currentTarget)setSelected(undefined)}}>
@@ -88,7 +88,7 @@ export default function Flash({studio=false}:{studio?:boolean}){
         <div className="flash-modal-tools"><span>{number(selected)}</span><button aria-label="В избранное" aria-pressed={favs.includes(selected.id)} onClick={()=>toggle(selected.id)}><Heart fill={favs.includes(selected.id)?'currentColor':'none'}/></button><button aria-label="Закрыть" onClick={()=>setSelected(undefined)}><X/></button></div>
         <div className="flash-art" style={{background:tone}}><img src={selected.png} alt={selected.title}/></div>
         <div className="flash-navigation"><button aria-label="Предыдущий дизайн" disabled={ix<1} onClick={()=>setSelected(display[ix-1])}><ArrowLeft/></button><div className="flash-tones" aria-label="Тон кожи">{shades.map((s,i)=><button key={s} aria-label={'Тон кожи '+(i+1)} aria-pressed={tone===s} style={{background:s}} onClick={()=>setTone(s)}/>)}</div><button aria-label="Следующий дизайн" disabled={ix>=display.length-1} onClick={()=>setSelected(display[ix+1])}><ArrowRight/></button></div>
-        <h2>{selected.title}</h2><p>{minimum(selected)}</p>
+        <h2>{number(selected)}</h2><p>{minimum(selected)}</p>
         <button className="btn orange full" onClick={()=>{setApply(selected);setSelected(undefined);window.scrollTo(0,0)}}>Выбрать размер и место</button>
       </article>}
     </dialog>
@@ -97,7 +97,7 @@ export default function Flash({studio=false}:{studio?:boolean}){
 
 function FlashForm({design,auth,onCancel,onDone}:{design:FlashDesign;auth?:boolean;onCancel:()=>void;onDone:(p:FlashBooking)=>void}){
   const {min,max}=flashSizeBounds(design);
-  const base=Math.min(max,design.size_inches??7);
+  const base=Math.max(min,Math.min(max,design.size_inches??7));
   const key='orloff-flash-draft:'+design.id;
   const [draft,setDraft]=useState({size:base,region:'',side:'front' as BodySide,city:'',dateStart:'',dateEnd:'',detail:'',motif:'',name:'',email:'',photo:'',mark:''});
   const [hydrated,setHydrated]=useState(false);
@@ -145,7 +145,7 @@ function FlashForm({design,auth,onCancel,onDone}:{design:FlashDesign;auth?:boole
     }catch(e){setError((e as Error).message);}finally{setBusy(false);}
   }
   return <section className="application flash-application">
-    <aside><button className="text-link" type="button" disabled={busy} onClick={onCancel}><ArrowLeft size={16}/> К дизайнам</button><span className="eyebrow">ТВОЯ ЗАЯВКА</span><h1>{design.title}</h1><div className="flash-preview"><img src={design.png} alt={design.title}/><strong>{size.toLocaleString('ru-RU')}″ · {price}</strong></div></aside>
+    <aside><button className="text-link" type="button" disabled={busy} onClick={onCancel}><ArrowLeft size={16}/> К дизайнам</button><span className="eyebrow">ТВОЯ ЗАЯВКА</span><h1>{number(design)}</h1><div className="flash-preview"><img src={design.png} alt={design.title}/><strong>{size.toLocaleString('ru-RU')}″ · {price}</strong></div></aside>
     <form className="form-panel" onSubmit={e=>{e.preventDefault();void submit();}}>
       <h2>Где и когда тебе удобно?</h2>
       <CityPicker value={city} onChange={next=>setDraft(x=>({...x,city:next,dateStart:'',dateEnd:''}))}/>
