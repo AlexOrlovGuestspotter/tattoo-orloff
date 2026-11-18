@@ -96,10 +96,9 @@ export default function Flash({studio=false,initialDesign}:{studio?:boolean;init
       <div className="flash-search">
         <label htmlFor="flash-search-input">Search flash designs</label>
         <div className="flash-search-field"><Search size={20} aria-hidden="true"/>
-          <input id="flash-search-input" type="search" lang="en" autoComplete="off" spellCheck={false} maxLength={120} value={search} onChange={e=>setSearch(e.target.value)} placeholder="Try frog, moth, folk art or #27" aria-describedby="flash-search-hint"/>
+          <input id="flash-search-input" type="search" lang="en" autoComplete="off" spellCheck={false} maxLength={120} value={search} onChange={e=>setSearch(e.target.value)} placeholder="Try frog, moth, folk art or #27"/>
           {search&&<button type="button" aria-label="Clear search" onClick={()=>{setSearch('');document.getElementById('flash-search-input')?.focus();}}><X size={20}/></button>}
         </div>
-        <p id="flash-search-hint">Search in English by name, number or association. Best matches appear first.</p>
       </div>
       <div className="flash-filters"><label>Категория <select value={tier} onChange={e=>setTier(e.target.value)}><option value="">Все дизайны</option>{Object.entries(flashTiers).map(([key,name])=><option value={key} key={key}>{name}</option>)}</select></label>
         <button aria-pressed={favOnly} onClick={()=>setFavOnly(!favOnly)}><Heart size={18} fill={favOnly?'currentColor':'none'}/> Избранное</button></div>

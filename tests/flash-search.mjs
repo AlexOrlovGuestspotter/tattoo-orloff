@@ -81,4 +81,26 @@ assert.ok(search('plant').every(d=>!d.retired));
 assert.ok(flashCatalog.filter(d=>d.retired).every(d=>!terms[d.id]));
 const client=readFileSync('app/flash-client.tsx','utf8');
 assert.match(client,/type="search"/);assert.match(client,/aria-label="Clear search"/);assert.match(client,/aria-live="polite"/);
+assert.ok(!client.includes('Search in English'),'unnecessary language instruction removed');
+assert.ok(!client.includes('Best matches appear first'),'unnecessary ranking instruction removed');
+assert.ok(!client.includes('flash-search-hint'),'removed hint leaves no dangling aria reference');
+const css=readFileSync('app/flash.css','utf8');
+assert.match(css,/\.flash-search\{[^}]*max-width:420px/);
+assert.match(css,/\.flash-search-field input\{[^}]*height:44px/);
+const queryCases=[
+ ['forest spirit',8],['paper moth',1],['blackwork chest tattoo',6],['frog flowers',0],
+ ['I want a frog tattoo',0],['I cannot upload my screenshot, please help',0],
+ ['Where is my refund?',0],['My payment failed and I need help',0],
+ ['Can you reschedule my appointment?',0],['I want to cancel my appointment #27',0],
+ ['frog moon',0],['moon plant',4],['folk art flower',67],
+ ['purple refrigerator from another galaxy',0],['asdfghjkl qwerty',0],
+ ['<script>alert(1)</script>',0],['!!!',0],['🦋',0],['лягушка',0],
+];
+for(const [query,count] of queryCases){
+ const found=search(query);
+ if(count!==null)assert.equal(found.length,count,query);
+ else assert.ok(found.length>0,query);
+ assert.ok(new Set(found.map(d=>d.id)).size===found.length,query+' no duplicates');
+}
+assert.ok(search('x'.repeat(10000)).length===0,'very long input bounded safely');
 console.log('Flash search: all 240 designs covered; weighted ranking, aliases, numbers, filters and gallery order passed.');
