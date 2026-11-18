@@ -1,6 +1,6 @@
 'use client';
-import {useEffect,useRef,useState} from 'react';
-import {ArrowLeft,ArrowRight,Heart,X,CalendarDays,Check,Upload,PenLine,ArrowUpRight} from 'lucide-react';
+import {useEffect,useMemo,useRef,useState} from 'react';
+import {ArrowLeft,ArrowRight,Heart,X,Search,CalendarDays,Check,Upload,PenLine,ArrowUpRight} from 'lucide-react';
 import {BodyMap,CityPicker,SizePicker,PeriodCalendar} from './intake-controls';
 import {PeriodDisclosure} from './period-disclosure';
 import {Marker} from './placement-marker';
@@ -13,6 +13,7 @@ import {ArtistCalendar} from './artist-calendar';
 import {useSlotAvailability,useManualCalendar} from './calendar-client';
 import {useLiveRefresh} from './live-refresh';
 import {sessionTimeLabel} from './session-format';
+import {searchFlashDesigns} from './flash-search';
 import {slotTimeIssue,validSlotTime} from './slot-validation';
 import type {Project} from './model';
 import './flash.css';
@@ -48,6 +49,7 @@ async function upload(file:File,onProgress?:(percent:number)=>void){
 
 export default function Flash({studio=false,initialDesign}:{studio?:boolean;initialDesign?:string}){
   const [tier,setTier]=useState(''),[favOnly,setFavOnly]=useState(false),[favs,setFavs]=useState<string[]>([]);
+  const [search,setSearch]=useState('');
   const [selected,setSelected]=useState<FlashDesign>(),[tone,setTone]=useState(shades[0]),[apply,setApply]=useState<FlashDesign|undefined>(()=>availableFlashCatalog.find(d=>d.id===initialDesign));
   const [focused,setFocused]=useState(''),[calendar,setCalendar]=useState<Project[]>([]);
   const [own,setOwn]=useState(studio),[bookings,setBookings]=useState<FlashBooking[]>([]),[admin,setAdmin]=useState(false),[auth,setAuth]=useState<boolean>(),[error,setError]=useState('');
@@ -73,7 +75,7 @@ export default function Flash({studio=false,initialDesign}:{studio?:boolean;init
     if(studio)void fetch('/api/workspace').then(r=>r.json()).then(data=>setCalendar((data as {projects:Project[]}).projects||[])).catch(()=>{});
     else if(!background)window.scrollTo(0,0);
   }
-  const display=availableFlashCatalog.filter(d=>(!tier||d.tier===tier)&&(!favOnly||favs.includes(d.id)));
+  const display=useMemo(()=>searchFlashDesigns(search,availableFlashCatalog.filter(d=>(!tier||d.tier===tier)&&(!favOnly||favs.includes(d.id)))),[search,tier,favOnly,favs]);
   const ix=selected?display.findIndex(d=>d.id===selected.id):-1;
   return <main className="flash-page">
     <header className="flash-head"><a href="/" className="wordmark">tattoo <span>orloff<span className="brand-mark" aria-hidden="true"/></span></a><nav aria-label="Flash">
@@ -91,10 +93,19 @@ export default function Flash({studio=false,initialDesign}:{studio?:boolean;init
         :bookings.filter(p=>!focused||p.id===focused).map(p=><BookingCard key={p.id} booking={p} studio={studio} calendar={calendar} onChange={keep}/>)}
     </section>:<section className="flash-catalog">
       <h1>Доступные флеши</h1>
+      <div className="flash-search">
+        <label htmlFor="flash-search-input">Search flash designs</label>
+        <div className="flash-search-field"><Search size={20} aria-hidden="true"/>
+          <input id="flash-search-input" type="search" lang="en" autoComplete="off" spellCheck={false} maxLength={120} value={search} onChange={e=>setSearch(e.target.value)} placeholder="Try frog, moth, folk art or #27" aria-describedby="flash-search-hint"/>
+          {search&&<button type="button" aria-label="Clear search" onClick={()=>{setSearch('');document.getElementById('flash-search-input')?.focus();}}><X size={20}/></button>}
+        </div>
+        <p id="flash-search-hint">Search in English by name, number or association. Best matches appear first.</p>
+      </div>
       <div className="flash-filters"><label>Категория <select value={tier} onChange={e=>setTier(e.target.value)}><option value="">Все дизайны</option>{Object.entries(flashTiers).map(([key,name])=><option value={key} key={key}>{name}</option>)}</select></label>
         <button aria-pressed={favOnly} onClick={()=>setFavOnly(!favOnly)}><Heart size={18} fill={favOnly?'currentColor':'none'}/> Избранное</button></div>
+      {search.trim()&&<p className="flash-search-count" role="status" aria-live="polite">{display.length} {display.length===1?'design':'designs'} found</p>}
       <div className="flash-sheet">{display.map(d=><button key={d.id} onClick={()=>{if(requiresFlashSelection(d))window.location.assign('/flash/adventure-time');else setSelected(d);}} aria-label={number(d)} className={'flash-tile'+(requiresFlashSelection(d)?' adventure-sheet':'')}><img src={d.png} alt="" loading="lazy" decoding="async"/><span>{number(d)}</span></button>)}</div>
-      {!display.length&&<p>В этом разделе пока нет выбранных дизайнов.</p>}
+      {!display.length&&<p>{search.trim()?'No matching designs. Try another keyword or change your filters.':'В этом разделе пока нет выбранных дизайнов.'}</p>}
     </section>}
     <dialog className="flash-dialog" ref={dialog} onClose={()=>setSelected(undefined)} onClick={e=>{if(e.target===e.currentTarget)setSelected(undefined)}}>
       {selected&&<article className="flash-detail">
