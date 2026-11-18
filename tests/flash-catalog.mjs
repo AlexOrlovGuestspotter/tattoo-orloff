@@ -43,7 +43,23 @@ const hard=zones.find(z=>z.policy==='coefficient');
 assert.ok(hard);
 for(const n of [38,191,227,242]){
  const d=flashCatalog.find(d=>d.catalog_number===n),size=Math.max(3,d.min_inches);
- assert.equal(flashBreakdown(d,size,hard.id,'front').area,d.price_usd>=500?100:50);
+ const ordinary=flashQuote(d,size,'arm-r','front');
+ assert.equal(flashBreakdown(d,size,hard.id,'front').area,ordinary>=500?100:50);
+}
+const floral209=flashCatalog.find(d=>d.catalog_number===209);
+assert.equal(flashQuote(floral209,9,'arm-r','front'),950);
+assert.equal(flashQuote(floral209,9,hard.id,'front'),1050);
+assert.equal(flashQuote(floral209,4,'arm-r','front'),450);
+assert.equal(flashQuote(floral209,4,hard.id,'front'),500);
+assert.equal(flashQuote(floral209,4.5,'arm-r','front'),500);
+assert.equal(flashQuote(floral209,4.5,hard.id,'front'),600);
+for(const d of availableFlashCatalog){
+ for(let size=d.min_inches;size<=d.max_inches;size+=.5){
+  const ordinary=flashQuote(d,size,'arm-r','front'),complex=flashBreakdown(d,size,hard.id,'front');
+  if(ordinary===null){assert.equal(complex,null);continue;}
+  assert.equal(complex.area,ordinary>=500?100:50,d.id+' threshold at '+size);
+  assert.equal(complex.total,ordinary+complex.area,d.id+' total at '+size);
+ }
 }
 assert.equal(flashCatalog.find(d=>d.catalog_number===155).max_inches,3);
 assert.ok(readFileSync('app/api/flash/route.ts','utf8').includes('d.id===b.designId&&!d.retired'));

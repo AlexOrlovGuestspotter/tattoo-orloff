@@ -17,7 +17,7 @@ export function flashBreakdown(design:FlashDesign,size:number,region:string,side
   if(design.price_usd===null||design.size_inches===null)return null;
   const zone=findBodyZone(region,side);
   const extra=design.size_rule==='maximum'?0:Math.max(0,Math.max(3,size)-Math.max(3,design.size_inches))*100;
-  const area=zone?.policy==='coefficient'?(design.price_usd>=500?100:50):0;
+  const area=zone?.policy==='coefficient'?(design.price_usd+extra>=500?100:50):0;
   return {base:design.price_usd,extra,area,total:design.price_usd+extra+area};
 }
 export const flashQuote=(...args:Parameters<typeof flashBreakdown>)=>flashBreakdown(...args)?.total??null;
