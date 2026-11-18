@@ -13,7 +13,9 @@ function load(file){
 }
 const {flashCatalog,availableFlashCatalog,flashSizeBounds,flashBreakdown,flashQuote,flashDeposit,flashDesignLabel}=load('app/flash-data.ts');
 const rules=[[38,56,2,7,"Penn Dutch"],[57,59,1,3,"Abstraction"],[60,62,2,7,"Abstraction"],[63,63,3,8,"Floral design"],[64,64,2,6,"Koschei’s Hare"],[65,88,1,4,"Medallions"],[89,116,2,8,"Plants"],[117,122,2,8,"Ornaments"],[123,131,1,4,"Stamps"],[136,142,2,5,"Pyrex small"],[143,154,1,4,"Squares and birds"],[156,177,1,4,"Emblems"],[178,189,2,5,"Duna"],[190,190,2,4,"Mr. Twig"],[191,191,2,5,"Penn Dutch"],[192,192,2,5,"Bee"],[193,193,3,5,"Mentat"],[194,194,3,5,"Paul Atreides"],[195,195,3,5,"Fremen"],[196,196,3,5,"Dune"],[197,197,3,5,"The Frog Princess"],[199,201,3,7,"Mushrooms"],[202,202,4,6,"Forest Shedim"],[203,205,3,8,"Plants2"],[206,208,3,6,"Snakes"],[209,209,4,10,"Floral design"],[210,216,3,7,"Pyrex medium"],[217,217,4,6,"Jackalope"],[218,218,4,6,"Flowers carrier"],[219,226,4,6,"AdvTime Combinations"],[227,227,4.5,6.5,"Baba Yaga"],[228,228,4.5,6.5,"Dryad"],[229,229,4.5,6.5,"Firefly Boy"],[230,230,4.5,6.5,"Kikimora"],[231,231,4,6,"Mother Poppy&Daughter"],[232,232,5,8,"Huldra"],[233,233,5,8,"Queen of the Night"],[234,234,5,8,"Shishigami"],[235,235,5,8,"Koschei the Deathless"],[236,236,5,8,"Satyr Warlock"],[237,237,5,8,"Bulbous Girl"],[238,239,5,8,"Mothman"],[240,240,6,8,"Elena and the Grey Wolf"],[241,241,6,8,"Zmey Gorynych"],[242,245,7,12,"Floral design"]];
-assert.equal(flashCatalog.length,245);assert.equal(availableFlashCatalog.length,240);
+assert.equal(flashCatalog.length,246);assert.equal(availableFlashCatalog.length,241);
+assert.equal(new Set(flashCatalog.map(d=>d.id)).size,flashCatalog.length);
+assert.equal(new Set(flashCatalog.map(d=>d.catalog_number)).size,flashCatalog.length);
 assert.deepEqual(flashCatalog.filter(d=>d.retired).map(d=>d.catalog_number),[132,133,134,135,198]);
 for(const d of flashCatalog){
  assert.ok(existsSync('public'+d.png),d.id+' image');
@@ -41,6 +43,14 @@ assert.equal(flashDeposit(800),100);assert.equal(flashDeposit(801),150);
 const zones=load('app/body-zones.ts').bodyZones('front');
 const hard=zones.find(z=>z.policy==='coefficient');
 assert.ok(hard);
+const pike=flashCatalog.find(d=>d.id==='the-magic-pike');
+assert.equal(pike.title,'The Magic Pike');assert.equal(pike.catalog_number,246);
+assert.equal(pike.min_inches,5);assert.equal(pike.max_inches,7);
+assert.ok(availableFlashCatalog.includes(pike));
+for(const [size,price] of [[5,600],[5.5,650],[6,700],[6.5,750],[7,800]]){
+ assert.equal(flashQuote(pike,size,'arm-r','front'),price);
+ assert.equal(flashQuote(pike,size,hard.id,'front'),price+100);
+}
 for(const n of [38,191,227,242]){
  const d=flashCatalog.find(d=>d.catalog_number===n),size=Math.max(3,d.min_inches);
  const ordinary=flashQuote(d,size,'arm-r','front');
@@ -63,4 +73,4 @@ for(const d of availableFlashCatalog){
 }
 assert.equal(flashCatalog.find(d=>d.catalog_number===155).max_inches,3);
 assert.ok(readFileSync('app/api/flash/route.ts','utf8').includes('d.id===b.designId&&!d.retired'));
-console.log('PASS: 245 stable entries, 240 available designs, all requested bounds, sub-3 price floor, complex floral prices, zone surcharges, deposits, images, archived-design gate.');
+console.log('PASS: 246 stable entries, 241 available designs, Magic Pike pricing and bounds, sub-3 price floor, complex floral prices, zone surcharges, deposits, images, archived-design gate.');
