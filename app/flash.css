@@ -72,6 +72,7 @@
 .flash-selection-progress{display:grid;gap:6px;margin:12px 0}
 .flash-selection-progress progress{width:100%;accent-color:#b53a2b}
 .flash-selected-characters{margin:20px 0}
+.project-columns.flash-selection-only{grid-template-columns:minmax(0,1fr)}
 .flash-selected-characters a{display:block}
 .flash-selected-characters img{display:block;width:100%;max-height:500px;object-fit:contain;background:#fffdf8;border:1px solid #c6bdaf;margin:8px 0}
 @media(max-width:600px){.flash-selection-toolbar button{font-size:.85rem;padding:8px}.flash-selection-viewport{height:340px}.adventure-application .form-panel{padding-inline:16px}}

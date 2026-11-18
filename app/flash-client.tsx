@@ -231,6 +231,7 @@ export function FlashStudioCard({id,calendar,onBack,onUpdate}:{id:string;calenda
 
 function BookingCard({booking:p,studio,calendar,onChange}:{booking:FlashBooking;studio:boolean;calendar:Project[];onChange:(p:FlashBooking)=>void}){
   const d=flashCatalog.find(x=>x.id===p.designId);
+  const selectionOnly=!!d&&requiresFlashSelection(d)&&!!p.selection;
   const estimate=d?flashQuote(d,p.size,p.region,p.side):null;
   const [busy,setBusy]=useState(false),[error,setError]=useState(''),[file,setFile]=useState<File>();
   const [start,setStart]=useState(''),[confirm,setConfirm]=useState<'booking'|'move'>(),[price,setPrice]=useState(String(p.total??p.estimate??'')),[reason,setReason]=useState(''),[message,setMessage]=useState('');
@@ -256,7 +257,7 @@ function BookingCard({booking:p,studio,calendar,onChange}:{booking:FlashBooking;
   }
   return <article className={studio?'flash-project':'flash-booking'}>
     <div className="workspace-heading"><div><p className="flash-status">Flash · {flashStatus[phase]}</p><h1>{d?.title||'Флеш'}</h1>{p.orderNumber&&<p>Заказ № {p.orderNumber}</p>}<p>{p.name} · {cityName(p.city)} · {p.size}″ · {findBodyZone(p.region,p.side)?.label} · {p.side==='front'?'спереди':'сзади'}</p></div></div>
-    <div className="project-columns"><section><div className="flash-project-controls">
+    <div className={'project-columns'+(selectionOnly?' flash-selection-only':'')}><section><div className="flash-project-controls">
     {p.detail&&<p>{p.detail}</p>}
     {p.dateStart&&p.dateEnd&&<p>Удобный период: {date(p.dateStart)} — {date(p.dateEnd)}</p>}
     {p.motif&&<p>Выбранные персонажи: {p.motif}</p>}
@@ -330,7 +331,7 @@ function BookingCard({booking:p,studio,calendar,onChange}:{booking:FlashBooking;
     </div>
     {phase!=='closed'&&<div className="conversation"><h3>Сообщение {studio?'клиенту':'Алексу'}</h3><form onSubmit={e=>{e.preventDefault();void act('message',{text:message});}}><textarea aria-label={studio?"Сообщение клиенту":"Сообщение Алексу"} placeholder="Твой вопрос или дополнительные детали…" required maxLength={4000} value={message} onChange={e=>setMessage(e.target.value)}/><button className="btn" disabled={busy||!message.trim()}>Отправить сообщение <ArrowUpRight size={17}/></button></form></div>}
     <ProjectChat p={{history:p.history||[],name:p.name,city:p.city,due:'',versions:[]}} artist={studio}/>
-    </section><aside className="project-aside">{d&&<div className="design-card"><div className="design-head"><span className="eyebrow">Готовый дизайн Flash</span></div><div className="design-image"><img src={d.png} alt={d.title}/></div></div>}{p.motif&&<p>Мотив: {p.motif}</p>}</aside></div>
+    </section>{!selectionOnly&&<aside className="project-aside">{d&&<div className="design-card"><div className="design-head"><span className="eyebrow">Готовый дизайн Flash</span></div><div className="design-image"><img src={d.png} alt={d.title}/></div></div>}</aside>}</div>
     {decision&&<Modal title={decision==='cancel'?'Отменить запись':decision==='decline'?'Отклонить заявку':'Закрыть проект?'} onClose={()=>{if(!busy)setDecision(undefined);}}>
       {decision!=='close'&&<label className="field">Причина<textarea value={reason} onChange={e=>setReason(e.target.value)}/></label>}
       {error&&<p role="alert">{error}</p>}<button className="btn" disabled={busy||decision!=='close'&&!reason.trim()} onClick={()=>act(decision,{reason})}>Подтвердить</button>

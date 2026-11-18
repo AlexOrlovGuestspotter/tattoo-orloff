@@ -99,7 +99,7 @@ export function FlashSelection({src,paths,onChange,onSave,saved,busy,progress}:{
   }
   return <section className="flash-selection" aria-label="Выбор персонажей Adventure Time">
     <h2>Обведи персонажей для своей татуировки <b>*</b></h2>
-    <p>Можно выбрать одного или несколько. Цена относится ко всей композиции выбранного размера.</p>
+    <p>Можно выбрать одного или несколько. Если вы выбрали 2 или более дизайнов, подразумевается, что они будут татуироваться в одном месте в виде композиции. Цена относится ко всей композиции выбранного размера.</p>
     <div className="flash-selection-toolbar" role="toolbar" aria-label="Инструменты обводки">
       <button type="button" aria-pressed={mode==='draw'} onClick={()=>setMode('draw')} disabled={busy}><PenLine size={19}/> Можно обводить</button>
       <button type="button" aria-pressed={mode==='pan'} onClick={()=>setMode('pan')} disabled={busy}><Hand size={19}/> Двигать лист</button>
