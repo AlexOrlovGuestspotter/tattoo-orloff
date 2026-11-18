@@ -4,7 +4,7 @@ export function Entry({onChoose}:{onChoose:(section:string)=>void}) {
   return <main className="entry-page" aria-label="Выбери раздел">
     <button className="entry-choice flash-choice" onClick={()=>onChoose('flash')}>
       <span className="entry-title"><strong>ФЛЕШ</strong></span>
-      <img className="entry-bird" src="/artwork/pennsylvania-bird.png" alt="" width={1536} height={1024}/>
+      <img className="entry-flash-design" src="/flash/simple/simple-3/pennsylvania-dutch-17.png" alt="Penn Dutch №23"/>
       <ArrowRight className="entry-arrow" aria-hidden="true"/>
     </button>
     <button className="entry-choice custom-choice" onClick={()=>onChoose('custom')}>

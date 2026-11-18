@@ -71,7 +71,7 @@ export default function Flash({studio=false,initialDesign}:{studio?:boolean;init
   const display=availableFlashCatalog.filter(d=>(!tier||d.tier===tier)&&(!favOnly||favs.includes(d.id)));
   const ix=selected?display.findIndex(d=>d.id===selected.id):-1;
   return <main className="flash-page">
-    <header className="flash-head"><a href="/" className="wordmark">tattoo <span>orloff</span></a><nav aria-label="Flash">
+    <header className="flash-head"><a href="/" className="wordmark">tattoo <span>orloff<span className="brand-mark" aria-hidden="true"/></span></a><nav aria-label="Flash">
       <a href={studio?'/flash':'/'}><ArrowLeft size={17}/> {studio?'На сайт':'Все разделы'}</a>
       {!studio&&<button onClick={()=>{setOwn(!own);setApply(undefined)}}>{own?'Каталог':'Мои записи'}</button>}
       {admin&&!studio&&<a href="/flash/studio">Студия Flash</a>}
