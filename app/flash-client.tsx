@@ -11,6 +11,8 @@ import {flashCatalog,availableFlashCatalog,flashDesignLabel,flashTiers,flashQuot
 import {Modal,ProjectChat,SlotTime,date,time as clock} from './project-ui';
 import {ArtistCalendar} from './artist-calendar';
 import {useSlotAvailability,useManualCalendar} from './calendar-client';
+import {useLiveRefresh} from './live-refresh';
+import {sessionTimeLabel} from './session-format';
 import type {Project} from './model';
 import './flash.css';
 
@@ -65,10 +67,10 @@ export default function Flash({studio=false,initialDesign}:{studio?:boolean;init
   },[studio]);
   useEffect(()=>{if(selected&&!dialog.current?.open)dialog.current?.showModal();else if(!selected&&dialog.current?.open)dialog.current.close();},[selected]);
   function toggle(id:string){const list=favs.includes(id)?favs.filter(x=>x!==id):[...favs,id];setFavs(list);try{localStorage.setItem('orloff-flash-favorites',JSON.stringify(list));}catch{}}
-  function keep(booking:FlashBooking){
+  function keep(booking:FlashBooking,background=false){
     setBookings(rows=>[booking,...rows.filter(x=>x.id!==booking.id)]);setApply(undefined);setOwn(true);
     if(studio)void fetch('/api/workspace').then(r=>r.json()).then(data=>setCalendar((data as {projects:Project[]}).projects||[])).catch(()=>{});
-    else window.scrollTo(0,0);
+    else if(!background)window.scrollTo(0,0);
   }
   const display=availableFlashCatalog.filter(d=>(!tier||d.tier===tier)&&(!favOnly||favs.includes(d.id)));
   const ix=selected?display.findIndex(d=>d.id===selected.id):-1;
@@ -209,7 +211,7 @@ function FlashForm({design,auth,onCancel,onDone}:{design:FlashDesign;auth?:boole
 }
 
 const local=(start:string,city:string)=>new Date(start).toLocaleString('sv-SE',{timeZone:studioZone(city)}).replace(' ','T').slice(0,16);
-const slotLabel=(start:string,city:string,duration?:number)=>date(start,city)+' · '+(duration?'с '+studioClock(start,city)+' до '+clock(new Date(Date.parse(start)+duration*60000).toISOString(),city):clock(start,city))+' · '+studioZoneLabel(city,start);
+const slotLabel=(start:string,city:string,duration?:number)=>date(start,city)+' · '+sessionTimeLabel(start,city,duration);
 const paymentLink=<a className="btn light" href="https://venmo.com/u/aleksorlove" target="_blank" rel="noreferrer">Оплатить в Venmo <ArrowUpRight size={17}/></a>;
 function ProofPicker({file,onSelect,busy}:{file?:File;onSelect:(file?:File)=>void;busy:boolean}){
   return <label className="upload-zone compact"><Upload size={17}/><span>{file?.name||'Выбрать скриншот оплаты'}</span><input aria-label="Скриншот оплаты Venmo" type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e=>onSelect(e.target.files?.[0])}/></label>;
@@ -231,7 +233,7 @@ export function FlashStudioCard({id,calendar,onBack,onUpdate}:{id:string;calenda
   </main>;
 }
 
-function BookingCard({booking:p,studio,calendar,onChange}:{booking:FlashBooking;studio:boolean;calendar:Project[];onChange:(p:FlashBooking)=>void}){
+function BookingCard({booking:p,studio,calendar,onChange}:{booking:FlashBooking;studio:boolean;calendar:Project[];onChange:(p:FlashBooking,background?:boolean)=>void}){
   const d=flashCatalog.find(x=>x.id===p.designId);
   const selectionOnly=!!d&&requiresFlashSelection(d)&&!!p.selection;
   const estimate=d?flashQuote(d,p.size,p.region,p.side):null;
@@ -239,8 +241,9 @@ function BookingCard({booking:p,studio,calendar,onChange}:{booking:FlashBooking;
   const [start,setStart]=useState(''),[confirm,setConfirm]=useState<'booking'|'move'>(),[price,setPrice]=useState(String(p.total??p.estimate??'')),[reason,setReason]=useState(''),[message,setMessage]=useState('');
   const [offering,setOffering]=useState<'session'|'move'>(),[moving,setMoving]=useState(false),[decision,setDecision]=useState<'decline'|'close'|'cancel'>(),[moveCity,setMoveCity]=useState(p.city),[moveFile,setMoveFile]=useState<File>();
   const [time,setTime]=useState(Date.now());
+  const bookingRequest=useRef(0),bookingId=useRef(p.id);bookingId.current=p.id;
   const [terms,setTerms]=useState(false),[newDates,setNewDates]=useState(false),[dateWish,setDateWish]=useState('');
-  const availability=useSlotAvailability('flash='+encodeURIComponent(p.id)+(p.move?'&move=1':''),!studio&&(p.status==='offered'||!!p.move?.slots));
+  const availability=useSlotAvailability('flash='+encodeURIComponent(p.id)+(p.move?'&move=1':''),!studio&&(p.status==='offered'||!!p.move?.slots?.length));
   const occupied=(s:string)=>availability.slots.find(slot=>slot.start===s)?.available===false;
   async function choose(s:string,kind:'booking'|'move'){
     const checked=await availability.refresh();
@@ -260,17 +263,13 @@ function BookingCard({booking:p,studio,calendar,onChange}:{booking:FlashBooking;
     const timer=window.setInterval(()=>setTime(Date.now()),15000);
     return ()=>window.clearInterval(timer);
   },[]);
-  useEffect(()=>{
-    let active=true;
-    async function refreshBooking(){
-      if(document.hidden||busy)return;
-      try{const r=await fetch('/api/flash?booking='+encodeURIComponent(p.id)+(studio?'&studio=1':''),{cache:'no-store'});if(!r.ok)return;const data=await r.json() as {bookings:FlashBooking[]};const latest=data.bookings[0];if(active&&latest&&JSON.stringify(latest)!==JSON.stringify(p))onChange(latest);}catch{}
-    }
-    const timer=setInterval(()=>void refreshBooking(),5000);window.addEventListener('focus',refreshBooking);
-    return()=>{active=false;clearInterval(timer);window.removeEventListener('focus',refreshBooking);};
-  },[p,studio,busy,onChange]);
+  useLiveRefresh(async()=>{
+    const revision=bookingRequest.current,id=p.id;
+    try{const r=await fetch('/api/flash?booking='+encodeURIComponent(id)+(studio?'&studio=1':''),{cache:'no-store'});if(!r.ok)return;const data=await r.json() as {bookings:FlashBooking[]};const latest=data.bookings[0];if(revision===bookingRequest.current&&bookingId.current===id&&latest&&JSON.stringify(latest)!==JSON.stringify(p))onChange(latest,true);}catch{}
+  },!busy);
   async function act(action:string,data:object={},image?:File){
     if(busy)return;
+    bookingRequest.current++;
     setBusy(true);setError('');
     try{
       onChange(await request(action,{id:p.id,studio,...data,...(image?{proof:await upload(image)}:{})}));
@@ -345,7 +344,7 @@ function BookingCard({booking:p,studio,calendar,onChange}:{booking:FlashBooking;
       </form>
     </Modal>}
     {p.move&&<div className="flash-summary"><h3>Перенос сеанса</h3><p>{cityName(p.move.city)} · {p.move.from} – {p.move.to}</p>
-      {studio?<button className="btn light" onClick={()=>{setError('');setOffering('move');}}>Предложить новое время</button>:p.move.slots?<div className="slot-options">{p.move.slots.map(s=><button key={s} className={occupied(s)?'slot-taken':''} disabled={busy||Date.parse(s)<=time||occupied(s)} onClick={()=>void choose(s,'move')}><CalendarDays size={18}/><span>{slotLabel(s,p.move!.city,p.duration)}{occupied(s)&&<small>Этот слот уже заняли</small>}</span></button>)}</div>:<p>Алекс предложит новые даты.</p>}
+      {studio?<button className="btn light" onClick={()=>{setError('');setOffering('move');}}>Предложить новое время</button>:p.move.slots?.length?<><div className="slot-options">{p.move.slots.map(s=><button key={s} className={occupied(s)?'slot-taken':''} disabled={busy||Date.parse(s)<=time||occupied(s)} onClick={()=>void choose(s,'move')}><CalendarDays size={18}/><span>{slotLabel(s,p.move!.city,p.duration)}{occupied(s)&&<small>Этот слот уже заняли</small>}</span></button>)}</div><button className="btn light" disabled={busy} onClick={()=>setNewDates(true)}>Ни один вариант не подходит</button></>:<p>Алекс предложит новые даты. Подтверждённая оплата сохраняется.</p>}
     </div>}
     {studio&&phase==='booked'&&!p.move&&p.appointment&&Date.parse(p.appointment)+(p.duration||0)*60000<=time&&<button className="btn light" disabled={busy} onClick={()=>act('complete')}>Отметить сеанс завершённым</button>}
     {studio&&phase==='submitted'&&<button className="btn light" onClick={()=>{setReason('');setError('');setDecision('decline');}}>Вежливо отказать</button>}

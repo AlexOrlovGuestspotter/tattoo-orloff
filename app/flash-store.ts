@@ -2,6 +2,8 @@ import {nextOrderNumber} from './order-number';
 import {flashCatalog,flashQuote,flashStatus,type FlashBooking} from './flash-data';
 import {closureDeadline,dayMs} from './project-inactivity';
 import type {Project} from './model';
+import {completePastFlash} from './session-lifecycle';
+import {studioZone} from './model';
 
 export const prefix='flash-booking:';
 export type FlashRecord={owner:string;booking:FlashBooking};
@@ -33,6 +35,7 @@ export function readFlash(data:string,now=Date.now()):FlashRecord{
     p.frozenAt=new Date(wait+7*dayMs).toISOString();
   }
   if(p.status==='frozen'&&now>=closureDeadline(p))p.status='closed';
+  completePastFlash(p,now);
   return record;
 }
 
@@ -41,11 +44,23 @@ export async function numberedFlash(db:D1Database,key:string,data:string){
   if(!saved.booking.orderNumber){
     const number=await nextOrderNumber(db,new Date());
     const row=await db.prepare("UPDATE settings SET data=json_set(data,'$.booking.orderNumber',?) WHERE id=? AND json_extract(data,'$.booking.orderNumber') IS NULL RETURNING data").bind(number,key).first<{data:string}>();
-    if(row)return readFlash(row.data).booking;
-    const current=await db.prepare('SELECT data FROM settings WHERE id=?').bind(key).first<{data:string}>();
-    if(current)return readFlash(current.data).booking;
+    if(row)data=row.data;
+    else{
+      const current=await db.prepare('SELECT data FROM settings WHERE id=?').bind(key).first<{data:string}>();
+      if(current)data=current.data;
+    }
   }
-  return readFlash(data).booking;
+  let original=data;
+  for(let attempt=0;attempt<2;attempt++){
+    const record=readFlash(original),p=record.booking;
+    if(p.status!=='completed'||JSON.parse(original).booking.status==='completed')return p;
+    const wrote=await db.prepare('UPDATE settings SET data=? WHERE id=? AND data=?').bind(JSON.stringify(record),key,original).run();
+    if(wrote.meta.changes)return p;
+    const row=await db.prepare('SELECT data FROM settings WHERE id=?').bind(key).first<{data:string}>();
+    if(!row)return readFlash(original).booking;
+    original=row.data;
+  }
+  return readFlash(original).booking;
 }
 
 export async function listFlash(db:D1Database,owner?:string){
@@ -79,11 +94,16 @@ export async function flashDashboardProjects(db:D1Database){
 }
 
 export async function advanceFlash(db:D1Database,now:number,send:(booking:FlashBooking,subject:string,text:string)=>Promise<void>){
-  const rows=await db.prepare("SELECT id,data FROM settings WHERE id GLOB 'flash-booking:*' AND json_extract(data,'$.booking.status') IN ('offered','priced','expired','frozen')").all<{id:string;data:string}>();
+  const rows=await db.prepare("SELECT id,data FROM settings WHERE id GLOB 'flash-booking:*' AND json_extract(data,'$.booking.status') IN ('offered','priced','expired','frozen','booked')").all<{id:string;data:string}>();
   let changed=0;
   for(const row of rows.results){
     const record=readFlash(row.data,now),p=record.booking;
     const previous=(JSON.parse(row.data) as FlashRecord).booking.status;
+    if(previous==='booked'&&p.status==='completed'){
+      const result=await db.prepare('UPDATE settings SET data=? WHERE id=? AND data=?').bind(JSON.stringify(record),row.id,row.data).run();
+      if(result.meta.changes)changed++;
+      continue;
+    }
     const wait=Date.parse(p.waitSince||'');
     const closes=closureDeadline(p);
     const warning=[3,10,20].find(days=>now>=closes-days*dayMs);
@@ -93,7 +113,7 @@ export async function advanceFlash(db:D1Database,now:number,send:(booking:FlashB
     if(p.history?.some(h=>h.id===id))continue;
     const text=event==='closed'?'Проект закрыт: истекли 3 месяца после заморозки.':
       event==='frozen'?'Проект заморожен после 7 дней без ответа. Его можно возобновить в карточке.':
-      event.startsWith('closing')?'Срок заморозки заканчивается. Возобнови проект, если хочешь продолжить.':
+      event.startsWith('closing')?'Проект будет закрыт '+new Intl.DateTimeFormat('ru-RU',{dateStyle:'long',timeZone:studioZone(p.city)}).format(closes)+'. Разморозь проект до этой даты, если хочешь продолжить.':
       event==='reminder'?'Проект будет заморожен завтра. Запроси новые даты, если хочешь продолжить.':
       'Предложение истекло. В карточке можно запросить новые даты.';
     p.history??=[];
@@ -106,5 +126,5 @@ export async function advanceFlash(db:D1Database,now:number,send:(booking:FlashB
 
 export async function trackFlash(db:D1Database,owner:string,number:string,email:string){
   const row=await db.prepare("SELECT data FROM settings WHERE id GLOB 'flash-booking:*' AND json_extract(data,'$.owner')=? AND json_extract(data,'$.booking.orderNumber')=? AND lower(trim(json_extract(data,'$.booking.email')))=? LIMIT 1").bind(owner,number,email).first<{data:string}>();
-  return row?readFlash(row.data).booking:null;
+  return row?numberedFlash(db,prefix+(JSON.parse(row.data) as FlashRecord).booking.id,row.data):null;
 }

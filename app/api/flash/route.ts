@@ -8,6 +8,7 @@ import {flashCatalog,flashQuote,flashDeposit,flashSizeBounds,requiresFlashSelect
 
 import {prefix,listFlash,numberedFlash,readFlash,type FlashRecord} from '../../flash-store';
 import {otherCityOnDay,sessionConflict} from '../../session-conflict';
+import {reopenedAppointment} from '../../session-lifecycle';
 const reject=(error:string,status=400)=>Response.json({error},{status});
 const respond=(data:unknown)=>Response.json(data,{headers:{'Cache-Control':'private, no-store'}});
 type RecordRow={id:string;data:string};
@@ -89,13 +90,8 @@ export async function POST(req:Request){
       'UPDATE reservations SET status=? WHERE project_id=? AND status=? AND EXISTS (SELECT 1 FROM settings WHERE id=? AND data=?)'
     ).bind(to,key,from,key,row.data);
 
-    if(b.action==='price'&&admin&&!p.paid&&['submitted','expired','ready','priced','proof_retry'].includes(p.status)){
-      const total=Number(b.total);
-      if(!Number.isSafeInteger(total)||total<100||total>20000)return reject('Укажи итоговую цену в долларах.');
-      Object.assign(p,{total,deposit:flashDeposit(total),status:'priced',slots:[],expires:new Date(Date.now()+72*3600000).toISOString()});
-      delete p.waitSince;delete p.rejection;
-      add('artist','Алекс утвердил цену, размер и расположение. Предложение действует 72 часа.');
-      send=notice('Цена Flash согласована','Алекс подтвердил размер и расположение. Итоговая цена — $'+total+'. Открой заявку, чтобы отправить депозит.');
+    if(b.action==='price'&&admin){
+      return reject('Стоимость флеша рассчитывается сайтом. Укажи длительность и предложи даты, не изменяя цену.',409);
     }else if(b.action==='proof'&&client&&['priced','proof_retry'].includes(p.status)){
       if(b.expires!==p.expires)return reject('Цена обновилась. Открой предложение заново.',409);
       const proof=params(b.proof,80);
@@ -162,6 +158,10 @@ export async function POST(req:Request){
       delete p.selected;delete p.proof;delete p.accepted;
       add('artist',reason);
       send=notice('Подтверждение депозита Flash отклонено',reason+' Прикрепи новый скриншот в карточке заявки.'+(reservation?' Удержание времени снято.':''));
+    }else if(b.action==='newDates'&&client&&p.status==='booked'&&p.move?.confirmed&&p.move.slots?.length){
+      p.move.slots=[];
+      add('client','Предложенные даты переноса не подходят. Клиент запросил новые варианты.'+(params(b.text,1600)?' Пожелания: '+params(b.text,1600):''));
+      send=notice('Новый раунд дат переноса Flash','Предложи от одного до трёх новых вариантов. Оплата переноса остаётся подтверждённой.','a.bolotskih@gmail.com',true);
     }else if(b.action==='newDates'&&client&&['offered','expired','ready','frozen'].includes(p.status)){
       p.status=p.paid?'ready':'submitted';
       p.slots=[];
@@ -211,6 +211,7 @@ export async function POST(req:Request){
       p.slots=[];p.status='ready';add('artist',reason);
       send=notice('Сеанс Flash отменён',reason+' Алекс сможет предложить новые даты.');
     }else if(b.action==='restore'&&admin&&p.status==='completed'&&p.appointment&&p.completedAt&&Date.now()-Date.parse(p.completedAt)<7*86400000){
+      p.completionReopenedFor=reopenedAppointment(p.appointment,new Date(Date.parse(p.appointment)+(p.duration||0)*60000).toISOString());
       p.status='booked';delete p.completedAt;add('system','Мастер отменил отметку о завершении сеанса.');
     }else if(b.action==='complete'&&admin&&p.status==='booked'&&!p.move&&p.appointment&&p.duration&&Date.parse(p.appointment)+p.duration*60000<=Date.now()){
       p.status='completed';p.completedAt=now;add('artist','Сеанс завершён.');

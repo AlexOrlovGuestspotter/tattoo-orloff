@@ -4,6 +4,7 @@ import {cities,localSessionTime,fitsStudioHours,studioHoursError} from '../../mo
 import {manualPrefix,type ManualEvent} from '../../manual-calendar';
 import {listFlash,calendarProject} from '../../flash-store';
 import type {Project} from '../../model';
+import {currentProject} from '../../session-lifecycle';
 import {otherCityOnDay,sessionConflict} from '../../session-conflict';
 const reply=(data:unknown,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'private, no-store'}});
 export async function GET(){
@@ -11,7 +12,7 @@ export async function GET(){
   if(!user||!isStudioOwner(user))return reply({error:'Доступ только мастеру.'},403);
   const rows=await env.DB!.prepare("SELECT data FROM settings WHERE id GLOB 'manual-calendar:*'").all<{data:string}>();
   const custom=await env.DB!.prepare('SELECT data FROM projects').all<{data:string}>();
-  return reply({events:rows.results.map(row=>JSON.parse(row.data) as ManualEvent).filter(event=>event.status==='confirmed'),bookings:[...custom.results.map(row=>JSON.parse(row.data) as Project),...(await listFlash(env.DB!)).map(calendarProject)]});
+  return reply({events:rows.results.map(row=>JSON.parse(row.data) as ManualEvent).filter(event=>event.status==='confirmed'),bookings:[...await Promise.all(custom.results.map(row=>currentProject(env.DB!,row.data))),...(await listFlash(env.DB!)).map(calendarProject)]});
 }
 export async function POST(req:Request){
   const user=await getChatGPTUser();

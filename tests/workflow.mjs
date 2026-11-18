@@ -320,3 +320,79 @@ const replacementManual=await manualAction(owner,{...manualData,start:at('14:00'
 currentUser=owner;const events=(await (await calendarApi.GET()).json()).events;assert.equal(events.some(e=>e.id===lateDM.id),false);assert.equal(events.some(e=>e.id===manual.id),true);
 assert.equal(sql("SELECT status FROM reservations WHERE project_id=?",['flash-booking:'+flashNew.id]).results[0].status,'confirmed');
 console.log('PASS: slots-first fixed-price Flash flow, terms and screenshot gate, fresh private availability, unrestricted date-round requests, manual calendar CRUD, working hours, city lock and shared overlap checks. No external email or payments.');
+
+// Regression tests for the six issues found in the full booking audit.
+{
+const lifecycle=load('app/session-lifecycle.ts'),flashStore=load('app/flash-store.ts');
+for(const [city,start,end,beforeMidnight,midnight] of [
+ ['Boston','2026-11-14T15:00:00Z','2026-11-14T18:00:00Z','2026-11-15T04:59:59Z','2026-11-15T05:00:00Z'],
+ ['Seattle','2027-07-14T17:00:00Z','2027-07-14T19:00:00Z','2027-07-15T06:59:59Z','2027-07-15T07:00:00Z'],
+ ['Boston','2027-03-13T15:00:00Z','2027-03-13T18:00:00Z','2027-03-14T04:59:59Z','2027-03-14T05:00:00Z'],
+]){
+ const project={...p,status:'booked',reschedule:undefined,rebookingRequired:false,appointment:{start,end,city},history:[]};
+ assert.equal(lifecycle.completePastProject(project,Date.parse(beforeMidnight)),false);
+ assert.equal(lifecycle.completePastProject(project,Date.parse(midnight)),true);
+ assert.equal(project.completedAt,new Date(midnight).toISOString());assert.equal(project.status,'completed');
+ assert.equal(lifecycle.completePastProject(project,Date.parse(midnight)+1000),false);assert.equal(project.history.length,1);
+ const fb={...flashNew,status:'booked',city,appointment:start,duration:(Date.parse(end)-Date.parse(start))/60000,move:undefined,history:[]};
+ assert.equal(lifecycle.completePastFlash(fb,Date.parse(beforeMidnight)),false);
+ assert.equal(lifecycle.completePastFlash(fb,Date.parse(midnight)),true);assert.equal(fb.completedAt,new Date(midnight).toISOString());
+ assert.equal(lifecycle.completePastFlash(fb,Date.parse(midnight)+1000),false);assert.equal(fb.history.length,1);
+}
+const oldAppointment={start:'2026-01-10T15:00:00Z',end:'2026-01-10T18:00:00Z',city:'Boston'};
+for(const status of ['ready','closed','declined','frozen','completed'])assert.equal(lifecycle.completePastProject({...p,status,appointment:oldAppointment}),false);
+assert.equal(lifecycle.completePastProject({...p,status:'booked',appointment:oldAppointment,reschedule:{from:'2026-01-11',to:'2026-01-12'}}),false);
+assert.equal(lifecycle.completePastFlash({...flashNew,status:'booked',appointment:oldAppointment.start,duration:180,move:{confirmed:true}}),false);
+assert.equal(lifecycle.completePastFlash({...flashNew,status:'booked',appointment:'invalid',move:undefined}),false);
+let oldProject={...p,id:crypto.randomUUID(),status:'booked',appointment:oldAppointment,reschedule:undefined,rebookingRequired:false,history:[],mail:[]};
+sql('INSERT INTO projects(id,user_id,data,updated_at) VALUES(?,?,?,?)',[oldProject.id,client.userId,JSON.stringify(oldProject),oldProject.updated]);
+assert.equal((await request(client)).d.projects.find(x=>x.id===oldProject.id).status,'completed');
+assert.equal(JSON.parse(sql('SELECT data FROM projects WHERE id=?',[oldProject.id]).results[0].data).status,'completed');
+await request(client);assert.equal(JSON.parse(sql('SELECT data FROM projects WHERE id=?',[oldProject.id]).results[0].data).history.length,1);
+const recentStart=localTime(new Date(Date.now()-2*86400000).toISOString().slice(0,10)+'T12:00','Boston');
+const recentEnd=new Date(Date.parse(recentStart)+120*60000).toISOString();
+let reopened={...p,id:crypto.randomUUID(),status:'completed',completedAt:new Date(Date.now()-86400000).toISOString(),appointment:{start:recentStart,end:recentEnd,city:'Boston'},reschedule:undefined,history:[],mail:[]};
+sql('INSERT INTO projects(id,user_id,data,updated_at) VALUES(?,?,?,?)',[reopened.id,client.userId,JSON.stringify(reopened),reopened.updated]);
+reopened=await act(owner,reopened.id,'restore_completed');
+assert.equal((await request(client)).d.projects.find(x=>x.id===reopened.id).status,'booked');
+assert.equal(lifecycle.completePastProject({...reopened,appointment:oldAppointment},Date.now()),true);
+const oldFlash={...flashNew,id:crypto.randomUUID(),status:'booked',appointment:oldAppointment.start,duration:180,move:undefined,history:[]};
+sql('INSERT INTO settings(id,data) VALUES(?,?)',['flash-booking:'+oldFlash.id,JSON.stringify({owner:client.userId,booking:oldFlash})]);
+assert.equal((await flashStore.numberedFlash(DB,'flash-booking:'+oldFlash.id,sql('SELECT data FROM settings WHERE id=?',['flash-booking:'+oldFlash.id]).results[0].data)).status,'completed');
+assert.equal(JSON.parse(sql('SELECT data FROM settings WHERE id=?',['flash-booking:'+oldFlash.id]).results[0].data).booking.status,'completed');
+const recentFlash={...oldFlash,id:crypto.randomUUID(),appointment:recentStart,status:'completed',completedAt:reopened.updated};
+sql('INSERT INTO settings(id,data) VALUES(?,?)',['flash-booking:'+recentFlash.id,JSON.stringify({owner:client.userId,booking:recentFlash})]);
+await flashAction(owner,recentFlash.id,'restore');currentUser=client;
+assert.equal((await (await flashApi.GET(new Request('http://local/api/flash?booking='+recentFlash.id))).json()).bookings[0].status,'booked');
+for(const paidFee of [false,true]){
+ const moved={...flashNew,id:crypto.randomUUID(),status:'booked',move:{city:'Boston',from:qaDay,to:qaDay,feeDue:paidFee,confirmed:true,proof:paidFee?proof.id:undefined,slots:[localTime(at('18:00'),'Boston')],address:'QA studio'}};
+ sql('INSERT INTO settings(id,data) VALUES(?,?)',['flash-booking:'+moved.id,JSON.stringify({owner:client.userId,booking:moved})]);
+ const nextRound=await flashAction(client,moved.id,'newDates',{text:'Другие даты, пожалуйста'});
+ assert.equal(nextRound.status,'booked');assert.equal(nextRound.appointment,moved.appointment);assert.equal(nextRound.paid,moved.paid);
+ assert.equal(nextRound.move.confirmed,true);assert.equal(nextRound.move.proof,moved.move.proof);assert.equal(nextRound.move.feeDue,paidFee);assert.equal(nextRound.move.slots.length,0);
+ assert.equal(nextRound.total,moved.total);assert.equal(nextRound.deposit,moved.deposit);
+ await flashAction(client,moved.id,'bookMove',{start:moved.move.slots[0]},400);
+}
+const warnBooking={...flashNew,id:crypto.randomUUID(),status:'frozen',appointment:undefined,selected:undefined,move:undefined,frozenAt:'2027-01-31T18:00:00.000Z',waitSince:'2027-01-24T18:00:00.000Z',history:[]};
+sql('INSERT INTO settings(id,data) VALUES(?,?)',['flash-booking:'+warnBooking.id,JSON.stringify({owner:client.userId,booking:warnBooking})]);
+const warningTexts=[];
+for(const days of [20,10,3]){
+ const moment=Date.parse('2027-04-30T18:00:00Z')-days*86400000;
+ const send=async(booking,subject,text)=>{if(booking.id===warnBooking.id)warningTexts.push(text)};
+ await flashStore.advanceFlash(DB,moment,send);const count=warningTexts.length;await flashStore.advanceFlash(DB,moment,send);assert.equal(warningTexts.length,count);
+}
+assert.equal(warningTexts.length,3);for(const text of warningTexts)assert.match(text,/30 апреля 2027/);
+const newFixed=await (await selectAdventure({selection:selectedAsset.id})).json();
+const beforeOverride=sql('SELECT data FROM settings WHERE id=?',['flash-booking:'+newFixed.booking.id]).results[0].data;
+await flashAction(owner,newFixed.booking.id,'price',{total:1234},409);
+assert.equal(sql('SELECT data FROM settings WHERE id=?',['flash-booking:'+newFixed.booking.id]).results[0].data,beforeOverride);
+const {sessionTimeLabel}=load('app/session-format.ts');
+for(const [city,winter,summer] of [['Boston','EST','EDT'],['Chicago','CST','CDT'],['Denver','MST','MDT'],['Seattle','PST','PDT']]){
+ for(const [day,zone] of [['2027-01-20',winter],['2027-07-20',summer]]){
+  const start=localTime(day+'T13:00',city);
+  assert.equal(sessionTimeLabel(start,city,120).replace(/\s/g,' '),'с 1 pm до 3 pm '+zone);
+  assert.equal(sessionTimeLabel(start,city).replace(/\s/g,' '),'1 pm '+zone);
+ }
+}
+console.log('PASS: automatic completion and persistence, studio midnight and DST, explicit restoration and reschedule exceptions, new rounds of Flash move dates without recharging, exact closure dates with deduplication, fixed-price mutation blocked, and a single EST/EDT/CST/CDT/MST/MDT/PST/PDT label.');
+}
