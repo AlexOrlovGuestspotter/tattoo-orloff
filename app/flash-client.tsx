@@ -2,6 +2,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {ArrowLeft,ArrowRight,Heart,X,CalendarDays,Check,Upload,PenLine,ArrowUpRight} from 'lucide-react';
 import {BodyMap,CityPicker,SizePicker,PeriodCalendar} from './intake-controls';
+import {PeriodDisclosure} from './period-disclosure';
 import {Marker} from './placement-marker';
 import {FlashSelection,type SelectionPaths} from './flash-selection';
 import {findBodyZone,type BodySide} from './body-zones';
@@ -175,9 +176,9 @@ function FlashForm({design,auth,onCancel,onDone}:{design:FlashDesign;auth?:boole
       <h2>Где и когда тебе удобно?</h2>
       <CityPicker value={city} onChange={next=>setDraft(x=>({...x,city:next,dateStart:'',dateEnd:''}))}/>
       <p className="fine">Бостон — основной город Алекса.</p>
-      <details className="creative-details" open={dateStart?true:undefined}><summary>Когда тебе удобно?</summary>
+      <PeriodDisclosure hasSelection={!!dateStart}>
         {city?<PeriodCalendar key={city} city={city} start={dateStart} end={dateEnd} onChange={(from,to)=>setDraft(x=>({...x,dateStart:from,dateEnd:to}))}/>:<p>Сначала выбери город.</p>}
-      </details>
+      </PeriodDisclosure>
       <h2>Место и размер.</h2>
       <BodyMap flash region={region} side={side} onChange={(zone,nextSide)=>setDraft(x=>({...x,region:zone?.id||'',side:nextSide}))}/>
       <SizePicker value={size} onChange={n=>set('size',n)} min={min} max={max} showPrice={false}/>

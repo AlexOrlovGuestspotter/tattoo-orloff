@@ -1,0 +1,16 @@
+.period-disclosure{margin:24px 0;border:1px solid #c6c6b9;border-radius:8px;background:#f2f0e6;overflow:hidden}
+.period-disclosure-toggle{width:100%;display:flex;align-items:center;gap:12px;text-align:left;padding:17px 18px;color:var(--ink);cursor:pointer;min-height:78px;transition:background-color .2s}
+.period-disclosure-toggle:hover{background:#e9e6d9}
+.period-disclosure-toggle:focus-visible{outline:3px solid var(--orange);outline-offset:-4px;border-radius:8px}
+.period-disclosure-toggle>span{display:grid;gap:5px;min-width:0}
+.period-disclosure-toggle strong{font-size:15px;line-height:1.3}
+.period-disclosure-toggle small{font-size:12px;line-height:1.3;color:var(--muted);font-weight:400}
+.period-disclosure-chevron{margin-left:auto;transition:transform .32s ease;flex-shrink:0}
+.period-disclosure.is-open .period-disclosure-chevron{transform:rotate(180deg)}
+.period-disclosure-panel{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .35s cubic-bezier(.2,.7,.2,1),opacity .25s ease}
+.period-disclosure.is-open .period-disclosure-panel{grid-template-rows:1fr;opacity:1}
+.period-disclosure-content{min-height:0;overflow:hidden}
+.period-disclosure-body{padding:0 16px 16px;transform:translateY(-10px);transition:transform .35s ease}
+.period-disclosure.is-open .period-disclosure-body{transform:translateY(0)}
+@media(prefers-reduced-motion:reduce){.period-disclosure-panel,.period-disclosure-chevron,.period-disclosure-body{transition:none}}
+@media(max-width:600px){.period-disclosure-toggle{padding:16px 12px}.period-disclosure-body{padding:0 10px 12px}}
