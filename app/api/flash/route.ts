@@ -20,8 +20,9 @@ export async function GET(req:Request){
   const db=env.DB!;
   const studio=admin&&new URL(req.url).searchParams.get('studio')==='1';
   const id=new URL(req.url).searchParams.get('booking');
-  if(id&&studio){
+  if(id){
     const row=await db.prepare('SELECT data FROM settings WHERE id=?').bind(prefix+id).first<RecordRow>();
+    if(!row||readFlash(row.data).owner!==user.userId&&!studio)return reject('Заявка не найдена.',404);
     return respond({bookings:row?[await numberedFlash(db,prefix+id,row.data)]:[],admin});
   }
   return respond({bookings:await listFlash(db,studio?undefined:user.userId),admin});
@@ -53,7 +54,8 @@ export async function POST(req:Request){
       const dateStart=params(b.dateStart,10),dateEnd=params(b.dateEnd,10);
       if((dateStart||dateEnd)&&(!validDay(dateStart)||!validDay(dateEnd)||dateStart<studioDay(new Date(),city)||dateEnd<=dateStart))return reject('Укажи корректный диапазон будущих дат.');
       const total=flashQuote(design,size,region,side);
-      const booking:FlashBooking={id,designId:design.id,name,email,city,size,region,side,detail:params(b.detail,1600),motif,estimate:total,total:null,deposit:null,status:'submitted',slots:[],updated:new Date().toISOString(),...(mark?{mark}:{}),...(photo?{photo}:{}),...(selection?{selection}:{}),...(dateStart?{dateStart,dateEnd}:{})};
+      if(total===null)return reject('Для этого дизайна пока недоступен автоматический расчёт.');
+      const booking:FlashBooking={id,designId:design.id,name,email,city,size,region,side,detail:params(b.detail,1600),motif,estimate:total,total,deposit:flashDeposit(total),status:'submitted',slots:[],updated:new Date().toISOString(),...(mark?{mark}:{}),...(photo?{photo}:{}),...(selection?{selection}:{}),...(dateStart?{dateStart,dateEnd}:{})};
       const storageKey=prefix+id;
       const existing=await db.prepare('SELECT data FROM settings WHERE id=?').bind(storageKey).first<RecordRow>();
       if(existing){
@@ -102,8 +104,9 @@ export async function POST(req:Request){
       p.proof=proof;p.accepted=now;p.status='review';delete p.rejection;
       add('client','Клиент подтвердил цену, размер и расположение и отправил скриншот депозита.');
       send=notice('Скриншот депозита Flash','Клиент подтвердил условия. Проверь депозит и предложи даты.','a.bolotskih@gmail.com',true);
-    }else if(b.action==='offer'&&admin&&p.paid&&['expired','offered','ready','dates'].includes(p.status)){
-      const total=p.total;
+    }else if(b.action==='offer'&&admin&&['submitted','priced','proof_retry','expired','offered','ready','dates'].includes(p.status)){
+      const design=flashCatalog.find(d=>d.id===p.designId);
+      const total=p.paid?p.total:design?flashQuote(design,p.size,p.region,p.side):p.total;
       const duration=Number(b.duration),address=params(b.address,500);
       if(total===null||!Number.isSafeInteger(total)||total<100||total>20000)return reject('Укажи итоговую цену в долларах.');
       if(!sessionDurations.includes(duration)||!address)return reject('Укажи длительность и адрес.');
@@ -113,13 +116,14 @@ export async function POST(req:Request){
       if(issue)return reject(issue,409);
       Object.assign(p,{total,deposit:flashDeposit(total),duration,address,slots,status:'offered',expires:new Date(Date.now()+72*3600000).toISOString()});
       delete p.waitSince;
-      add('artist','Депозит получен. Алекс отправил варианты времени на утверждение.');
-      send=notice('Алекс предложил даты для Flash','Депозит получен. Открой заявку и подтверди удобное время в течение 72 часов.');
+      add('artist','Алекс готов выполнить татуировку и отправил варианты времени. Длительность: '+duration+' мин. Стоимость татуировки: $'+total+'.');
+      send=notice('Алекс предложил даты для Flash','Открой заявку, выбери время и отправь скриншот депозита в течение 72 часов.');
     }else if(b.action==='proof'&&client&&p.status==='offered'){
       if(b.expires!==p.expires)return reject('Предложение обновилось. Открой заявку заново.',409);
       const start=params(b.start,80),proof=params(b.proof,80);
       if(!p.slots.includes(start)||Date.parse(start)<=Date.now()||!p.duration)return reject('Выбери доступное время из предложения.',409);
       if(!p.paid&&!await ownedImage(db,proof,user.userId))return reject('Приложи скриншот оплаты.');
+      if(!p.paid&&b.acceptTerms!==true)return reject('Подтверди согласие с условиями записи перед отправкой скриншота.');
       if(Date.parse(p.expires||'')<=Date.now())return reject('Предложение истекло. Запроси новые даты.',409);
       const end=new Date(Date.parse(start)+p.duration*60000).toISOString();
       const status=p.paid?'confirmed':'flash_hold';
@@ -153,14 +157,16 @@ export async function POST(req:Request){
       const reason=params(b.reason,1600);
       if(!reason)return reject('Укажи причину и что клиенту сделать дальше.');
       if(p.selected)reservation=updateReservation('flash_hold','cancelled');
-      p.rejection=reason;p.status='proof_retry';p.slots=[];
+      p.rejection=reason;p.status=p.selected?'offered':'proof_retry';
+      if(p.selected)p.expires=new Date(Date.now()+72*3600000).toISOString();
       delete p.selected;delete p.proof;delete p.accepted;
       add('artist',reason);
       send=notice('Подтверждение депозита Flash отклонено',reason+' Прикрепи новый скриншот в карточке заявки.'+(reservation?' Удержание времени снято.':''));
-    }else if(b.action==='newDates'&&client&&['expired','ready','frozen'].includes(p.status)){
+    }else if(b.action==='newDates'&&client&&['offered','expired','ready','frozen'].includes(p.status)){
       p.status=p.paid?'ready':'submitted';
+      p.slots=[];
       delete p.waitSince;delete p.frozenAt;delete p.expires;
-      add('client','Клиент запросил новые даты.');
+      add('client','Ни один вариант не подходит. Клиент запросил новые даты.'+(params(b.text,1600)?' Пожелания: '+params(b.text,1600):''));
       send=notice('Клиент Flash запросил новые даты','Открой заявку и предложи свободные даты.','a.bolotskih@gmail.com',true);
     }else if(b.action==='reschedule'&&client&&p.status==='booked'&&p.appointment&&!p.move){
       const remaining=Date.parse(p.appointment)-Date.now(),city=params(b.city,100),from=params(b.from,10),to=params(b.to,10);

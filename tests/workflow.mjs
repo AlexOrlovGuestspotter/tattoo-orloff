@@ -279,3 +279,44 @@ assert.equal((await assetRoute.GET(new Request('http://local/api/assets?id='+sel
 currentUser=stranger;
 assert.equal((await assetRoute.GET(new Request('http://local/api/assets?id='+selectedAsset.id))).status,403);
 console.log('PASS: Adventure Time requires an owned selection image, preserves separate body marks, prices the whole composition, and delivers private annotations to the artist.');
+
+const calendarApi=load('app/api/calendar/route.ts'),availabilityApi=load('app/api/availability/route.ts');
+async function flashAction(who,id,action,data={},status=200){currentUser=who;const r=await flashApi.POST(new Request('http://local/api/flash',{method:'POST',body:JSON.stringify({id,action,...data})}));const result=await r.json();assert.equal(r.status,status,JSON.stringify(result));return result.booking||result;}
+async function manualAction(who,data,status=200){currentUser=who;const r=await calendarApi.POST(new Request('http://local/api/calendar',{method:'POST',body:JSON.stringify(data)}));const result=await r.json();assert.equal(r.status,status,JSON.stringify(result));return result.event||result;}
+async function availability(who,query,status=200){currentUser=who;const r=await availabilityApi.GET(new Request('http://local/api/availability?'+query));const result=await r.json();assert.equal(r.status,status);return result;}
+const qaDay=new Date(Date.now()+400*86400000).toISOString().slice(0,10),at=t=>qaDay+'T'+t;
+const manualData={action:'save',title:'DM booking',name:'QA DM client',city:'Boston',address:'QA studio',start:at('12:00'),duration:120,notes:'Offsite booking'};
+await manualAction(client,manualData,403);
+currentUser=client;assert.equal((await calendarApi.GET()).status,403);
+await manualAction(owner,{...manualData,start:at('20:00'),duration:240},400);
+let manual=await manualAction(owner,manualData);
+assert.equal(manual.start,localTime(at('12:00'),'Boston'));
+await manualAction(owner,{...manualData,start:at('13:00')},409);
+await manualAction(owner,{...manualData,start:at('17:00'),city:'Seattle'},409);
+let flashNew=await flashAction(owner,selectedBooking.id,'offer',{slots:[at('14:00'),at('16:00'),at('18:00')],duration:120,address:'QA studio',total:9999});
+assert.equal(flashNew.total,450);assert.equal(flashNew.deposit,100);assert.equal(flashNew.status,'offered');assert.ok(!flashNew.paid);
+await flashAction(owner,flashNew.id,'offer',{slots:[at('13:00')],duration:120,address:'QA studio'},409);
+assert.equal((await availability(client,'flash='+flashNew.id)).slots.every(slot=>slot.available),true);
+await availability(stranger,'flash='+flashNew.id,404);
+await availability(null,'flash='+flashNew.id,401);
+flashNew=await flashAction(client,flashNew.id,'newDates',{text:'Other dates please'});assert.equal(flashNew.status,'submitted');assert.equal(flashNew.slots.length,0);assert.match(flashNew.history[0].text,/Other dates/);
+flashNew=await flashAction(owner,flashNew.id,'offer',{slots:[at('14:00'),at('16:00'),at('18:00')],duration:120,address:'QA studio'});
+let lateDM=await manualAction(owner,{...manualData,start:at('14:00')});
+const checked=await availability(client,'flash='+flashNew.id);
+assert.equal(checked.slots[0].available,false);assert.equal(checked.slots[1].available,true);assert.deepEqual(Object.keys(checked.slots[0]).sort(),['available','reason','start']);
+await flashAction(client,flashNew.id,'proof',{start:flashNew.slots[0],expires:flashNew.expires,proof:proof.id,acceptTerms:true},409);
+await flashAction(client,flashNew.id,'proof',{start:flashNew.slots[1],expires:flashNew.expires,acceptTerms:true},400);
+await flashAction(client,flashNew.id,'proof',{start:flashNew.slots[1],expires:flashNew.expires,proof:proof.id},400);
+flashNew=await flashAction(client,flashNew.id,'proof',{start:flashNew.slots[1],expires:flashNew.expires,proof:proof.id,acceptTerms:true});
+assert.equal(flashNew.status,'review');assert.ok(flashNew.selected);assert.ok(!flashNew.appointment);assert.ok(!flashNew.paid);
+await manualAction(owner,{...manualData,start:at('17:00')},409);
+await flashAction(client,flashNew.id,'confirmDeposit',{},409);
+flashNew=await flashAction(owner,flashNew.id,'confirmDeposit');assert.equal(flashNew.status,'booked');assert.equal(flashNew.appointment,localTime(at('16:00'),'Boston'));assert.equal(flashNew.paid,true);assert.match(flashNew.history[0].text,/С нетерпением/);
+await manualAction(owner,{...manualData,start:at('17:00')},409);
+manual=await manualAction(owner,{...manualData,id:manual.id,start:at('08:00')});
+assert.equal(manual.start,localTime(at('08:00'),'Boston'));
+await manualAction(owner,{action:'cancel',id:lateDM.id});
+const replacementManual=await manualAction(owner,{...manualData,start:at('14:00')});assert.ok(replacementManual.id);
+currentUser=owner;const events=(await (await calendarApi.GET()).json()).events;assert.equal(events.some(e=>e.id===lateDM.id),false);assert.equal(events.some(e=>e.id===manual.id),true);
+assert.equal(sql("SELECT status FROM reservations WHERE project_id=?",['flash-booking:'+flashNew.id]).results[0].status,'confirmed');
+console.log('PASS: slots-first fixed-price Flash flow, terms and screenshot gate, fresh private availability, unrestricted date-round requests, manual calendar CRUD, working hours, city lock and shared overlap checks. No external email or payments.');

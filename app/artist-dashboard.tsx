@@ -26,7 +26,7 @@ export function ArtistDashboard({projects,onOpen}:{projects:Project[];onOpen:(p:
       </button>
     </div>
     <section id="artist-calendar-panel" className="artist-calendar-panel" aria-label="Календарь сеансов" hidden={!calendarOpen}>
-      {calendarOpen&&<ArtistCalendar projects={projects} onOpen={onOpen}/>}
+      {calendarOpen&&<ArtistCalendar projects={projects} onOpen={onOpen} editable/>}
     </section>
     <section className="artist-projects-section" aria-label="Проекты клиентов">
     <nav className="artist-stages" aria-label="Этапы проектов">

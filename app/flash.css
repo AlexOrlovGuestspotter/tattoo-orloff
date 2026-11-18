@@ -77,3 +77,4 @@
 .flash-selected-characters a{display:block}
 .flash-selected-characters img{display:block;width:100%;max-height:500px;object-fit:contain;background:#fffdf8;border:1px solid #c6bdaf;margin:8px 0}
 @media(max-width:600px){.flash-selection-toolbar button{font-size:.85rem;padding:8px}.flash-selection-viewport{height:340px}.adventure-application .form-panel{padding-inline:16px}}
+ .slot-taken{color:#b42318!important;text-decoration:line-through;text-decoration-color:#c92a2a;text-decoration-thickness:2px;opacity:1!important}.slot-taken small{display:block;text-decoration:none;color:#b42318}.slot-error{color:#b42318}

@@ -1,5 +1,8 @@
 import {useState} from 'react';
 import {defaultStudioAddress,durationLabel,studioDay,studioZone,studioClock,studioZoneLabel,type Project} from './model';
+import {useManualCalendar} from './calendar-client';
+import {ManualCalendarForm} from './manual-calendar-form';
+import {manualPrefix,type ManualEvent} from './manual-calendar';
 
 const monthTitle=new Intl.DateTimeFormat('ru-RU',{month:'long',year:'numeric',timeZone:'UTC'});
 const dayTitle=new Intl.DateTimeFormat('ru-RU',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
@@ -7,11 +10,15 @@ const iso=(d:Date)=>d.toISOString().slice(0,10);
 const monthAt=(base:string,offset=0)=>new Date(Date.UTC(Number(base.slice(0,4)),Number(base.slice(5,7))-1+offset,1));
 type Entry={project:Project;appointment:NonNullable<Project['appointment']>;start:number;end:number;label:string};
 
-export function ArtistCalendar({projects,onOpen,onPick}:{projects:Project[];onOpen:(project:Project)=>void;onPick?:(day:string)=>void}){
+export function ArtistCalendar({projects,onOpen,onPick,editable=false}:{projects:Project[];onOpen:(project:Project)=>void;onPick?:(day:string)=>void;editable?:boolean}){
   const today=studioDay(new Date(),'Boston');
   const [month,setMonth]=useState(today),[day,setDay]=useState('');
+  const manual=useManualCalendar();
+  const [editing,setEditing]=useState<ManualEvent|true>();
+  const open=(project:Project)=>{if(project.id.startsWith(manualPrefix)){if(editable)setEditing(manual.events.find(e=>e.id===project.id));}else onOpen(project);};
+  const editor=editing&&<ManualCalendarForm event={editing===true?undefined:editing} day={day||today} onClose={()=>setEditing(undefined)} onSaved={()=>{setEditing(undefined);void manual.refresh();}}/>;
   const grouped=new Map<string,Entry[]>();
-  for(const project of projects){
+  for(const project of new Map([...projects,...manual.projects].map(project=>[project.id,project])).values()){
     const appointment=project.appointment;
     if(!appointment||!['booked','completed'].includes(project.status)&&project.flashStatus!=='Проверка депозита')continue;
     const startDate=new Date(appointment.start),endDate=new Date(appointment.end);
@@ -27,6 +34,7 @@ export function ArtistCalendar({projects,onOpen,onPick}:{projects:Project[];onOp
   }
   for(const entries of grouped.values())entries.sort((a,b)=>a.start-b.start||a.end-b.end);
   if(!day)return <>
+    {editable&&<button type="button" className="btn light" onClick={()=>setEditing(true)}>Добавить запись</button>}{manual.error&&<p role="alert">{manual.error}</p>}{editor}
     <div className="cal-tools">
       <button type="button" className="btn light" onClick={()=>setMonth(iso(monthAt(month,-1)))} aria-label="Предыдущий месяц">‹</button>
       <button type="button" className="btn light" onClick={()=>setMonth(iso(monthAt(month,1)))} aria-label="Следующий месяц">›</button>
@@ -66,6 +74,7 @@ export function ArtistCalendar({projects,onOpen,onPick}:{projects:Project[];onOp
   });
   const moveDay=(offset:number)=>{const next=new Date(day+'T12:00:00Z');next.setUTCDate(next.getUTCDate()+offset);setDay(iso(next));};
   return <>
+    {editable&&<button type="button" className="btn light" onClick={()=>setEditing(true)}>Добавить запись на этот день</button>}{manual.error&&<p role="alert">{manual.error}</p>}{editor}
     <div className="cal-tools">
       <button type="button" className="btn light" onClick={()=>{setDay('')}}>К месяцам</button>
       <button type="button" className="btn light" onClick={()=>moveDay(-1)} aria-label="Предыдущий день">‹</button>
@@ -78,7 +87,7 @@ export function ArtistCalendar({projects,onOpen,onPick}:{projects:Project[];onOp
     <div className="cal-day-scroll" tabIndex={0} role="region" aria-label="Расписание с 8 am до 10 pm"><div className="cal-timeline" style={{height:(lastHour-firstHour)*48+32}}>
       {Array.from({length:lastHour-firstHour+1},(_,i)=>{const hour=firstHour+i;return <div className="cal-hour" key={i} style={{top:i*48+10}}><span>{hour%12||12} {hour<12?'am':'pm'}</span></div>})}
       <div className="cal-event-track">{positioned.map(e=><button type="button" key={e.project.id} className="cal-event"
-        onClick={()=>onOpen(e.project)} style={{top:(e.start-firstHour*60)*.8+10,height:Math.max(24,(e.end-e.start)*.8-2),left:(e.lane/lanes.length*100)+'%',width:(100/lanes.length)+'%'}}>
+        onClick={()=>open(e.project)} style={{top:(e.start-firstHour*60)*.8+10,height:Math.max(24,(e.end-e.start)*.8-2),left:(e.lane/lanes.length*100)+'%',width:(100/lanes.length)+'%'}}>
         <strong>{e.project.title||'Идея без названия'}</strong>{e.project.flashStatus==='Проверка депозита'&&<small>Удерживается до проверки депозита</small>}<small>{e.project.name} · {durationLabel((Date.parse(e.appointment.end)-Date.parse(e.appointment.start))/60000)}</small>
         <small className="cal-address">{e.appointment.address||defaultStudioAddress(e.appointment.city)}</small>
       </button>)}</div>
