@@ -2,12 +2,14 @@ import {useState} from 'react';
 import {ArrowRight,Download,Search,Triangle} from 'lucide-react';
 import {cityName,projectStatus,studioZone,type Project} from './model';
 import {ArtistCalendar} from './artist-calendar';
+import {TravelPlanner} from './travel-ui';
 import {artistCsv,artistStage,stages,type Stage} from './artist-stages';
 
 const pageSize=10;
 export function ArtistDashboard({projects,onOpen}:{projects:Project[];onOpen:(p:Project)=>void}){
   const [stage,setStage]=useState<Stage>('all'),[query,setQuery]=useState(''),[page,setPage]=useState(1);
   const [calendarOpen,setCalendarOpen]=useState(false);
+  const [travelOpen,setTravelOpen]=useState(false);
   const matches=projects.filter(p=>(stage==='all'||artistStage(p)===stage)&&
     [p.orderNumber,p.title,p.name,p.email].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
   const last=Math.max(1,Math.ceil(matches.length/pageSize)),current=Math.min(last,page);
@@ -28,6 +30,8 @@ export function ArtistDashboard({projects,onOpen}:{projects:Project[];onOpen:(p:
     <section id="artist-calendar-panel" className="artist-calendar-panel" aria-label="Календарь сеансов" hidden={!calendarOpen}>
       {calendarOpen&&<ArtistCalendar projects={projects} onOpen={onOpen} editable/>}
     </section>
+    <button type="button" className="artist-calendar-toggle" aria-expanded={travelOpen} aria-controls="artist-travel-panel" onClick={()=>setTravelOpen(open=>!open)}>{travelOpen?'Скрыть план поездок':'Планирование поездок'}<Triangle size={12} fill="currentColor" aria-hidden="true"/></button>
+    <div id="artist-travel-panel" hidden={!travelOpen}><TravelPlanner/></div>
     <section className="artist-projects-section" aria-label="Проекты клиентов">
     <nav className="artist-stages" aria-label="Этапы проектов">
       {stages.map(([key,label])=><button type="button" key={key} aria-pressed={stage===key} onClick={()=>{setStage(key);setPage(1)}}>

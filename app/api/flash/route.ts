@@ -53,7 +53,7 @@ export async function POST(req:Request){
       if(requiresFlashSelection(design)&&!selection)return reject('Обведи выбранных персонажей и сохрани обводку.');
       for(const id of [mark,photo,selection])if(id&&!await ownedImage(db,id,user.userId))return reject('Вложение недоступно. Загрузи изображение заново.');
       const dateStart=params(b.dateStart,10),dateEnd=params(b.dateEnd,10);
-      if((dateStart||dateEnd)&&(!validDay(dateStart)||!validDay(dateEnd)||dateStart<studioDay(new Date(),city)||dateEnd<=dateStart))return reject('Укажи корректный диапазон будущих дат.');
+      if((dateStart||dateEnd)&&(!validDay(dateStart)||!validDay(dateEnd)||dateStart<studioDay(new Date(),city)||dateEnd<dateStart))return reject('Укажи корректный диапазон будущих дат.');
       const total=flashQuote(design,size,region,side);
       if(total===null)return reject('Для этого дизайна пока недоступен автоматический расчёт.');
       const booking:FlashBooking={id,designId:design.id,name,email,city,size,region,side,detail:params(b.detail,1600),motif,estimate:total,total,deposit:flashDeposit(total),status:'submitted',slots:[],updated:new Date().toISOString(),...(mark?{mark}:{}),...(photo?{photo}:{}),...(selection?{selection}:{}),...(dateStart?{dateStart,dateEnd}:{})};

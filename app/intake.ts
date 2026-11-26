@@ -1,10 +1,10 @@
-import {cities} from './model';
+import {cities,studioZone} from './model';
 import {findBodyZone} from './body-zones';
 export type FieldErrors=Record<string,string>;
 export const fieldSteps:Record<string,number>={city:0,dates:0,idea:1,placement:2,size:2,name:3,email:3,instagram:3,terms:4};
 export const stepNames=['Город и сроки','Идея и референсы','Место и размер','Контакты','Проверка заявки'];
 export const isoDay=(d:Date)=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-export function todayForCity(city:string){const zone=({Boston:'America/New_York','New York':'America/New_York'} as Record<string,string>)[city]||'America/Los_Angeles';return new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());}
+export function todayForCity(city:string){return new Intl.DateTimeFormat('en-CA',{timeZone:studioZone(city),year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());}
 export const readDay=(s:string)=>new Date(s+'T12:00:00');
 export const niceDay=(s:string)=>s?readDay(s).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'}):'';
 export const rangeLabel=(start:string,end:string)=>start&&end?`${niceDay(start)} — ${niceDay(end)}`:'';
@@ -18,7 +18,7 @@ export function validateIntake(d:any,today=todayForCity(d?.city)):FieldErrors{
  if(d.dateStart||d.dateEnd){
  if(!validDate(d.dateStart)||!validDate(d.dateEnd))errors.dates='Отметь начало и конец желаемого периода в календаре.';
  else if(d.dateStart<today)errors.dates='Выбери период, который ещё не начался.';
- else if(d.dateEnd<=d.dateStart)errors.dates='Нужен диапазон: дата окончания должна быть позже начала.';
+ else if(d.dateEnd<d.dateStart)errors.dates='Дата окончания не может быть раньше начала.';
  }
  if(typeof d.idea!=='string'||!d.idea.trim())errors.idea='Расскажи хотя бы в нескольких словах, что хочешь изобразить.';
  if(!d.placement||!findBodyZone(d.bodyRegion,d.bodySide)||findBodyZone(d.bodyRegion,d.bodySide)?.policy==='unavailable')errors.placement='Выбери доступный участок на карте тела.';

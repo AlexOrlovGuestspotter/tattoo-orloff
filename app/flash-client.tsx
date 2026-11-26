@@ -3,6 +3,7 @@ import {useEffect,useMemo,useRef,useState} from 'react';
 import {ArrowLeft,ArrowRight,Heart,X,Search,CalendarDays,Check,Upload,PenLine,ArrowUpRight} from 'lucide-react';
 import {BodyMap,CityPicker,SizePicker,PeriodCalendar} from './intake-controls';
 import {PeriodDisclosure} from './period-disclosure';
+import {TravelChoices} from './travel-ui';
 import {Marker} from './placement-marker';
 import {FlashSelection,type SelectionPaths} from './flash-selection';
 import {findBodyZone,type BodySide} from './body-zones';
@@ -166,7 +167,7 @@ function FlashForm({design,auth,onCancel,onDone}:{design:FlashDesign;auth?:boole
   async function submit(){
     if(busy||auth!==true||!region||!city)return;
     if(special&&!selectionSaved){setError('Обведи персонажей на листе и сохрани обводку.');return;}
-    if((dateStart||dateEnd)&&(!dateStart||!dateEnd||dateEnd<=dateStart)){setError('Отметь начало и конец удобного периода.');return;}
+    if((dateStart||dateEnd)&&(!dateStart||!dateEnd||dateEnd<dateStart)){setError('Отметь начало и конец удобного периода.');return;}
     setBusy(true);setError('');
     try{
       const photo=image?await upload(image):draft.photo;
@@ -190,6 +191,7 @@ function FlashForm({design,auth,onCancel,onDone}:{design:FlashDesign;auth?:boole
       <h2>Где и когда тебе удобно?</h2>
       <CityPicker value={city} onChange={next=>setDraft(x=>({...x,city:next,dateStart:'',dateEnd:''}))}/>
       <p className="fine">Бостон — основной город Алекса.</p>
+      <TravelChoices city={city} start={dateStart} end={dateEnd} onChange={(from,to)=>setDraft(x=>({...x,dateStart:from,dateEnd:to}))}/>
       <PeriodDisclosure hasSelection={!!dateStart}>
         {city?<PeriodCalendar key={city} city={city} start={dateStart} end={dateEnd} onChange={(from,to)=>setDraft(x=>({...x,dateStart:from,dateEnd:to}))}/>:<p>Сначала выбери город.</p>}
       </PeriodDisclosure>

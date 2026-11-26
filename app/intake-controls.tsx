@@ -1,5 +1,5 @@
 'use client';
-import {useState} from 'react';
+import {useEffect,useState} from 'react';
 import {ArrowLeft,ArrowRight,Check,Smartphone,FileText,MapPin} from 'lucide-react';
 import {cities,cityName} from './model';
 import {bodyZones,type BodySide,type BodyZone} from './body-zones';
@@ -41,6 +41,7 @@ export function PeriodCalendar({city,start,end,onChange,error}:{city:string;star
  const today=todayForCity(city),firstMonth=new Date(readDay(today).getFullYear(),readDay(today).getMonth(),1,12);
  const [month,setMonth]=useState(()=>start?new Date(readDay(start).getFullYear(),readDay(start).getMonth(),1,12):firstMonth),[mode,setMode]=useState<'range'|'weeks'>('range');
  const [anchor,setAnchor]=useState('');const monthLabel=month.toLocaleDateString('ru-RU',{month:'long',year:'numeric'});
+ useEffect(()=>{const day=readDay(start||today);setMonth(new Date(day.getFullYear(),day.getMonth(),1,12));},[city,start]);
  const offset=(month.getDay()+6)%7;const days=Array.from({length:42},(_,i)=>new Date(month.getFullYear(),month.getMonth(),1-offset+i,12));
  function chooseDay(day:string){if(!start||end){onChange(day,'');setAnchor(day);}else if(day===start){return;}else{onChange(day<start?day:start,day<start?start:day);setAnchor('');}}
  function chooseWeek(week:Date[]){const a=isoDay(week[0])<today?today:isoDay(week[0]),b=isoDay(week[6]);if(b<=a)return;if(!anchor){onChange(a,b);setAnchor(a);}else{onChange(a<anchor?a:anchor,b<anchor?isoDay(new Date(readDay(anchor).getFullYear(),readDay(anchor).getMonth(),readDay(anchor).getDate()+6,12)):b);setAnchor('');}}

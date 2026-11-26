@@ -1,0 +1,30 @@
+import {createRequire} from 'node:module';
+import assert from 'node:assert/strict';
+import {mkdtemp,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {pathToFileURL} from 'node:url';
+const require=createRequire(import.meta.url);
+const {build}=require(require.resolve('esbuild',{paths:[require.resolve('vite')]}));
+const dir=await mkdtemp(join(tmpdir(),'orloff-travel-test-'));
+try{
+ const out=join(dir,'travel.mjs');
+ await build({entryPoints:['app/travel-plans.ts'],bundle:true,platform:'node',format:'esm',outfile:out});
+ const {normalizeTravelPlans:n,visibleTravelPlans:v,validTravelDay:d,cityToday}=await import(pathToFileURL(out));
+ let count=0;const check=(name,fn)=>{fn();count++;console.log('PASS '+name);};
+ check('empty plan',()=>assert.deepEqual(n({}),{}));
+ check('three journeys sorted',()=>assert.deepEqual(n({Seattle:[{start:'2027-07-01',end:'2027-07-03'},{start:'2027-01-01',end:'2027-01-02'},{start:'2027-03-01',end:'2027-03-02'}]}).Seattle.map(p=>p.start),['2027-01-01','2027-03-01','2027-07-01']));
+ check('single day journey',()=>assert.equal(n({Chicago:[{start:'2027-01-01',end:'2027-01-01'}]}).Chicago.length,1));
+ check('invalid date rejected',()=>assert.throws(()=>n({Seattle:[{start:'2027-02-30',end:'2027-03-03'}]})));
+ check('leap year',()=>{assert.equal(d('2028-02-29'),true);assert.equal(d('2027-02-29'),false);});
+ check('partial range rejected',()=>assert.throws(()=>n({Seattle:[{start:'2027-01-01',end:''}]})));
+ check('reversed range rejected',()=>assert.throws(()=>n({Seattle:[{start:'2027-01-03',end:'2027-01-01'}]})));
+ check('unknown city rejected',()=>assert.throws(()=>n({Unknown:[]})));
+ check('fourth journey rejected',()=>assert.throws(()=>n({Seattle:Array(4).fill({start:'2027-01-01',end:'2027-01-02'})})));
+ check('same city overlap rejected',()=>assert.throws(()=>n({Seattle:[{start:'2027-01-01',end:'2027-01-03'},{start:'2027-01-03',end:'2027-01-05'}]})));
+ check('two cities on same day rejected',()=>assert.throws(()=>n({Seattle:[{start:'2027-01-01',end:'2027-01-03'}],Denver:[{start:'2027-01-03',end:'2027-01-05'}]})));
+ check('successive cities accepted',()=>assert.equal(Object.keys(n({Seattle:[{start:'2027-01-01',end:'2027-01-02'}],Denver:[{start:'2027-01-03',end:'2027-01-05'}]})).length,2));
+ check('past journeys hidden and ongoing start clamped',()=>assert.deepEqual(v({Boston:[{start:'2026-11-01',end:'2026-11-02'},{start:'2026-11-25',end:'2026-11-28'}]},new Date('2026-11-26T12:00:00Z')),{Boston:[{start:'2026-11-26',end:'2026-11-28'}]}));
+ check('city timezone date boundary',()=>{const now=new Date('2026-11-26T06:00:00Z');assert.equal(cityToday('Boston',now),'2026-11-26');assert.equal(cityToday('Seattle',now),'2026-11-25');});
+ console.log(`${count} travel checks passed`);
+}finally{await rm(dir,{recursive:true,force:true});}
