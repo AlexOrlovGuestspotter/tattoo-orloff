@@ -3,9 +3,14 @@ import {ArrowRight,Download,Search,Triangle} from 'lucide-react';
 import {cityName,projectStatus,studioZone,type Project} from './model';
 import {ArtistCalendar} from './artist-calendar';
 import {TravelPlanner} from './travel-ui';
-import {artistCsv,artistStage,stages,type Stage} from './artist-stages';
+import {artistCsv,artistStage,stages,projectTableDeadline,type Stage} from './artist-stages';
 
 const pageSize=10;
+function ProjectDeadline({project}:{project:Project}){
+  const deadline=projectTableDeadline(project);
+  if(!deadline||!Number.isFinite(Date.parse(deadline.value)))return <>—</>;
+  return <>{new Intl.DateTimeFormat('ru-RU',{dateStyle:'medium',timeZone:deadline.value.length===10?'UTC':studioZone(deadline.city)}).format(new Date(deadline.value))}</>;
+}
 export function ArtistDashboard({projects,onOpen}:{projects:Project[];onOpen:(p:Project)=>void}){
   const [stage,setStage]=useState<Stage>('all'),[query,setQuery]=useState(''),[page,setPage]=useState(1);
   const [calendarOpen,setCalendarOpen]=useState(false);
@@ -44,7 +49,7 @@ export function ArtistDashboard({projects,onOpen}:{projects:Project[];onOpen:(p:
       {matches.slice((current-1)*pageSize,current*pageSize).map(p=><button className="table-row" key={p.id} onClick={()=>onOpen(p)}>
         <span><strong>{p.title||'Идея без названия'}</strong><small>{p.orderNumber?'№ '+p.orderNumber+' · ':''}{p.name}</small></span>
         <span className="artist-row-status">{projectStatus(p)}</span><span>{cityName(p.city)}</span>
-        <span>{p.due&&Number.isFinite(Date.parse(p.due))?new Intl.DateTimeFormat('ru-RU',{dateStyle:'medium',timeZone:p.due.length===10?'UTC':studioZone(p.city)}).format(new Date(p.due)):'—'}</span><ArrowRight size={19}/>
+        <span><ProjectDeadline project={p}/></span><ArrowRight size={19}/>
       </button>)}
       {!matches.length&&<p className="empty">Нет проектов по выбранным условиям.</p>}
     </div>

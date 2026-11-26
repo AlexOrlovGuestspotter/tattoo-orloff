@@ -7,6 +7,13 @@ export const stages=[
   ['reschedule','Запросы на перенос'],['booked','Даты утверждены'],['completed','Законченные проекты'],['other','Прочие'],
 ] as const;
 export type Stage=(typeof stages)[number][0];
+export function projectTableDeadline(p:Project){
+  if(['closed','declined'].includes(p.status))return null;
+  if(p.appointment&&['booked','completed'].includes(p.status))return {value:p.appointment.start,city:p.appointment.city};
+  if(p.status==='offered'&&p.offerExpires)return {value:p.offerExpires,city:p.city};
+  if(p.status==='ready'&&p.sessionOffer?.slots.length){const slot=[...p.sessionOffer.slots].sort((a,b)=>a.start.localeCompare(b.start))[0];return {value:slot.start,city:p.city};}
+  return p.due?{value:p.due,city:p.city}:null;
+}
 export function artistStage(p:Project):Exclude<Stage,'all'>{
   if(p.flashStatus==='Перенос сеанса')return 'reschedule';
   if(p.flashStatus==='Проверка депозита')return 'proof';

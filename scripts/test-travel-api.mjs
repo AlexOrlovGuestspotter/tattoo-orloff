@@ -4,10 +4,16 @@ import {mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {DatabaseSync} from 'node:sqlite';
 const require=createRequire(import.meta.url),{build}=require(require.resolve('esbuild',{paths:[require.resolve('vite')]}));
 const dir=await mkdtemp(join(tmpdir(),'orloff-travel-api-test-'));
-let stored=null;
-globalThis.__travelTestDB={prepare(sql){assert.match(sql,/settings/);assert.doesNotMatch(sql,/reservations|projects/);let args=[];return {bind(...values){args=values;return this;},async first(){return stored===null?null:{data:stored};},async run(){let changed=0;if(sql.startsWith('INSERT')&&stored===null){stored=args[1];changed=1;}if(sql.startsWith('UPDATE')&&stored===args[2]){stored=args[0];changed=1;}return {meta:{changes:changed}};}};}};
+const database=new DatabaseSync(':memory:');
+database.exec('CREATE TABLE settings(id TEXT PRIMARY KEY,data TEXT NOT NULL); CREATE TABLE reservations(id TEXT PRIMARY KEY,city TEXT,start TEXT,end TEXT,status TEXT);');
+let beforeWrite=null,failCalendar=false;
+globalThis.__travelTestDB={prepare(sql){
+ assert.doesNotMatch(sql,/UPDATE reservations|DELETE FROM reservations|INSERT INTO reservations|UPDATE projects/);
+ let args=[];return {bind(...values){args=values;return this;},async first(){if(failCalendar&&sql.includes('FROM reservations'))throw Error('test connection failure');return database.prepare(sql).get(...args)||null;},async run(){if(beforeWrite){const hook=beforeWrite;beforeWrite=null;hook();}return {meta:{changes:Number(database.prepare(sql).run(...args).changes)}};}};
+}};
 try{
  const out=join(dir,'route.mjs');
  await build({entryPoints:['app/api/travel/route.ts'],bundle:true,platform:'node',format:'esm',outfile:out,plugins:[{name:'isolated-test-bindings',setup(b){b.onResolve({filter:/^cloudflare:workers$/},()=>({path:'env',namespace:'test'}));b.onResolve({filter:/chatgpt-auth$/},()=>({path:'auth',namespace:'test'}));b.onLoad({filter:/.*/,namespace:'test'},({path})=>({contents:path==='env'?'export const env={get DB(){return globalThis.__travelTestDB}};':'export async function getChatGPTUser(){return globalThis.__travelTestUser};export function isStudioOwner(u){return u?.owner===true};',loader:'js'}));}}]});
@@ -28,5 +34,20 @@ try{
  await check('invalid range rejected',async()=>assert.equal((await post({plans:{Seattle:[{start:'2090-02-30',end:'2090-03-03'}]},revision})).status,400));
  await check('public response only journeys',async()=>{const data=await (await get()).json();assert.deepEqual(Object.keys(data),['plans']);assert.equal(data.plans.Seattle.length,1);});
  await check('delete plan leaves bookings untouched',async()=>{assert.equal((await post({plans:{},revision})).status,200);assert.deepEqual(await (await get()).json(),{plans:{}});});
- console.log(`${count} API checks passed; only isolated in-memory settings used`);
-}finally{delete globalThis.__travelTestDB;delete globalThis.__travelTestUser;await rm(dir,{recursive:true,force:true});}
+ const save=async plans=>post({plans,revision:(await (await get(true)).json()).revision});
+ const trip=(city,start='2090-01-15',end=start)=>({[city]:[{start,end}]});
+ const reserve=(id,city,start='2090-01-15T18:00:00.000Z',end='2090-01-15T20:00:00.000Z',status='confirmed')=>database.prepare('INSERT INTO reservations(id,city,start,end,status) VALUES(?,?,?,?,?)').run(id,city,start,end,status);
+ const clear=()=>database.exec('DELETE FROM reservations');
+ await check('custom booking blocks another-city trip',async()=>{reserve('custom-qa','Seattle');assert.equal((await save(trip('Denver'))).status,409);assert.deepEqual(await (await get()).json(),{plans:{}});clear();});
+ await check('flash booking blocks another-city trip',async()=>{reserve('flash-booking:qa','Seattle');assert.equal((await save(trip('Denver'))).status,409);clear();});
+ await check('manual appointment blocks another-city trip',async()=>{reserve('manual-calendar:qa','Seattle');assert.equal((await save(trip('Denver'))).status,409);clear();});
+ await check('pending deposit hold blocks another-city trip',async()=>{reserve('flash-hold-qa','Seattle',undefined,undefined,'flash_hold');assert.equal((await save(trip('Denver'))).status,409);clear();});
+ await check('same city reservation permits trip',async()=>{reserve('custom-qa','Seattle');assert.equal((await save(trip('Seattle'))).status,200);clear();});
+ await check('cancelled reservation does not block trip',async()=>{reserve('cancelled-qa','Seattle',undefined,undefined,'cancelled');assert.equal((await save(trip('Denver'))).status,200);clear();});
+ await check('trip boundary days included',async()=>{reserve('custom-qa','Seattle');assert.equal((await save(trip('Denver','2090-01-14','2090-01-15'))).status,409);assert.equal((await save(trip('Denver','2090-01-15','2090-01-16'))).status,409);clear();});
+ await check('next-day UTC booking checked in original city timezone',async()=>{reserve('timezone-qa','Seattle','2090-01-16T04:00:00.000Z','2090-01-16T06:00:00.000Z');assert.equal((await save(trip('Denver','2090-01-15'))).status,409);assert.equal((await save(trip('Denver','2090-01-16'))).status,200);clear();});
+ await check('booking added during validation rejects atomic write',async()=>{const before=await (await get()).json();beforeWrite=()=>reserve('racing-qa','Seattle');assert.equal((await save(trip('Denver'))).status,409);assert.deepEqual(await (await get()).json(),before);clear();});
+ await check('calendar failure prevents saving',async()=>{const before=await (await get()).json();failCalendar=true;assert.equal((await save(trip('Denver','2091-01-01'))).status,503);failCalendar=false;assert.deepEqual(await (await get()).json(),before);});
+ await check('malformed null body rejected',async()=>assert.equal((await post(null)).status,400));
+ console.log(`${count} API checks passed; real SQLite SQL, isolated in-memory data only`);
+}finally{database.close();delete globalThis.__travelTestDB;delete globalThis.__travelTestUser;await rm(dir,{recursive:true,force:true});}

@@ -1,7 +1,21 @@
-import {cities,studioZone} from './model';
+import {cities,studioZone,studioDay} from './model';
 export type TravelPeriod={start:string;end:string};
 export type TravelPlans=Record<string,TravelPeriod[]>;
 export const travelSettingsId='artist-travel-plans:v1';
+export type TravelReservation={id:string;city:string;start:string;end:string;status:string};
+// Compare calendar days in the booking's original city, not in the artist's device zone.
+export function travelReservationConflict(plans:TravelPlans,reservations:TravelReservation[],now=new Date()){
+  const upcoming=visibleTravelPlans(plans,now);
+  for(const booking of reservations){
+    if(!['confirmed','flash_hold'].includes(booking.status)||!Number.isFinite(Date.parse(booking.start))||!Number.isFinite(Date.parse(booking.end))||Date.parse(booking.end)<=+now)continue;
+    const first=studioDay(new Date(booking.start),booking.city),last=studioDay(new Date(Date.parse(booking.end)-1),booking.city);
+    for(const [city,periods] of Object.entries(upcoming)){
+      if(city===booking.city)continue;
+      for(const period of periods)if(first<=period.end&&last>=period.start)return {city,bookingCity:booking.city,day:first<period.start?period.start:first};
+    }
+  }
+  return null;
+}
 export function cityToday(city:string,now=new Date()){
   return new Intl.DateTimeFormat('en-CA',{timeZone:studioZone(city),year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
 }
