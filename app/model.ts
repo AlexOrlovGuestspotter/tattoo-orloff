@@ -11,7 +11,22 @@ export function afterSessionDay(p:Pick<Project,'status'|'appointment'>,now=new D
 export const validDay=(s:unknown):s is string=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
 export type Slot={id:string;city:string;start:string;end:string;location:string};
 export const statuses:Record<string,string>={submitted:"Новый запрос",questions:"Алекс задал вопрос",offered:"Предложение отправлено",offer_expired:"Срок предложения истёк",queued:"Оплата эскиза подтверждена",review:"Эскиз готов",revision:"Вносим изменения",extra_requested:"Запрошен дополнительный раунд",ready:"Можно выбрать сеанс",booked:"Сеанс забронирован",completed:"Татуировка получена",frozen:"Проект заморожен",closed:"Проект закрыт",declined:"Заявка отклонена",support:"Обращение в поддержку"};
-export function projectStatus(p:Pick<Project,'flashStatus'|'status'|'venmoAccepted'|'venmoProof'|'rebookingRequired'|'rebookingProof'|'paid'|'reschedule'|'revisionProposal'|'appointment'|'mail'>){
+// Presentation-only aliases: keep stored workflow states and calendar/filter keys unchanged.
+export const commonStatusLabels={submitted:'Новый запрос',offered:'Предложение отправлено',paymentReview:'Проверка оплаты',paymentRequired:'Ожидается оплата',proofRetry:'Нужен новый скриншот оплаты',dateChoice:'Выбор даты',scheduling:'Подбор даты',reschedule:'Перенос сеанса',booked:'Сеанс забронирован',completed:'Сеанс завершён',expired:'Срок предложения истёк',frozen:'Проект заморожен',closed:'Проект закрыт'} as const;
+const statusLabelAliases:Record<string,string>={
+  'Новый запрос':commonStatusLabels.submitted,
+  'Предложение отправлено':commonStatusLabels.offered,'Цена предложена':commonStatusLabels.offered,
+  'Проверка депозита':commonStatusLabels.paymentReview,'Скриншот Venmo отправлен':commonStatusLabels.paymentReview,'Скриншот повторной оплаты отправлен':commonStatusLabels.paymentReview,
+  'Ожидается депозит':commonStatusLabels.paymentRequired,'Ожидается оплата повторной записи':commonStatusLabels.paymentRequired,
+  'Нужен новый скриншот депозита':commonStatusLabels.proofRetry,
+  'Цена и даты предложены':commonStatusLabels.dateChoice,'Можно выбрать сеанс':commonStatusLabels.dateChoice,
+  'Нужны новые даты':commonStatusLabels.scheduling,
+  'Новые варианты отправлены':commonStatusLabels.reschedule,'Нужны новые даты переноса':commonStatusLabels.reschedule,'Клиент просит перенести сеанс':commonStatusLabels.reschedule,
+  'Сеанс забронирован на новую дату':commonStatusLabels.booked,'Татуировка получена':commonStatusLabels.completed,
+};
+export const statusLabel=(label:string)=>statusLabelAliases[label]||label;
+export function projectStatus(p:Parameters<typeof rawProjectStatus>[0]){return statusLabel(rawProjectStatus(p));}
+function rawProjectStatus(p:Pick<Project,'flashStatus'|'status'|'venmoAccepted'|'venmoProof'|'rebookingRequired'|'rebookingProof'|'paid'|'reschedule'|'revisionProposal'|'appointment'|'mail'|'sessionOffer'>){
   if(p.flashStatus)return p.flashStatus;
   if(p.revisionProposal)return 'Условия правок на согласовании';
   if(p.status==='booked'&&p.reschedule){
@@ -33,6 +48,7 @@ export function projectStatus(p:Pick<Project,'flashStatus'|'status'|'venmoAccept
   if(p.status==='ready'&&p.rebookingRequired){
     return p.rebookingProof?'Скриншот повторной оплаты отправлен':'Ожидается оплата повторной записи';
   }
+  if(p.status==='ready')return p.sessionOffer?.slots.some(slot=>Date.parse(slot.start)>Date.now())?commonStatusLabels.dateChoice:commonStatusLabels.scheduling;
   return statuses[p.status]||p.status;
 }
 export const declineReply='Спасибо, что поделился своей идеей! К сожалению, я не смогу взяться за этот проект.';

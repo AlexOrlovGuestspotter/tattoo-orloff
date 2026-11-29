@@ -7,7 +7,7 @@ import {TravelChoices} from './travel-ui';
 import {Marker} from './placement-marker';
 import {FlashSelection,type SelectionPaths} from './flash-selection';
 import {findBodyZone,type BodySide} from './body-zones';
-import {cities,cityName,defaultStudioAddress,formatStudioAddress,rescheduleFeeDue,studioZone,studioZoneLabel,sessionDurations,localSessionTime,sessionPreparationGuide,studioClock} from './model';
+import {statusLabel,cities,cityName,defaultStudioAddress,formatStudioAddress,rescheduleFeeDue,studioZone,studioZoneLabel,sessionDurations,localSessionTime,sessionPreparationGuide,studioClock} from './model';
 import {flashCatalog,availableFlashCatalog,flashDesignLabel,flashTiers,flashQuote,flashSizeBounds,flashStatus,requiresFlashSelection,type FlashBooking,type FlashDesign} from './flash-data';
 import {Modal,ProjectChat,SlotTime,date,time as clock} from './project-ui';
 import {OfferCalendar} from './offer-calendar';
@@ -320,7 +320,7 @@ function BookingCard({booking:p,studio,calendar,onChange}:{booking:FlashBooking;
   }
   return <article className={studio?'flash-project':'flash-booking'}>
     {screenshotSent&&<ScreenshotSuccess onClose={()=>setScreenshotSent(false)}>Скриншот отправлен Алексу. Он проверит оплату и подтвердит следующий шаг. Результат появится в переписке и статусе заказа.</ScreenshotSuccess>}
-    <div className="workspace-heading"><div><p className="flash-status">Flash · {flashStatus[phase]}</p><h1>{d?.title||'Флеш'}</h1>{p.orderNumber&&<p>Заказ № {p.orderNumber}</p>}<p>{p.name} · {cityName(p.city)} · {p.size}″ · {findBodyZone(p.region,p.side)?.label} · {p.side==='front'?'спереди':'сзади'}</p></div></div>
+    <div className="workspace-heading"><div><p className="flash-status">Flash · {statusLabel(p.move?'Перенос сеанса':flashStatus[phase])}</p><h1>{d?.title||'Флеш'}</h1>{p.orderNumber&&<p>Заказ № {p.orderNumber}</p>}<p>{p.name} · {cityName(p.city)} · {p.size}″ · {findBodyZone(p.region,p.side)?.label} · {p.side==='front'?'спереди':'сзади'}</p></div></div>
     {!studio&&<ClientStage kind="flash" status={phase} paid={p.paid} hasSelected={!!p.selected} hasSlots={!!p.move?.slots?.length} moving={!!p.move}/>}
     {studio&&<section className="flash-placement-overview" aria-label="Дизайн и расположение татуировки">
       <h2>Дизайн и расположение</h2>
@@ -366,7 +366,7 @@ function BookingCard({booking:p,studio,calendar,onChange}:{booking:FlashBooking;
     </div>}
     {!studio&&p.paid&&['ready','dates'].includes(phase)&&<p>Алекс предложит даты на утверждение.</p>}
     {phase==='review'&&(studio?<div className="flash-summary">
-      <h3>Проверка депозита</h3>
+      <h3>{statusLabel(flashStatus.review)}</h3>
       {p.selected&&<p>Удерживаемое время {slotLabel(p.selected,p.city)}.</p>}
       <a href={'/api/assets?id='+p.proof} target="_blank" rel="noreferrer">Открыть скриншот ↗</a>
       <button className="btn orange" disabled={busy} onClick={()=>act('confirmDeposit')}>Подтвердить получение депозита</button>
