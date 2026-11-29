@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
+import vm from 'node:vm';
+const require=createRequire(import.meta.url),ts=require('typescript'),React=require('react');
+function compile(file,imports){const exports={};vm.runInNewContext(ts.transpileModule(readFileSync(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText,{exports,require:imports,console,Date,Intl,Map,Set});return exports;}
+const model=compile('app/model.ts',require);
+const validation=compile('app/slot-validation.ts',n=>n==='./model'?model:require(n));
+const picking=compile('app/calendar-picking.ts',n=>n==='./model'?model:n==='./slot-validation'?validation:require(n));
+const {calendarSlotIssue,addCalendarOffer}=picking,day='2030-01-15';
+const local=(h,city='Boston')=>model.localSessionTime(day+'T'+h,city);
+const event=(start,end,city='Boston',id='other')=>({id,title:'QA appointment',name:'QA client',status:'booked',appointment:{start:local(start,city),end:local(end,city),city,address:'QA Studio'}});
+const future=Date.parse('2029-01-01');
+assert.equal(calendarSlotIssue(day+'T14:00',120,'Boston',[], '',future),'');
+assert.match(calendarSlotIssue(day+'T14:00',120,'Boston',[event('15:00','16:00')],'',future),/пересекается/);
+assert.equal(calendarSlotIssue(day+'T14:00',120,'Boston',[event('12:00','14:00'),event('16:00','18:00')],'',future),'');
+assert.match(calendarSlotIssue(day+'T14:00',120,'Boston',[event('14:30','15:30')],'',future),/пересекается/);
+assert.equal(calendarSlotIssue(day+'T20:00',120,'Boston',[],'',future),'');
+assert.match(calendarSlotIssue(day+'T21:00',120,'Boston',[],'',future),/10 pm/);
+assert.match(calendarSlotIssue(day+'T14:00',120,'Boston',[event('10:00','11:00','Seattle')],'',future),/другом городе/);
+assert.equal(calendarSlotIssue(day+'T14:00',120,'Boston',[event('14:00','16:00','Boston','self')],'self',future),'');
+assert.match(calendarSlotIssue(day+'T14:00',120,'Boston',[],'',Date.parse('2031-01-01')),/прошло/);
+assert.equal(calendarSlotIssue(day+'T14:00',120,'Boston',[{...event('14:00','16:00'),status:'closed'}],'',future),'');
+assert.match(calendarSlotIssue(day+'T14:00',120,'Boston',[{...event('14:00','16:00'),status:'offered',flashStatus:'Проверка депозита'}],'',future),/пересекается/);
+assert.equal(addCalendarOffer([''],day+'T14:00').slots[0],day+'T14:00');
+assert.equal(addCalendarOffer(['2030-01-15T:'],day+'T14:00').slots[0],day+'T14:00');
+assert.equal(addCalendarOffer([day+'T12:00'],day+'T14:00').slots.length,2);
+assert.match(addCalendarOffer([day+'T12:00',day+'T14:00',day+'T16:00'],day+'T18:00').error,/три варианта/);
+assert.match(addCalendarOffer([day+'T14:00'],day+'T14:00').error,/уже добавлено/);
+
+let state=[],cursor=0,projects=[],picks=[];
+const react={...React,useState:init=>{const i=cursor++;if(!(i in state))state[i]=typeof init==='function'?init():init;return [state[i],v=>{state[i]=typeof v==='function'?v(state[i]):v;}];},useRef:()=>({current:null}),useEffect:()=>{}};
+const calendar=compile('app/artist-calendar.tsx',n=>n==='react'?react:n==='./model'?model:n==='./calendar-picking'?picking:n==='./calendar-client'?{useManualCalendar:()=>({projects,events:[],error:'',refresh:async()=>{}})}:n==='./manual-calendar'?{manualPrefix:'manual-calendar:'}:n==='./manual-calendar-form'?{ManualCalendarForm:()=>null}:n==='./project-ui'?{Modal:({children})=>children}:require(n));
+const walk=(tree)=>Array.isArray(tree)?tree.flatMap(walk):tree&&typeof tree==='object'?[tree,...walk(tree.props?.children)]:[];
+function render(extra={}){cursor=0;return walk(calendar.ArtistCalendar({projects:[],city:'Boston',duration:120,onPick:value=>{picks.push(value);},...extra}));}
+function dayView(extra={}){state=[];projects=[];picks=[];let nodes=render(extra);nodes.find(n=>n.props?.className==='cal-day'&&n.props['aria-label'].includes('15 '))?.props.onClick();state[1]=day;return render(extra);}
+let nodes=dayView();
+assert.ok(!nodes.some(n=>n.props?.children==='Добавить время на эту дату'));
+assert.equal(nodes.filter(n=>n.props?.className==='cal-hour-pick').length,14);
+let row=nodes.find(n=>n.props?.className==='cal-hour-pick'&&n.props['aria-label'].startsWith('2 pm'));
+assert.equal(row.props.disabled,false);row.props.onClick();assert.equal(picks.length,0);
+nodes=render();assert.ok(nodes.some(n=>n.props?.role==='dialog'&&n.props['aria-label']==='Предложить это время'));
+assert.ok(nodes.some(n=>Array.isArray(n.props?.children)&&/2\s+pm–4\s+pm/.test(n.props.children.filter(x=>typeof x==='string').join(''))));
+nodes.find(n=>n.type==='button'&&n.props.children==='Предложить это время').props.onClick();
+assert.equal(picks[0],day+'T14:00');assert.ok(render().some(n=>n.props?.role==='status'));
+nodes=dayView();projects=[event('15:00','16:00')];nodes=render();row=nodes.find(n=>n.props?.className==='cal-hour-pick'&&n.props['aria-label'].startsWith('2 pm'));assert.equal(row.props.disabled,true);
+nodes=dayView();nodes.find(n=>n.props?.className==='cal-hour-pick'&&n.props['aria-label'].startsWith('2 pm')).props.onClick();projects=[event('15:00','16:00')];nodes=render();assert.equal(nodes.find(n=>n.type==='button'&&n.props.children==='Предложить это время').props.disabled,true,'Recheck when calendar changes before confirmation');
+nodes.find(n=>n.props?.className==='cal-event').props.onClick();assert.ok(render().some(n=>n.props?.title==='QA appointment'),'Existing event opens its card inside proposal calendar');
+nodes=dayView({onPick:()=> 'Уже добавлены три варианта.'});nodes.find(n=>n.props?.className==='cal-hour-pick'&&n.props['aria-label'].startsWith('2 pm')).props.onClick();nodes=render({onPick:()=> 'Уже добавлены три варианта.'});nodes.find(n=>n.type==='button'&&n.props.children==='Предложить это время').props.onClick();assert.ok(render().some(n=>n.props?.role==='alert'&&n.props.children==='Уже добавлены три варианта.'));
+assert.match(readFileSync('app/globals.css','utf8'),/cal-hour-pick:not\(:disabled\):hover/);
+assert.match(readFileSync('app/studio.tsx','utf8'),/<OfferCalendar projects=\{projects\}/);
+assert.match(readFileSync('app/flash-client.tsx','utf8'),/<OfferCalendar projects=\{calendar\}/);
+console.log('PASS: 14 clickable hourly rows, 2–4 pm confirmation for two hours, full-duration conflicts, partial hours, adjacent bookings, holds, city restrictions, working hours, stale-calendar recheck, existing-event cards, duplicates, max-three feedback, Flash and Custom integration.');

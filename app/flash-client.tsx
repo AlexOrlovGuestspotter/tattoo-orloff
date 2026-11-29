@@ -10,7 +10,7 @@ import {findBodyZone,type BodySide} from './body-zones';
 import {cities,cityName,defaultStudioAddress,studioZone,studioZoneLabel,sessionDurations,localSessionTime,sessionPreparationGuide,studioClock} from './model';
 import {flashCatalog,availableFlashCatalog,flashDesignLabel,flashTiers,flashQuote,flashSizeBounds,flashStatus,requiresFlashSelection,type FlashBooking,type FlashDesign} from './flash-data';
 import {Modal,ProjectChat,SlotTime,date,time as clock} from './project-ui';
-import {ArtistCalendar} from './artist-calendar';
+import {OfferCalendar} from './offer-calendar';
 import {useSlotAvailability,useManualCalendar} from './calendar-client';
 import {useLiveRefresh} from './live-refresh';
 import {sessionTimeLabel} from './session-format';
@@ -403,7 +403,7 @@ function OfferForm({booking:p,calendar,busy,move,error,onSend}:{booking:FlashBoo
   const city=move?p.move!.city:p.city;
   const existing=move?p.move?.slots:p.slots;
   const [slots,setSlots]=useState(existing?.length?existing.map(s=>local(s,city)):['']);
-  const [duration,setDuration]=useState(p.duration||120),[calendarOpen,setCalendarOpen]=useState(false);
+  const [duration,setDuration]=useState(p.duration||120);
   const [address,setAddress]=useState((move?p.move?.address: p.address)||defaultStudioAddress(city));
   const [confirmed,setConfirmed]=useState(false);
   const slotIssues=slots.map(value=>{
@@ -418,8 +418,7 @@ function OfferForm({booking:p,calendar,busy,move,error,onSend}:{booking:FlashBoo
   return <form onSubmit={e=>{e.preventDefault();if(validSlots)onSend({slots,duration,address,confirmed});}}>
     {!move&&<label className="field">Длительность<select value={duration} onChange={e=>setDuration(Number(e.target.value))}>{sessionDurations.map(n=><option value={n} key={n}>{n} мин</option>)}</select></label>}
     <p>Местное время, {cityName(city)}.</p>
-    <button type="button" className="btn light" onClick={()=>setCalendarOpen(!calendarOpen)}>{calendarOpen?'Скрыть календарь':'Открыть календарь'}</button>
-    {calendarOpen&&<div className="artist-calendar-panel"><ArtistCalendar projects={calendar} onOpen={()=>{}} onPick={day=>setSlots(old=>{const empty=old.findIndex(s=>!s);return empty>=0?old.map((s,i)=>i===empty?day+'T13:00':s):old.length<3?[...old,day+'T13:00']:old;})}/></div>}
+    <OfferCalendar projects={calendar} city={city} duration={duration} excludeId={p.id} slots={slots} onChange={setSlots}/>
     {slots.map((v,i)=><label key={i} className="field">Вариант {i+1}{(slotIssues[i]||Number(badSlot)===i+1&&error)&&<span className="slot-error" role="alert">{slotIssues[i]||error}</span>}<SlotTime value={v} onChange={value=>setSlots(x=>x.map((old,j)=>i===j?value:old))}/>{i>0&&<button type="button" className="text-link" onClick={()=>setSlots(x=>x.filter((_,j)=>i!==j))}>Удалить вариант</button>}</label>)}
     {slots.length<3&&<button type="button" className="text-link" onClick={()=>setSlots(x=>[...x,''])}>Добавить дату</button>}
     <label className="field">Адрес студии<input required value={address} onChange={e=>setAddress(e.target.value)}/></label>
