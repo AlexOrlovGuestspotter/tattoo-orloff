@@ -279,6 +279,7 @@ function BookingCard({booking:p,studio,calendar,onChange}:{booking:FlashBooking;
   }
   const phase=['offered','priced'].includes(p.status)&&Date.parse(p.expires||'')<=time?'expired':p.status;
   const late=p.appointment&&rescheduleFeeDue(Date.parse(p.appointment)-time);
+  const hasBookedSession=!!p.appointment||!!p.move||!!p.history?.some(entry=>entry.kind==='booking');
   useEffect(()=>{
     const timer=window.setInterval(()=>setTime(Date.now()),15000);
     return ()=>window.clearInterval(timer);
@@ -333,7 +334,7 @@ function BookingCard({booking:p,studio,calendar,onChange}:{booking:FlashBooking;
     </section>}
     <div className={'project-columns'+(studio?' flash-artist-columns':selectionOnly?' flash-selection-only':'')}><section><div className="flash-project-controls">
     {!studio&&p.detail&&<p>{p.detail}</p>}
-    {studio&&p.dateStart&&p.dateEnd&&<p>Удобный период: {date(p.dateStart)} — {date(p.dateEnd)}</p>}
+    {studio&&!hasBookedSession&&p.dateStart&&p.dateEnd&&<p>Удобный период: {date(p.dateStart)} — {date(p.dateEnd)}</p>}
     {p.motif&&<p>Выбранные персонажи: {p.motif}</p>}
     {!studio&&p.selection&&<section className="flash-selected-characters"><h3>Выбранные персонажи</h3><a href={'/api/assets?id='+encodeURIComponent(p.selection)} target="_blank" rel="noreferrer"><img src={'/api/assets?id='+encodeURIComponent(p.selection)} alt="Лист Adventure Time с красной обводкой выбранных персонажей"/>Открыть обводку в полном размере <ArrowUpRight size={15}/></a></section>}
     {(p.photo||p.mark)&&<div className="attachments">{[[p.photo,'Фото участка тела'],[p.mark,'Отметка расположения']].map(([id,label])=>id&&<a key={label} href={'/api/assets?id='+encodeURIComponent(id)} target="_blank" rel="noreferrer"><img src={'/api/assets?id='+encodeURIComponent(id)} alt=""/>{label} <ArrowUpRight size={13}/></a>)}</div>}
@@ -393,7 +394,7 @@ function BookingCard({booking:p,studio,calendar,onChange}:{booking:FlashBooking;
         {error&&<p role="alert">{error}</p>}<button className="btn proof-submit" aria-busy={busy} disabled={busy||!!late&&!moveFile}>{busy?'Отправляем запрос…':'Отправить запрос'}</button>
       </form>
     </Modal>}
-    {p.move&&<div className="flash-summary"><h3>Перенос сеанса</h3><p>{cityName(p.move.city)} · {p.move.from} – {p.move.to}</p>
+    {p.move&&<div className="flash-summary"><h3>Перенос сеанса</h3><p>{cityName(p.move.city)} · {date(p.move.from)} – {date(p.move.to)}</p>
       {studio?<button className="btn light" onClick={()=>{setError('');setOffering('move');}}>Предложить новое время</button>:p.move.slots?.length?<><div className="slot-options">{p.move.slots.map(s=><OfferedSlot key={s} start={s} city={p.move!.city} duration={p.duration} busy={busy||Date.parse(s)<=time} taken={occupied(s)} onChoose={()=>void choose(s,'move')}/>)}</div><button className="slot-alternative" disabled={busy} onClick={()=>setNewDates(true)}>Ни один вариант не подходит</button></>:<p>Алекс предложит новые даты. Подтверждённая оплата сохраняется.</p>}
     </div>}
     {studio&&phase==='booked'&&!p.move&&p.appointment&&Date.parse(p.appointment)+(p.duration||0)*60000<=time&&<button className="btn light" disabled={busy} onClick={()=>act('complete')}>Отметить сеанс завершённым</button>}

@@ -51,6 +51,18 @@ const back=card(true,{region:'arm-r',side:'back',status:'submitted',appointment:
 const selection=card(true,{selection:'qa-selected-characters'});assert.match(selection,/Выбранные персонажи/);assert.equal((selection.match(/<img[^>]*src="\/api\/assets\?id=qa-selected-characters"/g)||[]).length,1);assert.ok(!selection.includes('src="/qa-design.png"'),'Show the client’s actual selected characters rather than the full sheet');
 const review=card(true,{status:'review',appointment:undefined,selected:booking.appointment,proof:'qa-proof',paid:false});assert.match(review,/Подтвердить получение депозита/);assert.ok(!review.includes('screenshot-receipt'));assert.ok(!review.includes('client-stage'));
 
+const initialRange={dateStart:'2026-12-02',dateEnd:'2026-12-04'};
+assert.match(card(true,{...initialRange,status:'submitted',appointment:undefined,paid:false}),/Удобный период/);
+assert.ok(!card(false,{...initialRange,status:'submitted',appointment:undefined,paid:false}).includes('Удобный период'));
+for(const feeDue of [true,false]){
+ const moving=card(true,{...initialRange,move:{city:'Boston',from:'2027-02-21',to:'2027-03-06',feeDue,confirmed:!feeDue}});
+ assert.ok(!moving.includes('Удобный период'),'Do not repeat the initial range during a reschedule');
+ assert.match(moving,/Перенос сеанса/);assert.match(moving,/21 февр\. 2027 г\./);assert.match(moving,/6 мар\. 2027 г\./);
+ assert.ok(!moving.includes('2027-02-21'));assert.ok(!moving.includes('2027-03-06'));
+}
+assert.ok(!card(true,{...initialRange}).includes('Удобный период'));
+assert.ok(!card(true,{...initialRange,status:'ready',appointment:undefined,history:[{id:'qa-booked',kind:'booking',text:'Booked earlier',created:'2026-11-29'}]}).includes('Удобный период'),'The initial range must not return after cancellation');
+
 const studio=readFileSync('app/studio.tsx','utf8'),dashboard=readFileSync('app/artist-dashboard.tsx','utf8');
 assert.match(dashboard,/<h1>Кабинет мастера<\/h1>/);assert.ok(!dashboard.includes('Моя студия'));
 assert.match(studio,/const artistView=view==='artist'\|\|view==='artist-project'\|\|view==='artist-flash'/,'One shared header covers the list, Custom and Flash');

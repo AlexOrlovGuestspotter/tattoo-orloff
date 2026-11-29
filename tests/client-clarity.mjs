@@ -37,7 +37,7 @@ for(const kind of ['flash','custom'])for(const status of ['submitted','offered',
   assert.match(html,/Что происходит с проектом/);assert.ok(!clientStage({kind,status})[0].endsWith('.'));
 }
 const flash=readFileSync('app/flash-client.tsx','utf8'),studio=readFileSync('app/studio.tsx','utf8');
-assert.match(flash,/\{studio&&p.dateStart&&p.dateEnd&&<p>Удобный период:/,'Requested range is artist-only at all Flash stages');
+assert.match(flash,/\{studio&&!hasBookedSession&&p.dateStart&&p.dateEnd&&<p>Удобный период:/,'Initial requested range is artist-only and hidden after the first booking');
 assert.ok(flash.indexOf('<ClientStage kind="flash"')<flash.indexOf('<div className={\'project-columns\''),'Context precedes price and date selection');
 assert.match(studio,/view==='project'&&<><ProjectProgress[^]*?<ClientStage kind="custom"/);
 assert.match(studio,/\["Желаемые сроки",view==='artist-project'\?p.dates:''\]/,'Keep requested dates for the artist, not the client');
