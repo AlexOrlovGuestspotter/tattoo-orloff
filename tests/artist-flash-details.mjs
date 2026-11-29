@@ -17,6 +17,7 @@ const imports=n=>{
  if(n==='./body-zones')return zones;
  if(n==='./placement-preview')return placement;
  if(n==='./client-stage')return stage;
+ if(n==='./session-format')return compile('app/session-format.ts',name=>name==='./model'?model:require(name));
  if(n==='./project-ui')return {...ui,ProjectChat:noop};
  if(n==='./flash-data')return {flashCatalog:[{id:'qa-design',title:'QA Flash',png:'/qa-design.png'}],flashQuote:()=>350,requiresFlashSelection:()=>false,flashStatus:{booked:'Сеанс забронирован',completed:'Сеанс завершён',review:'Проверка депозита',submitted:'Новый запрос'}};
  if(n==='./calendar-client')return {useSlotAvailability:()=>({slots:[],refresh:async()=>[]})};
@@ -61,6 +62,11 @@ for(const feeDue of [true,false]){
  assert.ok(!moving.includes('2027-02-21'));assert.ok(!moving.includes('2027-03-06'));
 }
 assert.ok(!card(true,{...initialRange}).includes('Удобный период'));
+const offeredMove=card(true,{...initialRange,move:{city:'Boston',from:'2030-02-10',to:'2030-02-12',feeDue:false,confirmed:true,slots:['2030-02-10T18:00:00Z','2030-02-11T20:00:00Z']}});
+assert.match(offeredMove,/Удобный для клиента период/);assert.match(offeredMove,/Предложенные даты/);
+assert.equal((offeredMove.match(/Предложена дата:/g)||[]).length,2);
+assert.match(offeredMove,/10 февр\. 2030 г\./);assert.match(offeredMove,/11 февр\. 2030 г\./);
+assert.match(offeredMove,/1\s*pm/);assert.match(offeredMove,/3\s*pm/);assert.match(offeredMove,/Предложить новое время/);
 assert.ok(!card(true,{...initialRange,status:'ready',appointment:undefined,history:[{id:'qa-booked',kind:'booking',text:'Booked earlier',created:'2026-11-29'}]}).includes('Удобный период'),'The initial range must not return after cancellation');
 
 const studio=readFileSync('app/studio.tsx','utf8'),dashboard=readFileSync('app/artist-dashboard.tsx','utf8');
