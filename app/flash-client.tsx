@@ -19,6 +19,7 @@ import {slotTimeIssue,validSlotTime} from './slot-validation';
 import {removeOfferSlot} from './calendar-picking';
 import {UploadFeedback,ScreenshotSuccess,type UploadState} from './upload-feedback';
 import {OfferedSlot} from './offered-slot';
+import {ClientStage} from './client-stage';
 import type {Project} from './model';
 import './flash.css';
 
@@ -200,7 +201,7 @@ function FlashForm({design,auth,onCancel,onDone}:{design:FlashDesign;auth?:boole
       <PeriodDisclosure hasSelection={!!dateStart}>
         {city?<PeriodCalendar key={city} city={city} start={dateStart} end={dateEnd} onChange={(from,to)=>setDraft(x=>({...x,dateStart:from,dateEnd:to}))}/>:<p>Сначала выбери город.</p>}
       </PeriodDisclosure>
-      <h2>Место и размер.</h2>
+      <h2>Место и размер</h2>
       <BodyMap flash region={region} side={side} onChange={(zone,nextSide)=>setDraft(x=>({...x,region:zone?.id||'',side:nextSide}))}/>
       <SizePicker value={size} onChange={n=>set('size',n)} min={min} max={max} showPrice={false}/>
       <div className="flash-live-price"><span>{total===null?'Индивидуальный расчёт':'Стоимость татуировки'}</span><output aria-live="polite">{price}</output></div>
@@ -215,7 +216,7 @@ function FlashForm({design,auth,onCancel,onDone}:{design:FlashDesign;auth?:boole
       <p className="fine">Фото тела остаётся внутри проекта.</p>
       {design.kind==='choose_one'&&<label className="field">Какой мотив из листа ты выбрал?<input required maxLength={300} value={draft.motif} onChange={e=>set('motif',e.target.value)}/></label>}
       {special&&<label className="field">Комментарий к выбранным персонажам<textarea maxLength={300} value={draft.motif} onChange={e=>set('motif',e.target.value)}/></label>}
-      <h2>Проверим детали.</h2>
+      <h2>Проверим детали</h2>
       <div className="review-block"><dl className="review-details">
         <div><dt>Город и сроки</dt><dd>{city?cityName(city):'Выбери город'}{dateStart&&dateEnd&&<p>{date(dateStart)} — {date(dateEnd)}</p>}</dd></div>
         <div><dt>Место и размер</dt><dd>{findBodyZone(region,side)?.label||'Выбери участок'} · {size.toLocaleString('ru-RU')}″</dd></div>
@@ -319,9 +320,10 @@ function BookingCard({booking:p,studio,calendar,onChange}:{booking:FlashBooking;
   return <article className={studio?'flash-project':'flash-booking'}>
     {screenshotSent&&<ScreenshotSuccess onClose={()=>setScreenshotSent(false)}>Скриншот отправлен Алексу. Он проверит оплату и подтвердит следующий шаг. Результат появится в переписке и статусе заказа.</ScreenshotSuccess>}
     <div className="workspace-heading"><div><p className="flash-status">Flash · {flashStatus[phase]}</p><h1>{d?.title||'Флеш'}</h1>{p.orderNumber&&<p>Заказ № {p.orderNumber}</p>}<p>{p.name} · {cityName(p.city)} · {p.size}″ · {findBodyZone(p.region,p.side)?.label} · {p.side==='front'?'спереди':'сзади'}</p></div></div>
+    {!studio&&<ClientStage kind="flash" status={phase} paid={p.paid} hasSelected={!!p.selected} hasSlots={!!p.move?.slots?.length} moving={!!p.move}/>}
     <div className={'project-columns'+(selectionOnly?' flash-selection-only':'')}><section><div className="flash-project-controls">
     {p.detail&&<p>{p.detail}</p>}
-    {p.dateStart&&p.dateEnd&&<p>Удобный период: {date(p.dateStart)} — {date(p.dateEnd)}</p>}
+    {studio&&p.dateStart&&p.dateEnd&&<p>Удобный период: {date(p.dateStart)} — {date(p.dateEnd)}</p>}
     {p.motif&&<p>Выбранные персонажи: {p.motif}</p>}
     {p.selection&&<section className="flash-selected-characters"><h3>Выбранные персонажи</h3><a href={'/api/assets?id='+encodeURIComponent(p.selection)} target="_blank" rel="noreferrer"><img src={'/api/assets?id='+encodeURIComponent(p.selection)} alt="Лист Adventure Time с красной обводкой выбранных персонажей"/>Открыть обводку в полном размере <ArrowUpRight size={15}/></a></section>}
     {(p.photo||p.mark)&&<div className="attachments">{[[p.photo,'Фото участка тела'],[p.mark,'Отметка расположения']].map(([id,label])=>id&&<a key={label} href={'/api/assets?id='+encodeURIComponent(id)} target="_blank" rel="noreferrer"><img src={'/api/assets?id='+encodeURIComponent(id)} alt=""/>{label} <ArrowUpRight size={13}/></a>)}</div>}
@@ -332,7 +334,6 @@ function BookingCard({booking:p,studio,calendar,onChange}:{booking:FlashBooking;
       <div><dt>Остаток к оплате на сеансе</dt><dd>{dollars(p.total-p.deposit)}</dd></div>
     </dl>}
     {p.rejection&&<p role="status">{p.rejection}</p>}
-    {!studio&&phase==='submitted'&&<p>Заявка отправлена. Алекс оценит длительность сеанса и предложит доступные даты.</p>}
     {p.accepted&&<p>Цена, размер и расположение подтверждены клиентом.</p>}
     {p.paid&&<p role="status">Депозит получен.</p>}
     {studio&&['submitted','priced','proof_retry','expired','offered','ready','dates'].includes(phase)&&

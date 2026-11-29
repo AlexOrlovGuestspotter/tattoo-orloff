@@ -69,6 +69,6 @@ assert.match(manual,/class="slot-error" role="alert"/);assert.match(manual,/disa
 const studio=readFileSync('app/studio.tsx','utf8');
 assert.ok(studio.includes('validSlotTime(v,slotDuration,slotCity)'));
 assert.ok(studio.includes('slotTimeIssue(value,slotDuration,slotCity)'));
-assert.ok(studio.includes('Алекс работает над изменениями эскиза.'));
+assert.ok(studio.includes('Алекс работает над изменениями эскиза'));
 assert.ok(!studio.includes('Продолжаю работать над эскизом.'));
 console.log('PASS: immediate slot validation in all studio time zones, DST, 8 am / 10 pm boundaries, duration changes, red per-slot errors, blocked form submissions, adjacent slots, Flash moves, manual appointments and neutral revision copy.');

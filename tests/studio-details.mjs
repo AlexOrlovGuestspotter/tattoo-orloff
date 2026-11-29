@@ -34,18 +34,23 @@ assert.ok(studio.includes("p.body&&view!=='artist-project'?[p.body]:[]"),'Do not
 assert.ok(!model.rules.booking.includes('Перенос не менее чем'));
 assert.ok(!readFileSync('app/flash-client.tsx','utf8').includes('Перенос не менее чем'));
 
-let ref,cleanup,mounted=false,now=0,serial=0;
+let ref,cleanup,mounted=false,now=0,serial=0,leaving=false;
 const timers=new Map();
 const window={setTimeout:(run,delay)=>{const id=++serial;timers.set(id,{run,at:now+delay});return id;},clearTimeout:id=>timers.delete(id)};
-const fakeReact={...React,useRef:value=>ref??={current:value},useEffect:run=>{if(!mounted){cleanup=run();mounted=true;}}};
+const fakeReact={...React,useState:()=>[leaving,value=>{leaving=value;}],useRef:value=>ref??={current:value},useEffect:run=>{if(!mounted){cleanup=run();mounted=true;}}};
 const {ScreenshotSuccess}=compile('app/upload-feedback.tsx',n=>n==='react'?fakeReact:require(n),{window});
 let first=0,latest=0;
 const props={children:'Uploaded',onClose:()=>first++};
-ScreenshotSuccess(props);assert.equal(timers.size,1);assert.equal([...timers.values()][0].at,10000);
-now=5000;ScreenshotSuccess({...props,onClose:()=>latest++});assert.equal(timers.size,1);assert.equal([...timers.values()][0].at,10000,'Polling/rerenders must not restart the ten-second timer');
-now=9999;assert.equal(first+latest,0);
-now=10000;for(const [id,timer] of timers)if(timer.at<=now){timers.delete(id);timer.run();}
+const advance=time=>{now=time;for(const [id,timer] of timers)if(timer.at<=now){timers.delete(id);timer.run();}};
+ScreenshotSuccess(props);assert.equal(timers.size,1);assert.equal([...timers.values()][0].at,5000);
+now=2500;ScreenshotSuccess({...props,onClose:()=>latest++});assert.equal(timers.size,1);assert.equal([...timers.values()][0].at,5000,'Polling/rerenders must not restart the five-second timer');
+advance(4999);assert.equal(first+latest,0);assert.equal(leaving,false);
+advance(5000);assert.equal(first+latest,0);assert.equal(leaving,true,'Start the fade after five seconds, not an abrupt unmount');
+assert.match(ScreenshotSuccess({...props,onClose:()=>latest++}).props.className,/is-leaving/);
+advance(5399);assert.equal(first+latest,0);
+advance(5400);
 assert.equal(first,0);assert.equal(latest,1,'Use the latest dismissal callback');cleanup();
-ref=undefined;mounted=false;now=0;timers.clear();
+ref=undefined;mounted=false;now=0;leaving=false;timers.clear();
 const tree=ScreenshotSuccess(props);tree.props.children[2].props.onClick();cleanup();assert.equal(first,1);assert.equal(timers.size,0,'Manual dismissal/unmount clears the timer');
-console.log('PASS: shared new-request status, client-only process link, readonly selected body geometry and original placement image, $50 spinner alignment, exact seven-day reschedule boundary, and ten-second screenshot toast with stable timer and cleanup.');
+ref=undefined;mounted=false;now=0;leaving=false;timers.clear();ScreenshotSuccess(props);advance(5000);assert.equal(timers.size,1);cleanup();assert.equal(timers.size,0,'Unmount during the fade cancels the dismissal timer');
+console.log('PASS: shared new-request status, client-only process link, readonly selected body geometry and original placement image, $50 spinner alignment, exact seven-day reschedule boundary, and five-second screenshot toast with smooth fade, stable timer and cleanup.');

@@ -4,6 +4,7 @@ import {cities,cityName} from './model';
 import {rangeLabel,niceDay} from './intake';
 import {type TravelPlans,type TravelPeriod,cityToday} from './travel-plans';
 import './travel.css';
+const travelCityNames:Record<string,string>={Boston:'Бостоне, MA',Providence:'Провиденсе, RI',Albany:'Олбани, NY','New York':'Нью-Йорк-Сити, NY',Philadelphia:'Филадельфии, PA','Washington DC':'Вашингтоне, DC',Pittsburgh:'Питтсбурге, PA',Columbus:'Колумбусе, OH',Cincinnati:'Цинциннати, OH',Detroit:'Детройте, MI',Chicago:'Чикаго, IL',Denver:'Денвере, CO','Salt Lake City':'Солт-Лейк-Сити, UT',Seattle:'Сиэтле, WA',Portland:'Портленде, OR','San Francisco':'Сан-Франциско, CA'};
 type TravelResponse={plans:TravelPlans;revision:string;error?:string};
 export function TravelPlanner(){
   const [plans,setPlans]=useState<TravelPlans>({}),[revision,setRevision]=useState(''),[loaded,setLoaded]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[dirty,setDirty]=useState(false);
@@ -26,7 +27,7 @@ export function TravelChoices({city,start,end,onChange}:{city:string;start:strin
   if(!city)return null;
   const periods=plans[city]||[];
   return <section className="travel-choices" aria-label="Запланированные поездки в выбранный город">
-    {periods.length>0?<><strong>Запланированные поездки Алекса: {cityName(city)}</strong><p className="fine">Кликни по слоту ниже, если хочешь застать Алекса в твоём городе.</p><div className="travel-periods">{periods.map(p=><button type="button" className={'btn light '+(start===p.start&&end===p.end?'selected':'')} key={p.start+'-'+p.end} aria-pressed={start===p.start&&end===p.end} onClick={()=>onChange(p.start,p.end)}>{p.start===p.end?niceDay(p.start):rangeLabel(p.start,p.end)}</button>)}</div><p className="fine">Выбор слота не бронирует сеанс. Точное время Алекс предложит после рассмотрения заявки.</p></>:loaded&&city!=='Boston'&&<p className="fine">Поездка в этот город пока не запланирована. Можно указать удобный период, но даты не гарантированы.</p>}
+    {periods.length>0?<><strong>Запланированные поездки Алекса в {travelCityNames[city]||cityName(city)}</strong><p className="fine">Кликни по слоту ниже, если хочешь застать Алекса в твоём городе.</p><div className="travel-periods">{periods.map(p=><button type="button" className={'btn light '+(start===p.start&&end===p.end?'selected':'')} key={p.start+'-'+p.end} aria-pressed={start===p.start&&end===p.end} onClick={()=>onChange(p.start,p.end)}>{p.start===p.end?niceDay(p.start):rangeLabel(p.start,p.end)}</button>)}</div><p className="fine">Выбор слота не бронирует сеанс. Точное время Алекс предложит после рассмотрения заявки.</p></>:loaded&&city!=='Boston'&&<p className="fine">Поездка в этот город пока не запланирована. Можно указать удобный период, но даты не гарантированы.</p>}
     {error&&<p role="status" className="fine">Не удалось обновить план поездок. Можно указать удобный период в календаре ниже.</p>}
   </section>;
 }

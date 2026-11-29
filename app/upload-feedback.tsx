@@ -1,4 +1,4 @@
-import {useEffect,useRef,type ReactNode} from 'react';
+import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {CheckCircle2,X} from 'lucide-react';
 
 export type UploadState={stage:'checking'|'uploading'|'saving';percent?:number};
@@ -13,8 +13,13 @@ export function UploadFeedback({state,label='Загрузка скриншота
 }
 export function ScreenshotSuccess({onClose,children}:{onClose:()=>void;children:ReactNode}){
   const close=useRef(onClose);close.current=onClose;
-  useEffect(()=>{const timer=window.setTimeout(()=>close.current(),10000);return()=>window.clearTimeout(timer);},[]);
-  return <aside className="screenshot-success" role="status" aria-live="polite" aria-atomic="true">
+  const [leaving,setLeaving]=useState(false);
+  useEffect(()=>{
+    let dismiss:number|undefined;
+    const timer=window.setTimeout(()=>{setLeaving(true);dismiss=window.setTimeout(()=>close.current(),400);},5000);
+    return()=>{window.clearTimeout(timer);if(dismiss!==undefined)window.clearTimeout(dismiss);};
+  },[]);
+  return <aside className={'screenshot-success'+(leaving?' is-leaving':'')} role="status" aria-live="polite" aria-atomic="true">
     <CheckCircle2 size={28} aria-hidden="true"/><div><h2>Ваш скриншот успешно загружен</h2><p>{children}</p></div>
     <button type="button" className="icon" onClick={onClose} aria-label="Закрыть уведомление об отправке скриншота"><X size={20}/></button>
   </aside>;
