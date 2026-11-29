@@ -27,7 +27,7 @@ export function ArtistDashboard({projects,onOpen}:{projects:Project[];onOpen:(p:
   }
   return <main className="workspace section">
     <div className="workspace-heading artist-workspace-heading">
-      <h1>Моя студия</h1>
+      <h1>Кабинет мастера</h1>
       <button type="button" className="artist-calendar-toggle" aria-expanded={calendarOpen} aria-controls="artist-calendar-panel" onClick={()=>setCalendarOpen(open=>!open)}>
         {calendarOpen?'Скрыть календарь':'Показать календарь'}
         <Triangle size={12} fill="currentColor" aria-hidden="true"/>

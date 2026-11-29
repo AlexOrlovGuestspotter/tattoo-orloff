@@ -41,9 +41,10 @@ assert.equal((flash.match(/<OfferedSlot /g)||[]).length,2,'Flash initial offers 
 assert.match(clientSlots,/<OfferedSlot /);assert.match(flash,/className="slot-alternative"/);assert.match(custom,/className="slot-alternative"/);
 const flashHeader=flash.slice(flash.indexOf('<header'),flash.indexOf('</header>'));
 assert.ok(!flashHeader.includes('/flash/studio'));assert.ok(!flashHeader.includes('Студия Flash'));
-assert.ok(!custom.slice(custom.indexOf('return <><header'),custom.indexOf('</header>')).includes('Кабинет мастера'));
+const customHeader=custom.slice(custom.indexOf('return <><header'),custom.indexOf('</header>'));
+assert.match(customHeader,/\{artistView&&<div className="artist-header-actions"><strong className="artist-header-title">Кабинет мастера<\/strong>/,'The workspace name is an artist-only label, not another public entry button');
 const footer=custom.slice(custom.indexOf('<footer>'),custom.indexOf('</footer>'));
-assert.match(footer,/admin&&view==='home'&&<button/);assert.match(footer,/Кабинет мастера/);assert.equal((custom.match(/>Кабинет мастера</g)||[]).length,1);
+assert.match(footer,/admin&&view==='home'&&<button/);assert.match(footer,/Кабинет мастера/);assert.equal((custom.match(/>Кабинет мастера<\/button>/g)||[]).length,1);
 const css=readFileSync('app/globals.css','utf8');
 assert.match(css,/\.slot-options>button\.offered-slot\{[^}]*background:var\(--orange\)/);
 assert.match(css,/\.slot-options>button\.offered-slot:not\(:disabled\):hover\{/);assert.match(css,/\.slot-options>button\.offered-slot:focus-visible\{/);

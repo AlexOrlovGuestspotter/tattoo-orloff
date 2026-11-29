@@ -1,0 +1,55 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
+import vm from 'node:vm';
+const require=createRequire(import.meta.url),ts=require('typescript'),React=require('react');
+const {renderToStaticMarkup}=require('react-dom/server');
+function compile(file,imports,extra=''){
+ const exports={};vm.runInNewContext(ts.transpileModule(readFileSync(file,'utf8')+extra,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText,{exports,require:imports,Date,Intl,Map,Set});return exports;
+}
+const model=compile('app/model.ts',require),zones=compile('app/body-zones.ts',require);
+const validation=compile('app/slot-validation.ts',n=>n==='./model'?model:require(n));
+const ui=compile('app/project-ui.tsx',n=>n==='./model'?model:n==='./slot-validation'?validation:require(n));
+const placement=compile('app/placement-preview.tsx',n=>n==='./body-zones'?zones:require(n));
+const stage=compile('app/client-stage.tsx',require),noop=()=>null;
+const imports=n=>{
+ if(n==='./model')return model;
+ if(n==='./body-zones')return zones;
+ if(n==='./placement-preview')return placement;
+ if(n==='./client-stage')return stage;
+ if(n==='./project-ui')return {...ui,ProjectChat:noop};
+ if(n==='./flash-data')return {flashCatalog:[{id:'qa-design',title:'QA Flash',png:'/qa-design.png'}],flashQuote:()=>350,requiresFlashSelection:()=>false,flashStatus:{booked:'Сеанс забронирован',completed:'Сеанс завершён',review:'Проверка депозита',submitted:'Новый запрос'}};
+ if(n==='./calendar-client')return {useSlotAvailability:()=>({slots:[],refresh:async()=>[]})};
+ if(n==='./live-refresh')return {useLiveRefresh:()=>{}};
+ if(n.startsWith('./'))return new Proxy({},{get:()=>noop});
+ return require(n);
+};
+const {BookingCard}=compile('app/flash-client.tsx',imports,'\nexport {BookingCard};');
+const booking={id:'qa',designId:'qa-design',name:'QA',email:'qa@example.invalid',city:'Boston',size:3,region:'arm-l',side:'front',detail:'Place toward the outer shoulder',motif:'',total:350,deposit:100,paid:true,status:'booked',slots:[],duration:120,appointment:'2030-02-01T18:00:00Z',address:'QA Studio — 314 W 2nd St',updated:'2030-01-01',accepted:'2030-01-01',photo:'qa-body-photo',mark:'qa-mark'};
+const card=(studio,extra={})=>renderToStaticMarkup(React.createElement(BookingCard,{booking:{...booking,...extra},studio,calendar:[],onChange(){}}));
+for(const status of ['booked','completed']){
+ const artist=card(true,{status});
+ assert.match(artist,/artist-booking-details/);assert.match(artist,/Подтверждённый сеанс/);
+ assert.match(artist,/1 февр\. 2030 г\./);assert.match(artist,/1\s*pm/);assert.match(artist,/QA Studio, 314 W 2nd St/);
+ assert.ok(!artist.includes('class="booked-info"'),'No green client confirmation panel in the artist card');
+ assert.ok(!artist.includes('How to prepare for your tattoo session'));assert.ok(!artist.includes('Avoid alcohol'));assert.ok(!artist.includes('напиши Алексу'));
+ assert.match(artist,/Депозит входит в стоимость · получен/);assert.match(artist,/\$250/,'Keep operational price/deposit/balance information');
+ assert.match(artist,/placement-silhouette/);assert.equal((artist.match(/data-selected="true"/g)||[]).length,1);
+ const selected=artist.match(/<path[^>]*data-selected="true"[^>]*>/)?.[0];assert.ok(selected.includes(zones.findBodyZone('arm-l','front').path));assert.match(selected,/fill="#f36736"/);assert.match(selected,/transform="translate\(360 0\) scale\(-1 1\)"/);
+ assert.match(artist,/вид спереди/);assert.match(artist,/Place toward the outer shoulder/);
+ assert.match(artist,/qa-body-photo/);assert.match(artist,/qa-mark/,'Retain the original client photo and placement mark');
+ const client=card(false,{status});assert.match(client,/class="booked-info"/);assert.match(client,/How to prepare for your tattoo session/);assert.match(client,/Avoid alcohol/);
+ assert.ok(!client.includes('placement-silhouette'),'The added read-only mannequin is artist-only');
+}
+const back=card(true,{region:'arm-r',side:'back',status:'submitted',appointment:undefined,paid:false});assert.match(back,/вид сзади/);assert.equal((back.match(/data-selected="true"/g)||[]).length,1);
+const review=card(true,{status:'review',appointment:undefined,selected:booking.appointment,proof:'qa-proof',paid:false});assert.match(review,/Подтвердить получение депозита/);assert.ok(!review.includes('screenshot-receipt'));assert.ok(!review.includes('client-stage'));
+
+const studio=readFileSync('app/studio.tsx','utf8'),dashboard=readFileSync('app/artist-dashboard.tsx','utf8');
+assert.match(dashboard,/<h1>Кабинет мастера<\/h1>/);assert.ok(!dashboard.includes('Моя студия'));
+assert.match(studio,/const artistView=view==='artist'\|\|view==='artist-project'\|\|view==='artist-flash'/,'One shared header covers the list, Custom and Flash');
+const header=studio.slice(studio.indexOf('return <><header'),studio.indexOf('</header>'));
+assert.match(header,/\{artistView&&<div className="artist-header-actions"><strong className="artist-header-title">Кабинет мастера<\/strong>/);
+assert.match(header,/>На сайт<\/button><\/div>/,'Keep the exit action');
+assert.ok(!header.includes('>Кабинет мастера</button>'),'The header title must not become another public studio-entry button');
+const css=readFileSync('app/globals.css','utf8');assert.match(css,/\.artist-booking-details\{[^}]*background:transparent/);assert.match(css,/\.artist-header-actions\{[^}]*margin-left:auto/);assert.match(css,/@media\(max-width:700px\)\{\.artist-header/);
+console.log('PASS: renamed dashboard, artist-only header on list/Custom/Flash, neutral artist booking details without client preparation, unchanged client confirmation, Flash front/back selected-zone mannequin, retained photos/marks, pricing and deposit controls.');

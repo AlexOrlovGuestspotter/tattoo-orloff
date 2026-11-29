@@ -20,6 +20,7 @@ import {removeOfferSlot} from './calendar-picking';
 import {UploadFeedback,ScreenshotSuccess,type UploadState} from './upload-feedback';
 import {OfferedSlot} from './offered-slot';
 import {ClientStage} from './client-stage';
+import {PlacementPreview} from './placement-preview';
 import type {Project} from './model';
 import './flash.css';
 
@@ -322,7 +323,8 @@ function BookingCard({booking:p,studio,calendar,onChange}:{booking:FlashBooking;
     <div className="workspace-heading"><div><p className="flash-status">Flash · {flashStatus[phase]}</p><h1>{d?.title||'Флеш'}</h1>{p.orderNumber&&<p>Заказ № {p.orderNumber}</p>}<p>{p.name} · {cityName(p.city)} · {p.size}″ · {findBodyZone(p.region,p.side)?.label} · {p.side==='front'?'спереди':'сзади'}</p></div></div>
     {!studio&&<ClientStage kind="flash" status={phase} paid={p.paid} hasSelected={!!p.selected} hasSlots={!!p.move?.slots?.length} moving={!!p.move}/>}
     <div className={'project-columns'+(selectionOnly?' flash-selection-only':'')}><section><div className="flash-project-controls">
-    {p.detail&&<p>{p.detail}</p>}
+    {studio&&<PlacementPreview region={p.region} side={p.side} detail={p.detail}/>}
+    {!studio&&p.detail&&<p>{p.detail}</p>}
     {studio&&p.dateStart&&p.dateEnd&&<p>Удобный период: {date(p.dateStart)} — {date(p.dateEnd)}</p>}
     {p.motif&&<p>Выбранные персонажи: {p.motif}</p>}
     {p.selection&&<section className="flash-selected-characters"><h3>Выбранные персонажи</h3><a href={'/api/assets?id='+encodeURIComponent(p.selection)} target="_blank" rel="noreferrer"><img src={'/api/assets?id='+encodeURIComponent(p.selection)} alt="Лист Adventure Time с красной обводкой выбранных персонажей"/>Открыть обводку в полном размере <ArrowUpRight size={15}/></a></section>}
@@ -366,10 +368,11 @@ function BookingCard({booking:p,studio,calendar,onChange}:{booking:FlashBooking;
       </form>
     </div>:<section className="screenshot-receipt" role="status"><Check size={28} aria-hidden="true"/><h2>Скриншот оплаты отправлен</h2><p>Алекс проверит депозит. {p.selected?'После проверки и подтверждения оплаты сеанс будет забронирован.':'После проверки Алекс предложит даты сеанса.'}</p>{p.selected&&<p><strong>Выбранное время: {slotLabel(p.selected,p.city,p.duration)}</strong></p>}<p>Результат проверки появится в переписке и статусе заказа.</p></section>)}
     {!studio&&['expired','ready','frozen'].includes(phase)&&<button className="btn light" disabled={busy} onClick={()=>act('newDates')}>{phase==='frozen'?'Возобновить и запросить новые даты':'Запросить новые даты'}</button>}
-    {p.appointment&&['booked','completed'].includes(phase)&&<div className="booked-info">
+    {p.appointment&&['booked','completed'].includes(phase)&&<div className={studio?'artist-booking-details':'booked-info'}>
+      {studio&&<h3>Подтверждённый сеанс</h3>}
       <CalendarDays/><strong>{date(p.appointment,p.city)}</strong><span>{studioClock(p.appointment,p.city)} – {clock(new Date(Date.parse(p.appointment)+(p.duration||120)*60000).toISOString(),p.city)}</span><span>{cityName(p.city)}</span>{p.address&&<p>{formatStudioAddress(p.address)}</p>}
-      {p.move?.feeDue?<p>Прежнее время освобождено.</p>:<section lang="en" aria-label="How to prepare for your tattoo session"><h3>How to prepare for your tattoo session</h3>{sessionPreparationGuide.map(paragraph=><p key={paragraph}>{paragraph}</p>)}</section>}
-      <p>Если планы изменятся, напиши Алексу.</p>
+      {p.move?.feeDue?<p>Прежнее время освобождено.</p>:!studio&&<section lang="en" aria-label="How to prepare for your tattoo session"><h3>How to prepare for your tattoo session</h3>{sessionPreparationGuide.map(paragraph=><p key={paragraph}>{paragraph}</p>)}</section>}
+      {!studio&&<p>Если планы изменятся, напиши Алексу.</p>}
     </div>}
     {!studio&&phase==='booked'&&p.appointment&&Date.parse(p.appointment)>time&&!p.move&&<button className="text-link" onClick={()=>{setError('');setMoving(true);}}>Перенести мой сеанс</button>}
     {moving&&<Modal title="Перенести мой сеанс" onClose={()=>{if(!busy)setMoving(false);}}>
