@@ -16,6 +16,7 @@ import {useLiveRefresh} from './live-refresh';
 import {sessionTimeLabel} from './session-format';
 import {searchFlashDesigns} from './flash-search';
 import {slotTimeIssue,validSlotTime} from './slot-validation';
+import {removeOfferSlot} from './calendar-picking';
 import {UploadFeedback,ScreenshotSuccess,type UploadState} from './upload-feedback';
 import {OfferedSlot} from './offered-slot';
 import type {Project} from './model';
@@ -398,7 +399,7 @@ function BookingCard({booking:p,studio,calendar,onChange}:{booking:FlashBooking;
       {error&&<p role="alert">{error}</p>}<button className="btn" disabled={busy||decision!=='close'&&!reason.trim()} onClick={()=>act(decision,{reason})}>Подтвердить</button>
     </Modal>}
     {offering&&<Modal title={offering==='move'?'Варианты переноса':phase==='offered'?'Предложить другое время':'Предложить время'} onClose={()=>{if(!busy)setOffering(undefined);}}>
-      <OfferForm booking={p} calendar={calendar} busy={busy} move={offering==='move'} error={error} onSend={data=>act(offering==='move'?'offerMove':'offer',data)}/>
+      <OfferForm booking={p} calendar={calendar} busy={busy} move={offering==='move'} error={error} onClearError={()=>setError('')} onSend={data=>act(offering==='move'?'offerMove':'offer',data)}/>
     </Modal>}
     {confirm&&<Modal title="Подтвердить время сеанса?" onClose={()=>{if(!busy)setConfirm(undefined);}}>
       <p>Вы уверены, что хотите записаться на {date(start,confirm==='move'?p.move!.city:p.city)} в {clock(start,confirm==='move'?p.move!.city:p.city)}?</p>
@@ -423,7 +424,7 @@ function CitySelect({value,onChange}:{value?:string;onChange?:(city:string)=>voi
   return <select name="city" required value={value} defaultValue={value===undefined?'':undefined} onChange={onChange?e=>onChange(e.target.value):undefined}><option value="" disabled>Выбери город</option>{cities.map(c=><option value={c} key={c}>{cityName(c)}</option>)}</select>;
 }
 
-function OfferForm({booking:p,calendar,busy,move,error,onSend}:{booking:FlashBooking;calendar:Project[];busy:boolean;move?:boolean;error:string;onSend:(data:object)=>void}){
+function OfferForm({booking:p,calendar,busy,move,error,onSend,onClearError}:{booking:FlashBooking;calendar:Project[];busy:boolean;move?:boolean;error:string;onSend:(data:object)=>void;onClearError?:()=>void}){
   const manual=useManualCalendar();
   const city=move?p.move!.city:p.city;
   const existing=move?p.move?.slots:p.slots;
@@ -431,6 +432,8 @@ function OfferForm({booking:p,calendar,busy,move,error,onSend}:{booking:FlashBoo
   const [duration,setDuration]=useState(p.duration||120);
   const [address,setAddress]=useState(formatStudioAddress((move?p.move?.address:p.address)||defaultStudioAddress(city)));
   const [confirmed,setConfirmed]=useState(false);
+  const [submitIssue,setSubmitIssue]=useState('');
+  function clearError(){setSubmitIssue('');onClearError?.();}
   const slotIssues=slots.map(value=>{
     const issue=slotTimeIssue(value,duration,city);
     if(issue||!validSlotTime(value,duration,city))return issue;
@@ -440,14 +443,14 @@ function OfferForm({booking:p,calendar,busy,move,error,onSend}:{booking:FlashBoo
   });
   const validSlots=slots.every(s=>validSlotTime(s,duration,city))&&!slotIssues.some(Boolean);
   const badSlot=/^Вариант (\d+)/.exec(error)?.[1];
-  return <form onSubmit={e=>{e.preventDefault();if(validSlots)onSend({slots,duration,address,confirmed});}}>
-    {!move&&<label className="field">Длительность<select value={duration} onChange={e=>setDuration(Number(e.target.value))}>{sessionDurations.map(n=><option value={n} key={n}>{n} мин</option>)}</select></label>}
+  return <form onSubmit={e=>{e.preventDefault();const issue=slots.map(s=>slotTimeIssue(s,duration,city)).find(Boolean);if(issue){setSubmitIssue(issue);return;}if(validSlots)onSend({slots,duration,address,confirmed});}}>
+    {!move&&<label className="field">Длительность<select value={duration} onChange={e=>{clearError();setDuration(Number(e.target.value));}}>{sessionDurations.map(n=><option value={n} key={n}>{n} мин</option>)}</select></label>}
     <p>Местное время, {cityName(city)}.</p>
-    <OfferCalendar projects={calendar} city={city} duration={duration} excludeId={p.id} slots={slots} onChange={setSlots}/>
-    {slots.map((v,i)=><label key={i} className="field">Вариант {i+1}{(slotIssues[i]||Number(badSlot)===i+1&&error)&&<span className="slot-error" role="alert">{slotIssues[i]||error}</span>}<SlotTime value={v} onChange={value=>setSlots(x=>x.map((old,j)=>i===j?value:old))}/>{i>0&&<button type="button" className="text-link" onClick={()=>setSlots(x=>x.filter((_,j)=>i!==j))}>Удалить вариант</button>}</label>)}
-    {slots.length<3&&<button type="button" className="text-link" onClick={()=>setSlots(x=>[...x,''])}>Добавить дату</button>}
+    <OfferCalendar projects={calendar} city={city} duration={duration} excludeId={p.id} slots={slots} onChange={values=>{clearError();setSlots(values);}}/>
+    {slots.map((v,i)=><div key={i} className="field"><span>Вариант {i+1}</span>{(slotIssues[i]||Number(badSlot)===i+1&&error)&&<span className="slot-error" role="alert">{slotIssues[i]||error}</span>}<SlotTime value={v} city={city} onChange={value=>{clearError();setSlots(x=>x.map((old,j)=>i===j?value:old));}}/><button type="button" className="text-link" aria-label={`Удалить вариант ${i+1}`} onClick={()=>{clearError();setSlots(x=>removeOfferSlot(x,i));}}>{slots.length===1?'Очистить вариант':'Удалить вариант'}</button></div>)}
+    {slots.length<3&&<button type="button" className="text-link" onClick={()=>{clearError();setSlots(x=>[...x,'']);}}>Добавить дату</button>}
     <label className="field">Адрес студии<input required value={address} onChange={e=>setAddress(e.target.value)}/></label>
     {move&&p.move?.proof&&!p.move.confirmed&&<><a href={'/api/assets?id='+p.move.proof}>Скриншот оплаты переноса</a><label className="check-card"><input type="checkbox" required checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/>Плата за перенос $100 поступила</label></>}
-    {!badSlot&&error&&<p className="slot-error" role="alert">{error}</p>}<button className="btn full" disabled={busy||!validSlots}>{move?'Отправить варианты':'Отправить даты на утверждение'}</button>
+    {(submitIssue||!badSlot&&error)&&<p className="slot-error" role="alert">{submitIssue||error}</p>}<button className="btn full" disabled={busy||!validSlots}>{move?'Отправить варианты':'Отправить даты на утверждение'}</button>
   </form>;
 }

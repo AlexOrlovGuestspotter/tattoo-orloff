@@ -3,9 +3,9 @@ import {slotTimeIssue,validSlotTime} from './slot-validation';
 
 export const calendarBooking=(p:Project)=>!!p.appointment&&(['booked','completed'].includes(p.status)||p.flashStatus==='Проверка депозита');
 export function calendarSlotIssue(value:string,duration:number,city:string,projects:Project[],excludeId='',now=Date.now()){
-  const issue=slotTimeIssue(value,duration,city);
+  const issue=slotTimeIssue(value,duration,city,now);
   if(issue)return issue;
-  if(!validSlotTime(value,duration,city))return 'Выбери дату и время.';
+  if(!validSlotTime(value,duration,city,now))return 'Выбери дату и время.';
   const start=Date.parse(localSessionTime(value,city)),end=start+duration*60000;
   if(start<=now)return 'Это время уже прошло. Выбери будущую дату.';
   for(const p of projects){
@@ -22,4 +22,9 @@ export function addCalendarOffer(slots:string[],value:string){
   if(empty>=0)return {slots:slots.map((s,i)=>i===empty?value:s),error:''};
   if(slots.length>=3)return {slots,error:'Уже добавлены три варианта. Удали или измени один из них.'};
   return {slots:[...slots,value],error:''};
+}
+export function removeOfferSlot(slots:string[],index:number){
+  if(!Number.isInteger(index)||index<0||index>=slots.length)return slots;
+  const remaining=slots.filter((_,i)=>i!==index);
+  return remaining.length?remaining:[''];
 }

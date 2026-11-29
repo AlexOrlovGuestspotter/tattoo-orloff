@@ -6,8 +6,9 @@ const require=createRequire(import.meta.url),ts=require('typescript'),React=requ
 const {renderToStaticMarkup}=require('react-dom/server');
 function compile(file,imports){const exports={};vm.runInNewContext(ts.transpileModule(readFileSync(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText,{exports,require:imports,Date,Intl,Map,Set});return exports;}
 const model=compile('app/model.ts',require);
+const validation=compile('app/slot-validation.ts',n=>n==='./model'?model:require(n));
 const {SketchVersions}=compile('app/sketch-versions.tsx',require);
-const {ProjectChat}=compile('app/project-ui.tsx',n=>n==='./model'?model:require(n));
+const {ProjectChat}=compile('app/project-ui.tsx',n=>n==='./model'?model:n==='./slot-validation'?validation:require(n));
 const versions=[0,1,2].map(i=>({id:'v'+(i+1),asset:{id:'image-'+(i+1),name:'version.png',type:'image/png',size:10},note:'Note '+(i+1),created:'2030-01-01',round:i}));
 let selectedId;
 const walk=tree=>Array.isArray(tree)?tree.flatMap(walk):tree&&typeof tree==='object'?[tree,...walk(tree.props?.children)]:[];

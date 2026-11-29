@@ -8,7 +8,8 @@ function compile(file,imports,extra=''){
   const exports={};vm.runInNewContext(ts.transpileModule(readFileSync(file,'utf8')+extra,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText,{exports,require:imports,Date,Intl,Map,Set});return exports;
 }
 const model=compile('app/model.ts',require);
-const ui=compile('app/project-ui.tsx',n=>n==='./model'?model:require(n));
+const validation=compile('app/slot-validation.ts',n=>n==='./model'?model:require(n));
+const ui=compile('app/project-ui.tsx',n=>n==='./model'?model:n==='./slot-validation'?validation:require(n));
 const sessionFormat=compile('app/session-format.ts',n=>n==='./model'?model:require(n));
 const {OfferedSlot}=compile('app/offered-slot.tsx',n=>n==='./project-ui'?ui:n==='./session-format'?sessionFormat:require(n));
 const start='2030-02-01T18:00:00Z';
