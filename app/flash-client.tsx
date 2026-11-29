@@ -7,7 +7,7 @@ import {TravelChoices} from './travel-ui';
 import {Marker} from './placement-marker';
 import {FlashSelection,type SelectionPaths} from './flash-selection';
 import {findBodyZone,type BodySide} from './body-zones';
-import {cities,cityName,defaultStudioAddress,formatStudioAddress,studioZone,studioZoneLabel,sessionDurations,localSessionTime,sessionPreparationGuide,studioClock} from './model';
+import {cities,cityName,defaultStudioAddress,formatStudioAddress,rescheduleFeeDue,studioZone,studioZoneLabel,sessionDurations,localSessionTime,sessionPreparationGuide,studioClock} from './model';
 import {flashCatalog,availableFlashCatalog,flashDesignLabel,flashTiers,flashQuote,flashSizeBounds,flashStatus,requiresFlashSelection,type FlashBooking,type FlashDesign} from './flash-data';
 import {Modal,ProjectChat,SlotTime,date,time as clock} from './project-ui';
 import {OfferCalendar} from './offer-calendar';
@@ -275,7 +275,7 @@ function BookingCard({booking:p,studio,calendar,onChange}:{booking:FlashBooking;
     await act(confirm==='move'?'bookMove':'proof',{start,expires:p.expires,acceptTerms:terms},!p.paid?file:undefined,true);
   }
   const phase=['offered','priced'].includes(p.status)&&Date.parse(p.expires||'')<=time?'expired':p.status;
-  const late=p.appointment&&Date.parse(p.appointment)-time<7*86400000;
+  const late=p.appointment&&rescheduleFeeDue(Date.parse(p.appointment)-time);
   useEffect(()=>{
     const timer=window.setInterval(()=>setTime(Date.now()),15000);
     return ()=>window.clearInterval(timer);
@@ -375,7 +375,7 @@ function BookingCard({booking:p,studio,calendar,onChange}:{booking:FlashBooking;
       <form onSubmit={e=>{e.preventDefault();const fields=new FormData(e.currentTarget);void act('reschedule',{city:moveCity,from:fields.get('from'),to:fields.get('to')},late?moveFile:undefined);}}>
         <label className="field">Город<CitySelect value={moveCity} onChange={setMoveCity}/></label>
         <div className="two-col"><label className="field">С<input type="date" name="from" required/></label><label className="field">По<input type="date" name="to" required/></label></div>
-        {late&&<><p>До сеанса меньше 7 дней. Плата за перенос $100 не входит в цену татуировки.</p>{paymentLink}<ProofPicker file={moveFile} onSelect={setMoveFile} busy={busy}/></>}
+        {late&&<><p>До сеанса 7 дней или меньше. Плата за перенос $100 не входит в цену татуировки.</p>{paymentLink}<ProofPicker file={moveFile} onSelect={setMoveFile} busy={busy}/></>}
         <UploadFeedback state={uploadState}/>
         {error&&<p role="alert">{error}</p>}<button className="btn proof-submit" aria-busy={busy} disabled={busy||!!late&&!moveFile}>{busy?'Отправляем запрос…':'Отправить запрос'}</button>
       </form>
@@ -404,7 +404,7 @@ function BookingCard({booking:p,studio,calendar,onChange}:{booking:FlashBooking;
       <p>Вы уверены, что хотите записаться на {date(start,confirm==='move'?p.move!.city:p.city)} в {clock(start,confirm==='move'?p.move!.city:p.city)}?</p>
       {!p.paid&&confirm==='booking'&&<>
         <h3>Условия записи</h3><p>Стоимость татуировки: {dollars(p.total!)}. Депозит {dollars(p.deposit!)} входит в эту стоимость. Остаток {dollars(p.total!-p.deposit!)} оплачивается на сеансе.</p>
-        <p>При неявке или отмене менее чем за 7 дней депозит не возвращается. Перенос менее чем за 7 дней стоит $100 и не входит в цену татуировки. Перенос не менее чем за 7 дней бесплатный при наличии свободного времени.</p>
+        <p>При неявке или отмене менее чем за 7 дней депозит не возвращается. Перенос за 7 дней или меньше стоит $100 и не входит в цену татуировки. Перенос более чем за 7 дней бесплатный при наличии свободного времени.</p>
         <label className="check-card"><input type="checkbox" disabled={busy} checked={terms} onChange={e=>setTerms(e.target.checked)}/>Согласен со стоимостью, выбранной датой и условиями записи</label>
         {terms&&<><p>Переведи {dollars(p.deposit!)} на @aleksorlove. Если оплата уже отправлена, прикрепи скриншот этого перевода.</p>{paymentLink}<ProofPicker file={file} onSelect={setFile} busy={busy}/></>}
         <p>Запись будет подтверждена после проверки депозита Алексом. До отправки скриншота время может занять другой клиент.</p>

@@ -10,7 +10,7 @@ export function afterSessionDay(p:Pick<Project,'status'|'appointment'>,now=new D
 }
 export const validDay=(s:unknown):s is string=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
 export type Slot={id:string;city:string;start:string;end:string;location:string};
-export const statuses:Record<string,string>={submitted:"Запрос отправлен",questions:"Алекс задал вопрос",offered:"Предложение отправлено",offer_expired:"Срок предложения истёк",queued:"Оплата эскиза подтверждена",review:"Эскиз готов",revision:"Вносим изменения",extra_requested:"Запрошен дополнительный раунд",ready:"Можно выбрать сеанс",booked:"Сеанс забронирован",completed:"Татуировка получена",frozen:"Проект заморожен",closed:"Проект закрыт",declined:"Заявка отклонена",support:"Обращение в поддержку"};
+export const statuses:Record<string,string>={submitted:"Новый запрос",questions:"Алекс задал вопрос",offered:"Предложение отправлено",offer_expired:"Срок предложения истёк",queued:"Оплата эскиза подтверждена",review:"Эскиз готов",revision:"Вносим изменения",extra_requested:"Запрошен дополнительный раунд",ready:"Можно выбрать сеанс",booked:"Сеанс забронирован",completed:"Татуировка получена",frozen:"Проект заморожен",closed:"Проект закрыт",declined:"Заявка отклонена",support:"Обращение в поддержку"};
 export function projectStatus(p:Pick<Project,'flashStatus'|'status'|'venmoAccepted'|'venmoProof'|'rebookingRequired'|'rebookingProof'|'paid'|'reschedule'|'revisionProposal'|'appointment'|'mail'>){
   if(p.flashStatus)return p.flashStatus;
   if(p.revisionProposal)return 'Условия правок на согласовании';
@@ -65,6 +65,7 @@ export function uniqueAttachments(assets:Asset[]=[]){
   return [...new Map(assets.map(a=>[a.name==='pravki-eskiza.png'?'marker:'+a.size:a.id,a])).values()];
 }
 export const sessionDurations: readonly number[]=[60,90,120,150,180,210,240,300,360,420,480];
+export const rescheduleFeeDue=(remaining:number)=>remaining<=7*86400000;
 export function durationLabel(minutes:number){return new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2}).format(minutes/60)+' ч';}
 export type SessionOffer={message:string;address:string;prep:string;slots:{id:string;start:string}[]};
 const studioAddresses = new Map([
@@ -169,7 +170,7 @@ export function localSessionTime(value:string,city:string){
  return local(t)===value?new Date(t).toISOString():'';
 }
 export const cities=["Boston","Providence","Albany","New York","Philadelphia","Washington DC","Pittsburgh","Columbus","Cincinnati","Detroit","Chicago","Denver","Salt Lake City","Seattle","Portland","San Francisco"];
-export const rules={design:"Разработка индивидуального эскиза стоит $150. Оплата разовая, не возвращается и не входит в стоимость татуировки.",reuse:"Алекс сможет использовать рисунок в будущих флеш-сетах и татуировках для других людей. Это может значительно снизить стоимость эскиза.",freeze:"Если ты не отвечаешь 7 дней, проект приостанавливается. На 6-й день предусмотрено напоминание. В течение 3 месяцев со дня заморозки можно вернуться без повторной оплаты — с новым согласованным сроком.",booking:"Полная стоимость татуировки оплачивается на сеансе. Плата за неявку, отмену или перенос менее чем за 7 дней — $100. Эта плата не возвращается и не вычитается из цены татуировки. Перенос не менее чем за 7 дней бесплатный при наличии свободного времени. Для флеша депозит $100 входит в цену татуировки; при неявке он сгорает, а для новой записи нужен новый депозит $100, который входит в цену нового сеанса."};
+export const rules={design:"Разработка индивидуального эскиза стоит $150. Оплата разовая, не возвращается и не входит в стоимость татуировки.",reuse:"Алекс сможет использовать рисунок в будущих флеш-сетах и татуировках для других людей. Это может значительно снизить стоимость эскиза.",freeze:"Если ты не отвечаешь 7 дней, проект приостанавливается. На 6-й день предусмотрено напоминание. В течение 3 месяцев со дня заморозки можно вернуться без повторной оплаты — с новым согласованным сроком.",booking:"Полная стоимость татуировки оплачивается на сеансе. Плата за неявку или отмену менее чем за 7 дней — $100. Перенос за 7 дней или меньше стоит $100. Эта плата не возвращается и не вычитается из цены татуировки. Перенос более чем за 7 дней бесплатный при наличии свободного времени. Для флеша депозит $100 входит в цену татуировки; при неявке он сгорает, а для новой записи нужен новый депозит $100, который входит в цену нового сеанса."};
 
 const cityNames:Record<string,string>={"Boston":"Бостон, MA","Providence":"Провиденс, RI","Albany":"Олбани, NY","New York":"Нью-Йорк-Сити, NY","Philadelphia":"Филадельфия, PA","Washington DC":"Вашингтон, DC","Pittsburgh":"Питтсбург, PA","Columbus":"Колумбус, OH","Cincinnati":"Цинциннати, OH","Detroit":"Детройт, MI","Chicago":"Чикаго, IL","Denver":"Денвер, CO","Salt Lake City":"Солт-Лейк-Сити, UT","Seattle":"Сиэтл, WA","Portland":"Портленд, OR","San Francisco":"Сан-Франциско, CA"};
 export const cityName=(value:string)=>cityNames[value]||value;

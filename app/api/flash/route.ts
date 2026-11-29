@@ -3,7 +3,7 @@ import {notify} from '../../flash-notifications';
 import {env} from 'cloudflare:workers';
 import {getChatGPTUser,isStudioOwner} from '../../chatgpt-auth';
 import {findBodyZone} from '../../body-zones';
-import {cities,localSessionTime,studioDay,bookingConfirmation,validDay,sessionDurations,formatStudioAddress} from '../../model';
+import {cities,localSessionTime,studioDay,bookingConfirmation,validDay,sessionDurations,formatStudioAddress,rescheduleFeeDue} from '../../model';
 import {flashCatalog,flashQuote,flashDeposit,flashSizeBounds,requiresFlashSelection,type FlashBooking} from '../../flash-data';
 
 import {prefix,listFlash,numberedFlash,readFlash,type FlashRecord} from '../../flash-store';
@@ -171,7 +171,7 @@ export async function POST(req:Request){
     }else if(b.action==='reschedule'&&client&&p.status==='booked'&&p.appointment&&!p.move){
       const remaining=Date.parse(p.appointment)-Date.now(),city=params(b.city,100),from=params(b.from,10),to=params(b.to,10);
       if(remaining<=0||!cities.includes(city)||!validDay(from)||!validDay(to)||from<studioDay(new Date(),city)||to<from)return reject('Укажи город и корректный диапазон будущих дат.');
-      const feeDue=remaining<7*86400000,proof=params(b.proof,80);
+      const feeDue=rescheduleFeeDue(remaining),proof=params(b.proof,80);
       if(feeDue&&!await ownedImage(db,proof,user.userId))return reject('Приложи скриншот оплаты переноса $100.');
       if(feeDue)reservation=updateReservation('confirmed','cancelled');
       p.move={city,from,to,feeDue,confirmed:!feeDue,...(feeDue?{proof}:{})};

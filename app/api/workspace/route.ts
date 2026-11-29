@@ -8,7 +8,7 @@ import {getChatGPTUser,isStudioOwner} from '../../chatgpt-auth';
 import {cities,cityName,projectStatus, shortOfferExpiry, offerDeadlineLabel, offerExpired, declineReply, uniqueAttachments, sessionDurations, durationLabel, studioZone, defaultSessionPrep, localSessionTime,type SessionOffer,type Project,type Mail,type Asset} from '../../model';
 import {validateIntake,normalizeInstagram,sizeLabel,rangeLabel} from '../../intake';
 import {findBodyZone} from '../../body-zones';
-import {afterSessionDay,bookingConfirmation,sketchPaymentReceipt,sketchDueDate,sketchDueSentence,revisionClarificationRound,studioDay,validDay,fitsStudioHours,studioHoursError,formatStudioAddress} from '../../model';
+import {afterSessionDay,bookingConfirmation,sketchPaymentReceipt,sketchDueDate,sketchDueSentence,revisionClarificationRound,studioDay,validDay,fitsStudioHours,studioHoursError,formatStudioAddress,rescheduleFeeDue} from '../../model';
 export const dynamic='force-dynamic';
 const bindings=()=>env as unknown as {DB:D1Database;BUCKET:R2Bucket;STRIPE_SECRET_KEY?:string;RESEND_API_KEY?:string;EMAIL_FROM?:string};
 const fail=(message:string,status=400)=>Response.json({error:message},{status});
@@ -140,7 +140,7 @@ else if(b.action==='request_reschedule'){
  if(!cities.includes(city))return fail('Выбери город из списка.');
  const today=studioDay(new Date(),city);
  if(!validDay(b.from)||!validDay(b.to)||b.from<today||b.to<b.from)return fail('Укажи корректный диапазон дат.');
- const feeDue=remaining<7*86400000;
+ const feeDue=rescheduleFeeDue(remaining);
  const proof=feeDue&&typeof b.assetId==='string'?await e.DB.prepare('SELECT id,name,type,size FROM assets WHERE id=? AND user_id=? AND project_id IS NULL').bind(b.assetId,user.userId).first<NonNullable<Project['rebookingProof']>>():null;
  if(feeDue&&(!proof||!['image/png','image/jpeg','image/webp'].includes(proof.type)||proof.size<1))return fail('Приложи скриншот оплаты $100.');
  if(proof)await e.DB.prepare('UPDATE assets SET project_id=? WHERE id=?').bind(p.id,proof.id).run();
