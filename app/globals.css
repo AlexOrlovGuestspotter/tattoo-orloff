@@ -158,6 +158,19 @@ select:not([multiple]):not([size]),select:not([multiple])[size="1"]{
 }
 .review-details dd p { margin: .5rem 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .artist-row-deadline{display:flex;flex-direction:column;gap:4px}
+.sketch-viewer [role=tabpanel][hidden]{display:none}
+.sketch-viewer .design-image object{width:100%;height:430px;border:0}
+.sketch-version-controls{display:flex;align-items:center;gap:12px;padding:18px 22px}
+.sketch-version-controls .version-list{display:flex;flex:1;flex-wrap:wrap;gap:8px;padding:0}
+.sketch-version-tab{display:flex;align-items:center;gap:7px;min-height:44px;padding:9px 13px;border:1px solid var(--line);border-radius:4px;background:transparent;font-size:14px}
+.sketch-version-tab[aria-selected=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.sketch-version-tab:not([aria-selected=true]):hover{background:#e5e8da;border-color:var(--green)}
+.sketch-version-arrow{display:grid;place-items:center;min-width:44px;min-height:44px;border:1px solid var(--line);border-radius:4px}
+.sketch-version-arrow:not(:disabled):hover{background:#e5e8da;border-color:var(--green)}
+.sketch-approved{display:inline-flex;align-items:center;gap:4px;font-size:11px}
+.sketch-actions{padding:0 22px 22px;display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.sketch-actions .fine{margin:0}
+@media(max-width:700px){.sketch-version-controls{padding:16px 12px;gap:8px}.sketch-version-tab{font-size:12px;padding:8px}.sketch-actions{padding:0 16px 18px}.sketch-approved{font-size:10px}}
 .project-placement{margin:28px 0;padding:22px;border:1px solid var(--line);background:#f0eee4}
 .project-placement h3{font-size:20px;margin-bottom:12px}
 .project-placement>p{font-size:15px;margin-bottom:18px}

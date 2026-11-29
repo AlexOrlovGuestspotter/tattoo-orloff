@@ -8,7 +8,7 @@ import {getChatGPTUser,isStudioOwner} from '../../chatgpt-auth';
 import {cities,cityName,projectStatus, shortOfferExpiry, offerDeadlineLabel, offerExpired, declineReply, uniqueAttachments, sessionDurations, durationLabel, studioZone, defaultSessionPrep, localSessionTime,type SessionOffer,type Project,type Mail,type Asset} from '../../model';
 import {validateIntake,normalizeInstagram,sizeLabel,rangeLabel} from '../../intake';
 import {findBodyZone} from '../../body-zones';
-import {afterSessionDay,bookingConfirmation,sketchPaymentReceipt,sketchDueDate,sketchDueSentence,revisionClarificationRound,studioDay,validDay,fitsStudioHours,studioHoursError,formatStudioAddress,rescheduleFeeDue} from '../../model';
+import {afterSessionDay,bookingConfirmation,sketchPaymentReceipt,sketchDueDate,sketchDueSentence,revisionClarificationRound,designRoundNumber,studioDay,validDay,fitsStudioHours,studioHoursError,formatStudioAddress,rescheduleFeeDue} from '../../model';
 export const dynamic='force-dynamic';
 const bindings=()=>env as unknown as {DB:D1Database;BUCKET:R2Bucket;STRIPE_SECRET_KEY?:string;RESEND_API_KEY?:string;EMAIL_FROM?:string};
 const fail=(message:string,status=400)=>Response.json({error:message},{status});
@@ -109,8 +109,10 @@ else if(b.action==='revision'){
  p.lastClientWait=undefined;
  if(round===3){p.status='extra_requested';}
  else {p.rounds=round;p.status='revision';}
- const label=clarification?`Уточнены пожелания для раунда ${round}`:round===3?'Запрошен дополнительный 3-й раунд':`Запрошен раунд ${round}`;
+ const number=designRoundNumber(round);
+ const label=clarification?`Уточнены пожелания для раунда ${number}`:round===3?`Запрошен дополнительный ${number}-й раунд`:`Запрошен раунд ${number}`;
  add('revision',label+': '+b.text,uniqueAttachments(b.assets));
+ p.history[0].roundNumber=number;
 }
 else if(b.action==='resume'||(b.action==='client_message'&&p.status==='frozen')){
  if(p.status!=='frozen'||row.user_id!==user.userId)return fail("Разморозить может только клиент проекта.",403);
