@@ -2,6 +2,7 @@ import {env} from 'cloudflare:workers';
 import {getChatGPTUser,isStudioOwner} from '../../chatgpt-auth';
 import {readFlash,prefix} from '../../flash-store';
 import {sessionConflict} from '../../session-conflict';
+import {sessionOfferExpired} from '../../model';
 import type {Project} from '../../model';
 const reply=(data:unknown,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'private, no-store'}});
 export async function GET(req:Request){
@@ -17,6 +18,7 @@ export async function GET(req:Request){
     if(!admin&&record.owner!==user.userId)return reply({error:'Заявка не найдена.'},404);
     city=move?p.move?.city||p.city:p.city;duration=p.duration||0;
     starts=move?p.move?.slots||[]:p.status==='offered'?p.slots:[];
+    if(move&&p.move?.slots?.length&&sessionOfferExpired({expires:p.move.expires,slots:[],address:'',message:'',prep:''},JSON.parse(row.data).booking.updated))return reply({slots:starts.map(start=>({start,available:false,reason:'Срок предложения истёк (72 часа). Запроси новые даты.'}))});
   }else{
     id=q.get('project')||'';
     const row=await db.prepare('SELECT user_id,data FROM projects WHERE id=?').bind(id).first<{user_id:string;data:string}>();
@@ -24,7 +26,9 @@ export async function GET(req:Request){
     const p=JSON.parse(row.data) as Project;
     if(!admin&&p.status!=='ready'&&!move)return reply({slots:[]});
     city=move?p.reschedule?.city||p.city:p.city;duration=move&&p.appointment?(Date.parse(p.appointment.end)-Date.parse(p.appointment.start))/60000:p.duration;
-    starts=(move?p.reschedule?.offer:p.sessionOffer)?.slots.map(slot=>slot.start)||[];
+    const offer=move?p.reschedule?.offer:p.sessionOffer;
+    if(sessionOfferExpired(offer,p.lastClientWait||p.updated))return reply({slots:(offer?.slots||[]).map(s=>({start:s.start,available:false,reason:'Срок предложения истёк (72 часа). Запроси новые даты.'}))});
+    starts=offer?.slots.map(slot=>slot.start)||[];
   }
   const slots=[];
   for(const start of starts){

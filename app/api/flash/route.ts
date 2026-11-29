@@ -3,7 +3,7 @@ import {notify} from '../../flash-notifications';
 import {env} from 'cloudflare:workers';
 import {getChatGPTUser,isStudioOwner} from '../../chatgpt-auth';
 import {findBodyZone} from '../../body-zones';
-import {cities,localSessionTime,studioDay,bookingConfirmation,validDay,sessionDurations,formatStudioAddress,rescheduleFeeDue} from '../../model';
+import {shortOfferExpiry,sessionOfferExpired,cities,localSessionTime,studioDay,bookingConfirmation,validDay,sessionDurations,formatStudioAddress,rescheduleFeeDue} from '../../model';
 import {flashCatalog,flashQuote,flashDeposit,flashSizeBounds,requiresFlashSelection,type FlashBooking} from '../../flash-data';
 
 import {prefix,listFlash,numberedFlash,readFlash,type FlashRecord} from '../../flash-store';
@@ -110,7 +110,7 @@ export async function POST(req:Request){
       if(!slots)return reject('Выбери от одной до трёх будущих дат с интервалом 10 минут.');
       const issue=await sessionConflict(db,{slots:slots.map(start=>({id:start,start})),address,message:'',prep:''},duration,key,p.city);
       if(issue)return reject(issue,409);
-      Object.assign(p,{total,deposit:flashDeposit(total),duration,address,slots,status:'offered',expires:new Date(Date.now()+72*3600000).toISOString()});
+      Object.assign(p,{total,deposit:flashDeposit(total),duration,address,slots,status:'offered',expires:shortOfferExpiry(Date.now())});
       delete p.waitSince;
       add('artist','Алекс готов выполнить татуировку и отправил варианты времени. Длительность: '+duration+' мин. Стоимость татуировки: $'+total+'.');
       send=notice('Алекс предложил даты для Flash','Открой заявку, выбери время и отправь скриншот депозита в течение 72 часов.');
@@ -154,7 +154,7 @@ export async function POST(req:Request){
       if(!reason)return reject('Укажи причину и что клиенту сделать дальше.');
       if(p.selected)reservation=updateReservation('flash_hold','cancelled');
       p.rejection=reason;p.status=p.selected?'offered':'proof_retry';
-      if(p.selected)p.expires=new Date(Date.now()+72*3600000).toISOString();
+      if(p.selected)p.expires=shortOfferExpiry(Date.now());
       delete p.selected;delete p.proof;delete p.accepted;
       add('artist',reason);
       send=notice('Подтверждение депозита Flash отклонено',reason+' Прикрепи новый скриншот в карточке заявки.'+(reservation?' Удержание времени снято.':''));
@@ -183,11 +183,12 @@ export async function POST(req:Request){
       const issue=await sessionConflict(db,{slots:slots.map(start=>({id:start,start})),address,message:'',prep:''},p.duration,key,move.city);
       if(issue)return reject(issue,409);
       if(!move.confirmed&&b.confirmed!==true)return reject('Сначала подтвердите оплату переноса.');
-      Object.assign(move,{slots,address,confirmed:true});
+      Object.assign(move,{slots,address,confirmed:true,expires:shortOfferExpiry(Date.now())});
       add('artist','Алекс предложил даты для переноса.');
       send=notice('Новые даты для Flash','Открой заявку и подтверди новую дату.');
     }else if(b.action==='bookMove'&&client&&p.status==='booked'&&p.move?.confirmed&&p.duration){
       const start=params(b.start,80),move=p.move;
+      if(sessionOfferExpired({expires:move.expires,slots:[],address:'',message:'',prep:''},JSON.parse(row.data).booking.updated))return reject('Срок предложения истёк (72 часа). Запроси новые даты.',409);
       if(!move.slots?.includes(start)||Date.parse(start)<=Date.now())return reject('Выбери доступную дату.');
       const end=new Date(Date.parse(start)+p.duration*60000).toISOString();
       reservation=reserve(db,key,row.data,start,end,move.city,'confirmed');

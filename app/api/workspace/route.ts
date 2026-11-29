@@ -1,3 +1,4 @@
+import {commitSession} from '../../commit-session';
 import {nextOrderNumber} from '../../order-number';
 import {currentProject,reopenedAppointment} from '../../session-lifecycle';
 import {otherCityOnDay,sessionConflict} from '../../session-conflict';
@@ -5,7 +6,7 @@ import {flashDashboardProjects,trackFlash} from '../../flash-store';
 import {env} from 'cloudflare:workers';
 import {applyOfferExpiry,applyInactivity,applyFrozenExpiry,closureDeadline} from '../../project-inactivity';
 import {getChatGPTUser,isStudioOwner} from '../../chatgpt-auth';
-import {cities,cityName,projectStatus, shortOfferExpiry, offerDeadlineLabel, offerExpired, declineReply, uniqueAttachments, sessionDurations, durationLabel, studioZone, defaultSessionPrep, localSessionTime,type SessionOffer,type Project,type Mail,type Asset} from '../../model';
+import {sessionOfferExpired,cities,cityName,projectStatus, shortOfferExpiry, offerDeadlineLabel, offerExpired, declineReply, uniqueAttachments, sessionDurations, durationLabel, studioZone, defaultSessionPrep, localSessionTime,type SessionOffer,type Project,type Mail,type Asset} from '../../model';
 import {validateIntake,normalizeInstagram,sizeLabel,rangeLabel} from '../../intake';
 import {findBodyZone} from '../../body-zones';
 import {afterSessionDay,bookingConfirmation,sketchPaymentReceipt,sketchDueDate,sketchDueSentence,revisionClarificationRound,designRoundNumber,studioDay,validDay,fitsStudioHours,studioHoursError,formatStudioAddress,rescheduleFeeDue} from '../../model';
@@ -33,8 +34,15 @@ const row=await e.DB.prepare('SELECT * FROM projects WHERE id=?').bind(b.id).fir
  if(!Array.isArray(o?.starts)||o.starts.length<1||o.starts.length>3||!sessionDurations.includes(p.duration)||typeof o.address!=='string'||!o.address.trim()||o.address.length>500)return null;
  const starts=o.starts.map((v:unknown)=>typeof v==='string'&&/T\d{2}:[0-5]0$/.test(v)?localSessionTime(v,city):'');
  if(starts.some((v:string)=>!v||Date.parse(v)<=Date.now())||new Set(starts).size!==starts.length)return null;
- return {address:formatStudioAddress(o.address),message:typeof o.message==='string'?o.message.trim().slice(0,2000):'',prep:(typeof o.prep==='string'?o.prep.trim().slice(0,2000):'')||defaultSessionPrep,slots:starts.map((start:string)=>({id:crypto.randomUUID(),start}))};
- };const oldStatus=p.status, oldMailCount=p.mail.length;const now=new Date().toISOString();const add=(kind:string,text:string,assets?:any[])=>p.history.unshift({id:crypto.randomUUID(),kind,text,created:now,assets});
+ return {expires:shortOfferExpiry(Date.now()),address:formatStudioAddress(o.address),message:typeof o.message==='string'?o.message.trim().slice(0,2000):'',prep:(typeof o.prep==='string'?o.prep.trim().slice(0,2000):'')||defaultSessionPrep,slots:starts.map((start:string)=>({id:crypto.randomUUID(),start}))};
+ };let expected=row.data;let effects:D1PreparedStatement[]=[];const save=async()=>{p.updated=new Date().toISOString();const data=JSON.stringify(p);const update=e.DB.prepare('UPDATE projects SET data=?,updated_at=? WHERE id=? AND data=?').bind(data,p.updated,p.id,expected);const results=await e.DB.batch([...effects,update]);effects=[];const wrote=results.at(-1)!;if(!wrote.meta.changes)throw Error('Проект изменился. Обнови его и повтори действие.');expected=data;};const oldStatus=p.status, oldMailCount=p.mail.length;const now=new Date().toISOString();const add=(kind:string,text:string,assets?:any[])=>p.history.unshift({id:crypto.randomUUID(),kind,text,created:now,assets});
+ const finishBooking=async(replace:boolean,subject:string,text:string)=>{
+  p.updated=now;
+  if(!await commitSession(e.DB,p,row.data,replace))return fail('Время уже занято или проект изменился. Обнови проект.',409);
+  const saved=JSON.stringify(p);await mail(p,subject,text);
+  await e.DB.prepare('UPDATE projects SET data=? WHERE id=? AND data=?').bind(JSON.stringify(p),p.id,saved).run();
+  return Response.json({project:visibleProject(p,admin)});
+ };
 if(b.action==='accept_venmo'||b.action==='venmo_proof'){
  if(row.user_id!==user.userId||p.demo)return fail('Действие недоступно.',403);
  if(p.status!=='offered'||p.paid||p.venmoProof||offerExpired(p.offerExpires))return fail('Это предложение больше не принимает скриншоты. Обнови проект.',409);
@@ -147,7 +155,7 @@ else if(b.action==='request_reschedule'){
  if(feeDue&&(!proof||!['image/png','image/jpeg','image/webp'].includes(proof.type)||proof.size<1))return fail('Приложи скриншот оплаты $100.');
  if(proof)await e.DB.prepare('UPDATE assets SET project_id=? WHERE id=?').bind(p.id,proof.id).run();
  p.reschedule={city,from:b.from,to:b.to,feeDue,feeConfirmed:!feeDue,proof:proof||undefined};
- if(feeDue)await e.DB.prepare("UPDATE reservations SET status='cancelled' WHERE project_id=? AND status='confirmed'").bind(p.id).run();
+ if(feeDue)effects.push(e.DB.prepare("UPDATE reservations SET status='cancelled' WHERE project_id=? AND status='confirmed' AND EXISTS(SELECT 1 FROM projects WHERE id=? AND data=?)").bind(p.id,p.id,row.data));
  add('client','Запрос на перенос: с '+sketchDueDate(b.from)+' по '+sketchDueSentence(b.to)+(' Город: '+cityName(city)+'.')+(feeDue?' Скриншот оплаты приложен. Старая запись освобождена.':''));
 }
 else if(b.action==='book_reschedule'){
@@ -158,32 +166,12 @@ else if(b.action==='book_reschedule'){
  const end=new Date(Date.parse(slot.start)+Date.parse(prev.end)-Date.parse(prev.start)).toISOString();
  const city=q.city||p.city;
  if(!fitsStudioHours(slot.start,end,city))return fail(studioHoursError);
- const other=otherCityOnDay(slot.start,city,p.id);
- const free="SELECT 1 FROM reservations WHERE status IN ('confirmed','flash_hold') AND project_id<>? AND start < ? AND end > ?";
- if(q.feeDue){
-  const reservationId=crypto.randomUUID();
-  p.city=city;p.appointment={...prev,city,start:slot.start,end,address:offer.address,prep:offer.prep,rescheduled:true};p.reschedule=undefined;p.updated=now;
-  const confirmation=bookingConfirmation(p.appointment);
-  add('booking',confirmation);
-  const booked=JSON.stringify(p);
-  // Some older transfers still have a confirmed reservation. Replace it only
-  // after allocating the new slot, in the same database transaction.
-  const [reservation]=await e.DB.batch([
-   e.DB.prepare("INSERT INTO reservations(id,project_id,start,end,city,status) SELECT ?,?,?,?,?,'confirmed' WHERE NOT EXISTS("+free+") AND NOT EXISTS("+other.query+") AND EXISTS(SELECT 1 FROM projects WHERE id=? AND data=?)").bind(reservationId,p.id,slot.start,end,city,p.id,end,slot.start,...other.args,p.id,row.data),
-   e.DB.prepare("UPDATE reservations SET status='cancelled' WHERE project_id=? AND id<>? AND status='confirmed' AND EXISTS(SELECT 1 FROM reservations WHERE id=?)").bind(p.id,reservationId,reservationId),
-   e.DB.prepare("UPDATE projects SET data=?,updated_at=? WHERE id=? AND EXISTS(SELECT 1 FROM reservations WHERE id=?)").bind(booked,now,p.id,reservationId)
-  ]);
-  if(!reservation.meta.changes)return fail('Этот вариант больше недоступен. Выбери другое время или напиши Алексу.',409);
-  await mail(p,'Сеанс перенесён',confirmation);
-  await e.DB.prepare("UPDATE projects SET data=? WHERE id=? AND data=?").bind(JSON.stringify(p),p.id,booked).run();
-  return Response.json({project:visibleProject(p,admin)});
- }
- const result=await e.DB.prepare("UPDATE reservations SET start=?,end=?,city=? WHERE project_id=? AND status='confirmed' AND start=? AND end=? AND NOT EXISTS("+free+") AND NOT EXISTS("+other.query+")").bind(slot.start,end,city,p.id,prev.start,prev.end,p.id,end,slot.start,...other.args).run();
- if(!result.meta.changes)return fail('Этот вариант больше недоступен. Выбери другое время или напиши Алексу.',409);
+ if(sessionOfferExpired(offer,p.updated))return fail('Срок предложения истёк (72 часа). Запроси новые даты.',409);
  p.city=city;p.appointment={...prev,city,start:slot.start,end,address:offer.address,prep:offer.prep,rescheduled:true};p.reschedule=undefined;
- const confirmation=bookingConfirmation(p.appointment);add('booking',confirmation);await put(p,row.user_id);await mail(p,'Сеанс перенесён',confirmation);
+ const confirmation=bookingConfirmation(p.appointment);add('booking',confirmation);
+ return await finishBooking(true,'Сеанс перенесён',confirmation);
 }
-else if(b.action==='book'){if(p.status!=='ready'||!p.approvedVersion||!p.paid||p.rebookingRequired)return fail("Сначала утверди оплаченный эскиз и, если требуется, оплати повторную запись.");if(row.user_id!==user.userId)return fail('Подтвердить может только клиент проекта.',403);const slot=p.sessionOffer?.slots.find(s=>s.id===b.slotId);if(!slot)return fail('Выбери один из вариантов, предложенных Алексом.');const start=new Date(slot.start),end=new Date(+start+p.duration*60000);if(+start<=Date.now()||!Number.isFinite(+end))return fail("Это окно слишком короткое или уже прошло.");if(!fitsStudioHours(start.toISOString(),end.toISOString(),p.city))return fail(studioHoursError);const other=otherCityOnDay(slot.start,p.city,p.id);const result=await e.DB.prepare("INSERT INTO reservations(id,project_id,start,end,city,status) SELECT ?,?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM reservations WHERE status IN ('confirmed','flash_hold') AND start < ? AND end > ?) AND NOT EXISTS(SELECT 1 FROM reservations WHERE status='confirmed' AND project_id=?) AND NOT EXISTS("+other.query+")").bind(crypto.randomUUID(),p.id,start.toISOString(),end.toISOString(),p.city,'confirmed',end.toISOString(),start.toISOString(),p.id,...other.args).run();if(!result.meta.changes)return fail("Это время уже занято. Выбери другой вариант или напиши Алексу.",409);p.appointment={start:start.toISOString(),end:end.toISOString(),city:p.city,rescheduled:false,address:p.sessionOffer!.address,prep:p.sessionOffer!.prep};p.sessionOffer=undefined;p.status='booked';const confirmation=bookingConfirmation(p.appointment);add('booking',confirmation);await put(p,row.user_id);await mail(p,'Твой сеанс забронирован',[confirmation,p.appointment.prep,'Если планы изменятся, напиши Алексу. До встречи!'].filter(Boolean).join(' '));}
+else if(b.action==='book'){if(p.status!=='ready'||!p.approvedVersion||!p.paid||p.rebookingRequired)return fail("Сначала утверди оплаченный эскиз и, если требуется, оплати повторную запись.");if(row.user_id!==user.userId)return fail('Подтвердить может только клиент проекта.',403);if(sessionOfferExpired(p.sessionOffer,p.lastClientWait||p.updated))return fail('Срок предложения истёк (72 часа). Запроси новые даты.',409);const slot=p.sessionOffer?.slots.find(s=>s.id===b.slotId);if(!slot)return fail('Выбери один из вариантов, предложенных Алексом.');const start=new Date(slot.start),end=new Date(+start+p.duration*60000);if(+start<=Date.now()||!Number.isFinite(+end))return fail("Это окно слишком короткое или уже прошло.");if(!fitsStudioHours(start.toISOString(),end.toISOString(),p.city))return fail(studioHoursError);p.appointment={start:start.toISOString(),end:end.toISOString(),city:p.city,rescheduled:false,address:p.sessionOffer!.address,prep:p.sessionOffer!.prep};p.sessionOffer=undefined;p.status='booked';const confirmation=bookingConfirmation(p.appointment);add('booking',confirmation);return await finishBooking(false,'Твой сеанс забронирован',[confirmation,p.appointment.prep,'Если планы изменятся, напиши Алексу. До встречи!'].filter(Boolean).join(' '));}
 else{if(!admin)return fail("Доступно только мастеру.",403);
 if(b.action==='offer'){if(!['submitted','questions','offered'].includes(p.status)||p.paid||p.venmoProof)return fail('Предложение на этом этапе недоступно.');const fee=b.previouslyPaid===true?150:b.fee===undefined?p.fee:Number(b.fee),credit=0,deposit=100,duration=Number(b.duration);if(!Number.isSafeInteger(fee)||fee<1||fee>100000||!Number.isFinite(credit)||credit<0||credit>fee||!Number.isFinite(deposit)||deposit<1||!sessionDurations.includes(duration))return fail("Проверь суммы и длительность сеанса.");const deadline=new Date(b.due),limit=new Date();p.city==='Boston'?limit.setMonth(limit.getMonth()+3):limit.setFullYear(limit.getFullYear()+1);if(!Number.isFinite(+deadline)||+deadline<=Date.now()||+deadline>+limit)return fail("Выбери будущий срок: в пределах 3 месяцев для Бостона или 1 года для других городов.");const offerExpires=shortOfferExpiry(Date.parse(now));if(!validDay(b.due)||Date.parse(localSessionTime(b.due+'T00:00',p.city))<=Date.parse(offerExpires))return fail('Дата готовности эскиза должна быть позже срока оплаты (72 часа после отправки).');if(!b.estimate?.trim()||!offerExpires)return fail("Укажи примерную цену татуировки и дату готовности.");Object.assign(p,{fee,credit,deposit,duration,due:b.due,offerExpires,estimate:b.estimate,status:'offered',venmoAccepted:undefined,lastClientWait:now});const sketchDate=new Intl.DateTimeFormat('ru-RU',{dateStyle:'long',timeZone:'UTC'}).format(deadline);const estimate=/^\d+(?:[.,]\d+)?$/.test(p.estimate.trim())?'$'+p.estimate.trim():p.estimate.trim();const summary=[b.text?.trim()||'Алекс подготовил предложение по стоимости и срокам.', 'Разработка эскиза: $'+fee+'.', 'Примерная цена татуировки: '+estimate+'.', 'Срок готовности эскиза: '+sketchDate.replace(/\.*$/,'.'), 'Дату сеанса можно выбрать после утверждения эскиза.'].join('\n');add('artist',summary);if(b.previouslyPaid===true){p.paid=true;p.status='queued';p.lastClientWait=undefined;const receipt=sketchPaymentReceipt(p.due);add('payment',receipt);await mail(p,'Оплата эскиза подтверждена',summary+'\n'+receipt);}else await mail(p,"Предложение по разработке эскиза",summary+'\nПредложение действительно до '+offerDeadlineLabel(offerExpires,p.city)+'.');}
 else if(b.action==='question'){if(!b.text?.trim())return fail("Напиши свои вопросы.");p.status='questions';p.lastClientWait=now;add('artist',b.text);await mail(p,"Вопрос о твоей идее",b.text);}
@@ -229,11 +217,11 @@ else if(b.action==='reschedule_cancel'){
  if(b.reason==='early_cancel'&&remaining<7*86400000)return fail('До сеанса меньше 7 дней.');
  if(b.reason==='late_cancel'&&remaining<=0)return fail('Если время сеанса уже наступило, выбери неявку.');
  if(b.reason==='late_cancel'&&remaining>=7*86400000)return fail('До сеанса не менее 7 дней. Отметь своевременный перенос.');
- await e.DB.prepare("UPDATE reservations SET status='cancelled' WHERE project_id=? AND status='confirmed'").bind(p.id).run();
+ effects.push(e.DB.prepare("UPDATE reservations SET status='cancelled' WHERE project_id=? AND status='confirmed' AND EXISTS(SELECT 1 FROM projects WHERE id=? AND data=?)").bind(p.id,p.id,row.data));
  p.appointment=undefined;p.sessionOffer=undefined;p.status='ready';p.reschedule=undefined;p.rebookingProof=undefined;p.rebookingRequired=b.reason==='late_cancel'||b.reason==='no_show';
  add('artist',p.rebookingRequired?'Запись отменена. Перед новой записью нужно внести невозвратную плату $100. Она не входит в цену татуировки.':'Запись отменена. Можно выбрать новое время при наличии мест в твоём городе.');
 }
-else if(b.action==='unbook'){await e.DB.prepare("UPDATE reservations SET status='cancelled' WHERE project_id=?").bind(p.id).run();p.appointment=undefined;p.reschedule=undefined;p.status='revision';p.approvedVersion=undefined;add('artist',b.text||"Запись освобождена. Новую дату согласуем после доработки эскиза.");}
+else if(b.action==='unbook'){effects.push(e.DB.prepare("UPDATE reservations SET status='cancelled' WHERE project_id=? AND EXISTS(SELECT 1 FROM projects WHERE id=? AND data=?)").bind(p.id,p.id,row.data));p.appointment=undefined;p.reschedule=undefined;p.status='revision';p.approvedVersion=undefined;add('artist',b.text||"Запись освобождена. Новую дату согласуем после доработки эскиза.");}
 else if(b.action==='maintenance'){applyInactivity(p);}
 else if(b.action==='complete'){if(p.status!=='booked'||!p.appointment||p.reschedule||!Number.isFinite(Date.parse(p.appointment.end))||Date.parse(p.appointment.end)>Date.now())return fail('Сеанс можно отметить завершённым после окончания записи.');p.completedAt=now;p.status='completed';p.reschedule=undefined;add('artist',"Сеанс завершён.");await mail(p,"Спасибо за доверие","Черновик рекомендаций по уходу: следуй инструкциям по повязке, которые получил на сеансе. Держи татуировку в чистоте, избегай замачивания и прямого солнца, пока она заживает. Если возникнут вопросы, напиши Алексу.");}
 else if(b.action==='restore_completed'){
@@ -241,4 +229,4 @@ else if(b.action==='restore_completed'){
  p.completionReopenedFor=reopenedAppointment(p.appointment.start,p.appointment.end);p.status='booked';p.completedAt=undefined;add('system','Мастер отменил отметку о завершении сеанса.');
 }
 else return fail("Неизвестное действие.");}
-if(p.status!==oldStatus&&p.mail.length===oldMailCount){await put(p,row.user_id);await mail(p,"Статус заказа обновился",`Текущий этап: ${projectStatus(p)}.`);}await put(p,row.user_id);return Response.json({project:visibleProject(p,admin)});}catch(x){return fail(x instanceof Error?x.message:"Не удалось сохранить изменения.");}}
+if(p.status!==oldStatus&&p.mail.length===oldMailCount){await save();await mail(p,"Статус заказа обновился",`Текущий этап: ${projectStatus(p)}.`);}await save();return Response.json({project:visibleProject(p,admin)});}catch(x){return fail(x instanceof Error?x.message:"Не удалось сохранить изменения.");}}

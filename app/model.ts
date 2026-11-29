@@ -83,7 +83,12 @@ export function uniqueAttachments(assets:Asset[]=[]){
 export const sessionDurations: readonly number[]=[60,90,120,150,180,210,240,300,360,420,480];
 export const rescheduleFeeDue=(remaining:number)=>remaining<=7*86400000;
 export function durationLabel(minutes:number){return new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2}).format(minutes/60)+' ч';}
-export type SessionOffer={message:string;address:string;prep:string;slots:{id:string;start:string}[]};
+export function sessionOfferExpired(offer:SessionOffer|undefined,fallback='',now=Date.now()){
+ if(!offer)return false;
+ const deadline=Date.parse(offer.expires||'')||Date.parse(fallback)+72*3600000;
+ return !Number.isFinite(deadline)||now>=deadline;
+}
+export type SessionOffer={expires?:string;message:string;address:string;prep:string;slots:{id:string;start:string}[]};
 const studioAddresses = new Map([
   ['Boston', 'Ink About It — 314 W 2nd St, Boston, MA 02127, USA'],
   ['Providence', 'Angels Collective — 11 Aleppo St, Providence, RI 02909, USA'],

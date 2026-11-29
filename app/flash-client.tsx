@@ -271,7 +271,7 @@ function BookingCard({booking:p,studio,calendar,onChange}:{booking:FlashBooking;
   async function choose(s:string,kind:'booking'|'move'){
     const checked=await availability.refresh();
     if(!checked)return;
-    if(!checked.find(slot=>slot.start===s)?.available){setError('Этот слот уже заняли. Выбери другое время или запроси новые даты.');return;}
+    if(!checked.find(slot=>slot.start===s)?.available){setError(checked.find(slot=>slot.start===s)?.reason||'Этот слот уже заняли. Выбери другое время или запроси новые даты.');return;}
     setStart(s);setTerms(false);setConfirm(kind);setError('');
   }
   async function confirmTime(){

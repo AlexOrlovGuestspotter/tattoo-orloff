@@ -46,5 +46,5 @@ export type FlashBooking={
   selected?:string; accepted?:string; rejection?:string; created?:string;
   history?:import('./model').Project['history'];
   frozenAt?:string; waitSince?:string;
-  move?:{city:string;from:string;to:string;feeDue:boolean;proof?:string;confirmed:boolean;slots?:string[];address?:string};
+  move?:{expires?:string;city:string;from:string;to:string;feeDue:boolean;proof?:string;confirmed:boolean;slots?:string[];address?:string};
 };

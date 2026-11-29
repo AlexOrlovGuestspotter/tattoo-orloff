@@ -40,6 +40,7 @@ export async function POST(req:Request){
     const city=text('city'),title=text('title'),name=text('name'),address=formatStudioAddress(text('address',500)),local=text('start',16),duration=Number(b.duration);
     const start=/^\d{4}-\d{2}-\d{2}T\d{2}:[0-5]0$/.test(local)?localSessionTime(local,city):'';
     if(!cities.includes(city)||!title||!name||!address||!Number.isFinite(Date.parse(start))||!Number.isSafeInteger(duration)||duration<10||duration>840||duration%10)return reply({error:'Укажи название, клиента, город, адрес, время и длительность с шагом 10 минут.'},400);
+    if((!previous||previous.start!==start)&&Date.parse(start)<=Date.now())return reply({error:'Это время уже прошло. Выбери будущую дату.'},400);
     const end=new Date(Date.parse(start)+duration*60000).toISOString();
     if(!fitsStudioHours(start,end,city))return reply({error:studioHoursError},400);
     const issue=await sessionConflict(db,{slots:[{id:start,start}],address,message:'',prep:''},duration,id,city);
