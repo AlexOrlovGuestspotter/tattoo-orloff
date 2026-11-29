@@ -86,6 +86,22 @@
 .flash-selection-progress progress{width:100%;accent-color:#b53a2b}
 .flash-selected-characters{margin:20px 0}
 .project-columns.flash-selection-only{grid-template-columns:minmax(0,1fr)}
+.project-columns.flash-artist-columns{grid-template-columns:minmax(0,1fr)}
+.flash-placement-overview{margin:0 0 28px;padding:22px;border:1px solid var(--line);background:#f0eee4}
+.flash-placement-overview>h2{font-size:24px;margin-bottom:20px}
+.flash-placement-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+.flash-placement-pair>*{min-width:0}
+.flash-placement-pair .project-placement{margin:0;padding:0;border:0;background:transparent}
+.flash-placement-pair .project-placement h3,.flash-chosen-design>figcaption{font-size:15px;font-weight:700;line-height:1.35;letter-spacing:0;margin:0 0 10px}
+.flash-placement-pair .project-placement>p{font-size:13px;line-height:1.4;margin:0 0 12px;overflow-wrap:anywhere}
+.flash-placement-pair .project-placement-images{display:block}
+.flash-placement-pair .project-placement figure{width:100%}
+.flash-placement-pair .placement-silhouette{width:100%;height:300px}
+.flash-placement-pair .project-placement figcaption{font-size:12px;line-height:1.4}
+.flash-chosen-design{margin:0}
+.flash-chosen-design>a{display:block}
+.flash-chosen-design img{display:block;width:100%;height:300px;object-fit:contain;background:#fffdf8;border:1px solid var(--line);padding:10px}
+@media(max-width:700px){.flash-placement-overview{padding:14px;margin-bottom:22px}.flash-placement-overview>h2{font-size:21px;margin-bottom:16px}.flash-placement-pair{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.flash-placement-pair .placement-silhouette,.flash-chosen-design img{height:250px}.flash-placement-pair .project-placement h3,.flash-chosen-design>figcaption{font-size:13px}.flash-chosen-design img{padding:6px}}
 .flash-selected-characters a{display:block}
 .flash-selected-characters img{display:block;width:100%;max-height:500px;object-fit:contain;background:#fffdf8;border:1px solid #c6bdaf;margin:8px 0}
 @media(max-width:600px){.flash-selection-toolbar button{font-size:.85rem;padding:8px}.flash-selection-viewport{height:340px}.adventure-application .form-panel{padding-inline:16px}}

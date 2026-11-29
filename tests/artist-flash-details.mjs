@@ -37,11 +37,18 @@ for(const status of ['booked','completed']){
  assert.match(artist,/placement-silhouette/);assert.equal((artist.match(/data-selected="true"/g)||[]).length,1);
  const selected=artist.match(/<path[^>]*data-selected="true"[^>]*>/)?.[0];assert.ok(selected.includes(zones.findBodyZone('arm-l','front').path));assert.match(selected,/fill="#f36736"/);assert.match(selected,/transform="translate\(360 0\) scale\(-1 1\)"/);
  assert.match(artist,/вид спереди/);assert.match(artist,/Place toward the outer shoulder/);
+ assert.match(artist,/class="flash-placement-overview"/);assert.match(artist,/class="flash-placement-pair"/);
+ assert.ok(artist.indexOf('placement-silhouette')<artist.indexOf('Итоговая стоимость'));
+ assert.ok(artist.indexOf('class="flash-chosen-design"')<artist.indexOf('Итоговая стоимость'));
+ assert.ok(artist.indexOf('class="flash-chosen-design"')<artist.indexOf('class="conversation"'),'Design and mannequin come before the conversation');
+ assert.equal((artist.match(/<img[^>]*src="\/qa-design.png"/g)||[]).length,1,'The actual design is shown exactly once, not duplicated below the chat');
+ assert.ok(!artist.includes('class="project-aside"'));assert.match(artist,/project-columns flash-artist-columns/);
  assert.match(artist,/qa-body-photo/);assert.match(artist,/qa-mark/,'Retain the original client photo and placement mark');
  const client=card(false,{status});assert.match(client,/class="booked-info"/);assert.match(client,/How to prepare for your tattoo session/);assert.match(client,/Avoid alcohol/);
  assert.ok(!client.includes('placement-silhouette'),'The added read-only mannequin is artist-only');
 }
 const back=card(true,{region:'arm-r',side:'back',status:'submitted',appointment:undefined,paid:false});assert.match(back,/вид сзади/);assert.equal((back.match(/data-selected="true"/g)||[]).length,1);
+const selection=card(true,{selection:'qa-selected-characters'});assert.match(selection,/Выбранные персонажи/);assert.equal((selection.match(/<img[^>]*src="\/api\/assets\?id=qa-selected-characters"/g)||[]).length,1);assert.ok(!selection.includes('src="/qa-design.png"'),'Show the client’s actual selected characters rather than the full sheet');
 const review=card(true,{status:'review',appointment:undefined,selected:booking.appointment,proof:'qa-proof',paid:false});assert.match(review,/Подтвердить получение депозита/);assert.ok(!review.includes('screenshot-receipt'));assert.ok(!review.includes('client-stage'));
 
 const studio=readFileSync('app/studio.tsx','utf8'),dashboard=readFileSync('app/artist-dashboard.tsx','utf8');
@@ -52,4 +59,5 @@ assert.match(header,/\{artistView&&<div className="artist-header-actions"><stron
 assert.match(header,/>На сайт<\/button><\/div>/,'Keep the exit action');
 assert.ok(!header.includes('>Кабинет мастера</button>'),'The header title must not become another public studio-entry button');
 const css=readFileSync('app/globals.css','utf8');assert.match(css,/\.artist-booking-details\{[^}]*background:transparent/);assert.match(css,/\.artist-header-actions\{[^}]*margin-left:auto/);assert.match(css,/@media\(max-width:700px\)\{\.artist-header/);
-console.log('PASS: renamed dashboard, artist-only header on list/Custom/Flash, neutral artist booking details without client preparation, unchanged client confirmation, Flash front/back selected-zone mannequin, retained photos/marks, pricing and deposit controls.');
+const flashCss=readFileSync('app/flash.css','utf8');assert.match(flashCss,/\.flash-placement-pair\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);assert.match(flashCss,/@media\(max-width:700px\)\{[^\n]*\.flash-placement-pair\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/,'Keep two columns on narrow mobile screens');assert.match(flashCss,/\.flash-chosen-design img\{[^}]*object-fit:contain/,'Do not crop the original artwork');
+console.log('PASS: artist header and booking details, unchanged client confirmation, front/back mannequin beside actual selected Flash in one top block, no duplicate image below chat, two-column mobile styles without cropping, retained photos/marks, pricing and deposit controls.');

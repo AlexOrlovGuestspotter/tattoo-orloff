@@ -322,12 +322,20 @@ function BookingCard({booking:p,studio,calendar,onChange}:{booking:FlashBooking;
     {screenshotSent&&<ScreenshotSuccess onClose={()=>setScreenshotSent(false)}>Скриншот отправлен Алексу. Он проверит оплату и подтвердит следующий шаг. Результат появится в переписке и статусе заказа.</ScreenshotSuccess>}
     <div className="workspace-heading"><div><p className="flash-status">Flash · {flashStatus[phase]}</p><h1>{d?.title||'Флеш'}</h1>{p.orderNumber&&<p>Заказ № {p.orderNumber}</p>}<p>{p.name} · {cityName(p.city)} · {p.size}″ · {findBodyZone(p.region,p.side)?.label} · {p.side==='front'?'спереди':'сзади'}</p></div></div>
     {!studio&&<ClientStage kind="flash" status={phase} paid={p.paid} hasSelected={!!p.selected} hasSlots={!!p.move?.slots?.length} moving={!!p.move}/>}
-    <div className={'project-columns'+(selectionOnly?' flash-selection-only':'')}><section><div className="flash-project-controls">
-    {studio&&<PlacementPreview region={p.region} side={p.side} detail={p.detail}/>}
+    {studio&&<section className="flash-placement-overview" aria-label="Дизайн и расположение татуировки">
+      <h2>Дизайн и расположение</h2>
+      <div className="flash-placement-pair">
+        <PlacementPreview region={p.region} side={p.side} detail={p.detail}/>
+        <figure className="flash-chosen-design"><figcaption>{p.selection?'Выбранные персонажи':'Выбранный флеш'}</figcaption>
+          {(p.selection||d?.png)?<a href={p.selection?'/api/assets?id='+encodeURIComponent(p.selection):d!.png} target="_blank" rel="noreferrer" aria-label="Открыть выбранный дизайн в полном размере"><img src={p.selection?'/api/assets?id='+encodeURIComponent(p.selection):d!.png} alt={p.selection?'Выбранные клиентом персонажи с обводкой':d!.title}/></a>:<p>Изображение дизайна недоступно</p>}
+        </figure>
+      </div>
+    </section>}
+    <div className={'project-columns'+(studio?' flash-artist-columns':selectionOnly?' flash-selection-only':'')}><section><div className="flash-project-controls">
     {!studio&&p.detail&&<p>{p.detail}</p>}
     {studio&&p.dateStart&&p.dateEnd&&<p>Удобный период: {date(p.dateStart)} — {date(p.dateEnd)}</p>}
     {p.motif&&<p>Выбранные персонажи: {p.motif}</p>}
-    {p.selection&&<section className="flash-selected-characters"><h3>Выбранные персонажи</h3><a href={'/api/assets?id='+encodeURIComponent(p.selection)} target="_blank" rel="noreferrer"><img src={'/api/assets?id='+encodeURIComponent(p.selection)} alt="Лист Adventure Time с красной обводкой выбранных персонажей"/>Открыть обводку в полном размере <ArrowUpRight size={15}/></a></section>}
+    {!studio&&p.selection&&<section className="flash-selected-characters"><h3>Выбранные персонажи</h3><a href={'/api/assets?id='+encodeURIComponent(p.selection)} target="_blank" rel="noreferrer"><img src={'/api/assets?id='+encodeURIComponent(p.selection)} alt="Лист Adventure Time с красной обводкой выбранных персонажей"/>Открыть обводку в полном размере <ArrowUpRight size={15}/></a></section>}
     {(p.photo||p.mark)&&<div className="attachments">{[[p.photo,'Фото участка тела'],[p.mark,'Отметка расположения']].map(([id,label])=>id&&<a key={label} href={'/api/assets?id='+encodeURIComponent(id)} target="_blank" rel="noreferrer"><img src={'/api/assets?id='+encodeURIComponent(id)} alt=""/>{label} <ArrowUpRight size={13}/></a>)}</div>}
     {p.total===null&&(estimate!==null?<p>Стоимость татуировки <strong>{dollars(estimate)}</strong></p>:<p>Стоимость рассчитает Алекс.</p>)}
     {p.total!==null&&p.deposit!==null&&<dl className="flash-breakdown flash-summary">
@@ -397,7 +405,7 @@ function BookingCard({booking:p,studio,calendar,onChange}:{booking:FlashBooking;
     </div>
     {phase!=='closed'&&<div className="conversation"><h3>Сообщение {studio?'клиенту':'Алексу'}</h3><form onSubmit={e=>{e.preventDefault();void act('message',{text:message});}}><textarea aria-label={studio?"Сообщение клиенту":"Сообщение Алексу"} placeholder="Твой вопрос или дополнительные детали…" required maxLength={4000} value={message} onChange={e=>setMessage(e.target.value)}/><button className="btn" disabled={busy||!message.trim()}>Отправить сообщение <ArrowUpRight size={17}/></button></form></div>}
     <ProjectChat p={{history:p.history||[],name:p.name,city:p.city,due:'',versions:[]}} artist={studio}/>
-    </section>{!selectionOnly&&<aside className="project-aside">{d&&<div className="design-card"><div className="design-head"><span className="eyebrow">Готовый дизайн Flash</span></div><div className="design-image"><img src={d.png} alt={d.title}/></div></div>}</aside>}</div>
+    </section>{!studio&&!selectionOnly&&<aside className="project-aside">{d&&<div className="design-card"><div className="design-head"><span className="eyebrow">Готовый дизайн Flash</span></div><div className="design-image"><img src={d.png} alt={d.title}/></div></div>}</aside>}</div>
     {decision&&<Modal title={decision==='cancel'?'Отменить запись':decision==='decline'?'Отклонить заявку':'Закрыть проект?'} onClose={()=>{if(!busy)setDecision(undefined);}}>
       {decision!=='close'&&<label className="field">Причина<textarea value={reason} onChange={e=>setReason(e.target.value)}/></label>}
       {error&&<p role="alert">{error}</p>}<button className="btn" disabled={busy||decision!=='close'&&!reason.trim()} onClick={()=>act(decision,{reason})}>Подтвердить</button>
