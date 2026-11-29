@@ -267,7 +267,7 @@ function BookingCard({booking:p,studio,calendar,onChange}:{booking:FlashBooking;
   async function confirmTime(){
     const checked=await availability.refresh();
     if(!checked)return;
-    if(!checked.find(slot=>slot.start===start)?.available){setError('Этот слот уже заняли. Выбери другое время или запроси новые даты. Уже отправленный депозит повторно оплачивать не нужно.');return;}
+    if(!checked.find(slot=>slot.start===start)?.available){setError('Этот слот уже заняли. Выбери другое время или запроси новые даты.');return;}
     await act(confirm==='move'?'bookMove':'proof',{start,expires:p.expires,acceptTerms:terms},!p.paid?file:undefined);
   }
   const phase=['offered','priced'].includes(p.status)&&Date.parse(p.expires||'')<=time?'expired':p.status;
@@ -382,7 +382,7 @@ function BookingCard({booking:p,studio,calendar,onChange}:{booking:FlashBooking;
         <h3>Условия записи</h3><p>Стоимость татуировки: {dollars(p.total!)}. Депозит {dollars(p.deposit!)} входит в эту стоимость. Остаток {dollars(p.total!-p.deposit!)} оплачивается на сеансе.</p>
         <p>При неявке или отмене менее чем за 7 дней депозит не возвращается. Перенос менее чем за 7 дней стоит $100 и не входит в цену татуировки. Перенос не менее чем за 7 дней бесплатный при наличии свободного времени.</p>
         <label className="check-card"><input type="checkbox" checked={terms} onChange={e=>setTerms(e.target.checked)}/>Согласен со стоимостью, выбранной датой и условиями записи</label>
-        {terms&&<><p>Переведи {dollars(p.deposit!)} на @aleksorlove. Если оплата уже отправлена, прикрепи скриншот этого перевода. Повторно оплачивать не нужно.</p>{paymentLink}<ProofPicker file={file} onSelect={setFile} busy={busy}/></>}
+        {terms&&<><p>Переведи {dollars(p.deposit!)} на @aleksorlove. Если оплата уже отправлена, прикрепи скриншот этого перевода.</p>{paymentLink}<ProofPicker file={file} onSelect={setFile} busy={busy}/></>}
         <p>Запись будет подтверждена после проверки депозита Алексом. До отправки скриншота время может занять другой клиент.</p>
       </>}
       {occupied(start)&&<p className="slot-error" role="alert">Этот слот уже заняли. Закрой окно и выбери другое время или запроси новые даты.</p>}

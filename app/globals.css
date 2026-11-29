@@ -135,6 +135,20 @@
 .cal-day-scroll{max-height:min(64vh,640px);overflow-y:auto;overscroll-behavior-y:contain}
 .cal-day-scroll .cal-timeline{margin-top:0}
 
+/* One consistent, inset dropdown arrow in client and artist forms. */
+select:not([multiple]):not([size]),select:not([multiple])[size="1"]{
+  appearance:none;
+  -webkit-appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m3 6 5 5 5-5' fill='none' stroke='%2325251f' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;
+  background-position:right 12px center;
+  background-size:16px 16px;
+  padding-inline-end:40px;
+}
+@media(forced-colors:active){
+  select:not([multiple]):not([size]),select:not([multiple])[size="1"]{appearance:auto;-webkit-appearance:auto;background-image:none;}
+}
+
 .review-pencil {
   display: inline-grid;
   place-items: center;
