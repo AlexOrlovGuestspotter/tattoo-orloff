@@ -1,4 +1,4 @@
-import {useState,type ReactNode} from 'react';
+import {useRef,useState,type ReactNode} from 'react';
 import {CalendarDays} from 'lucide-react';
 import {useSlotAvailability} from './calendar-client';
 import {date,time} from './project-ui';
@@ -12,7 +12,8 @@ export function ClientSlots({projectId,slots,city,duration,busy,move=false,onCho
 export function CheckedSlotConfirm({projectId,start,move,busy,onConfirm,children}:{projectId:string;start:string;move:boolean;busy:boolean;onConfirm:()=>void;children:ReactNode}){
   const availability=useSlotAvailability('project='+encodeURIComponent(projectId)+(move?'&move=1':''));
   const [error,setError]=useState('');
+  const [submitting,setSubmitting]=useState(false),lock=useRef(false);
   const taken=availability.slots.find(s=>s.start===start)?.available===false;
-  async function confirm(){const checked=await availability.refresh();if(!checked)return;if(!checked.find(s=>s.start===start)?.available){setError('Этот слот уже заняли. Выбери другой вариант или запроси новые даты.');return;}onConfirm();}
-  return <>{(taken||error||availability.error)&&<p className="slot-error" role="alert">{error||availability.error||'Этот слот уже заняли. Выбери другое время.'}</p>}<button className="btn orange" disabled={busy||taken||availability.checking} onClick={()=>void confirm()}>{children}</button></>;
+  async function confirm(){if(lock.current||busy)return;lock.current=true;setSubmitting(true);setError('');try{const checked=await availability.refresh();if(!checked)return;if(!checked.find(s=>s.start===start)?.available){setError('Этот слот уже заняли. Выбери другой вариант или запроси новые даты.');return;}await onConfirm();}finally{lock.current=false;setSubmitting(false);}}
+  return <>{(taken||error||availability.error)&&<p className="slot-error" role="alert">{error||availability.error||'Этот слот уже заняли. Выбери другое время.'}</p>}<button className="btn orange proof-submit" aria-busy={busy||submitting} disabled={busy||taken||submitting} onClick={()=>void confirm()}>{submitting?'Проверяем время…':busy?'Сохраняем…':children}</button></>;
 }

@@ -16,6 +16,7 @@ import {useLiveRefresh} from './live-refresh';
 import {sessionTimeLabel} from './session-format';
 import {searchFlashDesigns} from './flash-search';
 import {slotTimeIssue,validSlotTime} from './slot-validation';
+import {UploadFeedback,ScreenshotSuccess,type UploadState} from './upload-feedback';
 import type {Project} from './model';
 import './flash.css';
 
@@ -37,9 +38,9 @@ async function upload(file:File,onProgress?:(percent:number)=>void){
   const body=new FormData();body.append('file',file);
   if(onProgress)return new Promise<string>((resolve,reject)=>{
     const xhr=new XMLHttpRequest();xhr.open('POST','/api/assets');xhr.timeout=120000;
-    onProgress(0);xhr.upload.onprogress=e=>{if(e.lengthComputable)onProgress(Math.round(e.loaded/e.total*100));};
-    xhr.onerror=xhr.ontimeout=()=>reject(Error('Файл не загружен. Проверь соединение и попробуй ещё раз.'));
-    xhr.onload=()=>{try{const data=JSON.parse(xhr.responseText);if(xhr.status<200||xhr.status>=300||!data.id)throw Error(data.error||'Файл не загружен. Попробуй ещё раз.');resolve(data.id);}catch(e){reject(e);}};
+    onProgress(0);xhr.upload.onprogress=e=>{if(e.lengthComputable&&e.total>0)onProgress(Math.min(100,Math.max(0,Math.round(e.loaded/e.total*100))));};
+    xhr.onerror=xhr.ontimeout=xhr.onabort=()=>reject(Error('Файл не загружен. Проверь соединение и попробуй ещё раз.'));
+    xhr.onload=()=>{try{const data=JSON.parse(xhr.responseText);if(xhr.status<200||xhr.status>=300||!data.id)throw Error(data.error||'Файл не загружен. Попробуй ещё раз.');onProgress(100);resolve(data.id);}catch(e){reject(e);}};
     xhr.send(body);
   });
   const res=await fetch('/api/assets',{method:'POST',body});
@@ -130,6 +131,8 @@ function FlashForm({design,auth,onCancel,onDone}:{design:FlashDesign;auth?:boole
   const [marker,setMarker]=useState<'photo'|'body'>(),[busy,setBusy]=useState(false),[error,setError]=useState('');
   const [preview,setPreview]=useState('');
   const [selectionProgress,setSelectionProgress]=useState<number>();
+  const [imageProgress,setImageProgress]=useState<number>();
+  const uploadLock=useRef(false);
   const requestId=useRef('');
   useEffect(()=>{
     try{
@@ -155,23 +158,24 @@ function FlashForm({design,auth,onCancel,onDone}:{design:FlashDesign;auth?:boole
     setDraft(x=>({...x,selection:'',selectionData:data}));
   }
   async function attach(file?:File,mark=false){
-    if(!file)return;
+    if(!file||uploadLock.current)return;
     if(!['image/png','image/jpeg','image/webp'].includes(file.type)||!file.size||file.size>12*1024*1024){setError('Выбери JPG, PNG или WebP до 12 МБ.');return;}
     setError('');
     if(mark)setAnnotation(file);else{setImage(file);set('photo','');}
     if(auth!==true)return;
-    setBusy(true);
-    try{const id=await upload(file);if(mark){set('mark',id);setAnnotation(undefined);}else{set('photo',id);setImage(undefined);}}
-    catch(e){setError((e as Error).message);}finally{setBusy(false);}
+    uploadLock.current=true;setBusy(true);setImageProgress(0);
+    try{const id=await upload(file,setImageProgress);if(mark){set('mark',id);setAnnotation(undefined);}else{set('photo',id);setImage(undefined);}}
+    catch(e){setError((e as Error).message);}finally{uploadLock.current=false;setBusy(false);setImageProgress(undefined);}
   }
   async function submit(){
-    if(busy||auth!==true||!region||!city)return;
+    if(busy||uploadLock.current||auth!==true||!region||!city)return;
     if(special&&!selectionSaved){setError('Обведи персонажей на листе и сохрани обводку.');return;}
     if((dateStart||dateEnd)&&(!dateStart||!dateEnd||dateEnd<dateStart)){setError('Отметь начало и конец удобного периода.');return;}
-    setBusy(true);setError('');
+    uploadLock.current=true;setBusy(true);setError('');
     try{
-      const photo=image?await upload(image):draft.photo;
-      const mark=annotation?await upload(annotation):draft.mark;
+      const photo=image?await upload(image,setImageProgress):draft.photo;
+      const mark=annotation?await upload(annotation,setImageProgress):draft.mark;
+      setImageProgress(undefined);
       let selection=draft.selection;
       if(special&&!selection&&draft.selectionData){
         const blob=await (await fetch(draft.selectionData)).blob();
@@ -182,7 +186,7 @@ function FlashForm({design,auth,onCancel,onDone}:{design:FlashDesign;auth?:boole
       const {selectionPaths,selectionData,...fields}=draft;
       const booking=await request('create',{...fields,photo,mark,selection,id:requestId.current,designId:design.id});
       try{sessionStorage.removeItem(key);}catch{}onDone(booking);
-    }catch(e){setError((e as Error).message);}finally{setBusy(false);setSelectionProgress(undefined);}
+    }catch(e){setError((e as Error).message);}finally{uploadLock.current=false;setBusy(false);setSelectionProgress(undefined);setImageProgress(undefined);}
   }
   return <section className={'application flash-application'+(special?' adventure-application':'')}>
     <aside><button className="text-link" type="button" disabled={busy} onClick={onCancel}><ArrowLeft size={16}/> К дизайнам</button><span className="eyebrow">ТВОЯ ЗАЯВКА</span><h1>{number(design)}</h1><div className="flash-preview"><img src={design.png} alt={design.title}/><strong>{size.toLocaleString('ru-RU')}″ · {price}</strong></div></aside>
@@ -202,6 +206,7 @@ function FlashForm({design,auth,onCancel,onDone}:{design:FlashDesign;auth?:boole
       <label className="field">Уточни место на теле<textarea value={draft.detail} onChange={e=>set('detail',e.target.value)} maxLength={1600}/></label>
       <div className="field"><span>Фото участка тела</span><small>Фото поможет с композицией. Покажи нужную область и отметь место для татуировки.</small>
         <label className="upload-zone compact"><Upload size={20}/><span>{image?.name||'Загрузить фото участка тела'}</span><input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e=>void attach(e.target.files?.[0])}/></label>
+        <UploadFeedback state={imageProgress===undefined?undefined:{stage:'uploading',percent:imageProgress}} label="Загрузка фотографии"/>
       </div>
       {preview&&<div className="placement-preview"><img src={preview} alt="Фото участка тела"/><button type="button" className="btn light" onClick={()=>setMarker('photo')}><PenLine size={16}/>Отметить место на фото</button><button type="button" className="text-link" onClick={()=>{setImage(undefined);set('photo','');}}>Удалить фото</button></div>}
       <button type="button" className="btn light full" onClick={()=>setMarker('body')}><PenLine size={17}/>Уточнить расположение на силуэте</button>
@@ -255,8 +260,10 @@ function BookingCard({booking:p,studio,calendar,onChange}:{booking:FlashBooking;
   const [offering,setOffering]=useState<'session'|'move'>(),[moving,setMoving]=useState(false),[decision,setDecision]=useState<'decline'|'close'|'cancel'>(),[moveCity,setMoveCity]=useState(p.city),[moveFile,setMoveFile]=useState<File>();
   const [time,setTime]=useState(Date.now());
   const bookingRequest=useRef(0),bookingId=useRef(p.id);bookingId.current=p.id;
+  const actionLock=useRef(false);
+  const [uploadState,setUploadState]=useState<UploadState>(),[screenshotSent,setScreenshotSent]=useState(false);
   const [terms,setTerms]=useState(false),[newDates,setNewDates]=useState(false),[dateWish,setDateWish]=useState('');
-  const availability=useSlotAvailability('flash='+encodeURIComponent(p.id)+(p.move?'&move=1':''),!studio&&(p.status==='offered'||!!p.move?.slots?.length));
+  const availability=useSlotAvailability('flash='+encodeURIComponent(p.id)+(p.move?'&move=1':''),!studio&&!busy&&(p.status==='offered'||!!p.move?.slots?.length));
   const occupied=(s:string)=>availability.slots.find(slot=>slot.start===s)?.available===false;
   async function choose(s:string,kind:'booking'|'move'){
     const checked=await availability.refresh();
@@ -265,10 +272,7 @@ function BookingCard({booking:p,studio,calendar,onChange}:{booking:FlashBooking;
     setStart(s);setTerms(false);setConfirm(kind);setError('');
   }
   async function confirmTime(){
-    const checked=await availability.refresh();
-    if(!checked)return;
-    if(!checked.find(slot=>slot.start===start)?.available){setError('Этот слот уже заняли. Выбери другое время или запроси новые даты.');return;}
-    await act(confirm==='move'?'bookMove':'proof',{start,expires:p.expires,acceptTerms:terms},!p.paid?file:undefined);
+    await act(confirm==='move'?'bookMove':'proof',{start,expires:p.expires,acceptTerms:terms},!p.paid?file:undefined,true);
   }
   const phase=['offered','priced'].includes(p.status)&&Date.parse(p.expires||'')<=time?'expired':p.status;
   const late=p.appointment&&Date.parse(p.appointment)-time<7*86400000;
@@ -278,23 +282,41 @@ function BookingCard({booking:p,studio,calendar,onChange}:{booking:FlashBooking;
   },[]);
   useLiveRefresh(async()=>{
     const revision=bookingRequest.current,id=p.id;
-    try{const r=await fetch('/api/flash?booking='+encodeURIComponent(id)+(studio?'&studio=1':''),{cache:'no-store'});if(!r.ok)return;const data=await r.json() as {bookings:FlashBooking[]};const latest=data.bookings[0];if(revision===bookingRequest.current&&bookingId.current===id&&latest&&JSON.stringify(latest)!==JSON.stringify(p))onChange(latest,true);}catch{}
+    try{const r=await fetch('/api/flash?booking='+encodeURIComponent(id)+(studio?'&studio=1':''),{cache:'no-store'});if(!r.ok)return;const data=await r.json() as {bookings:FlashBooking[]};const latest=data.bookings[0];if(!actionLock.current&&revision===bookingRequest.current&&bookingId.current===id&&latest&&JSON.stringify(latest)!==JSON.stringify(p))onChange(latest,true);}catch{}
   },!busy);
-  async function act(action:string,data:object={},image?:File){
-    if(busy)return;
+  async function act(action:string,data:object={},image?:File,checkSlot=false){
+    if(actionLock.current)return;
+    actionLock.current=true;
     bookingRequest.current++;
     setBusy(true);setError('');
+    if(image)setScreenshotSent(false);
     try{
-      onChange(await request(action,{id:p.id,studio,...data,...(image?{proof:await upload(image)}:{})}));
+      if(checkSlot){
+        setUploadState({stage:'checking'});
+        const checked=await availability.refresh();
+        if(!checked){setError('Не удалось проверить время. Проверь соединение и попробуй снова.');return;}
+        if(!checked.find(slot=>slot.start===start)?.available){setError('Этот слот уже заняли. Выбери другое время или запроси новые даты.');return;}
+      }
+      let proof:string|undefined;
+      if(image){
+        if(!['image/png','image/jpeg','image/webp'].includes(image.type)||!image.size||image.size>12*1024*1024)throw Error('Выбери скриншот в JPG, PNG или WebP до 12 МБ.');
+        setUploadState({stage:'uploading',percent:0});
+        proof=await upload(image,percent=>setUploadState({stage:'uploading',percent}));
+        setUploadState({stage:'saving'});
+      }
+      const next=await request(action,{id:p.id,studio,...data,...(proof?{proof}:{})});
+      onChange(next);
+      if(image)setScreenshotSent(true);
       if(action==='message')setMessage('');
       if(action==='reschedule')setMoving(false);
       if(action==='offer'||action==='offerMove')setOffering(undefined);
       if(action==='newDates')setNewDates(false);
       if(action==='proof'){setFile(undefined);setStart('');}
       setConfirm(undefined);setDecision(undefined);
-    }catch(e){setError((e as Error).message);}finally{setBusy(false);}
+    }catch(e){setError(e instanceof TypeError?'Не удалось подтвердить отправку. Проверь соединение и статус заявки перед повторной попыткой.':(e as Error).message);}finally{actionLock.current=false;setBusy(false);setUploadState(undefined);}
   }
   return <article className={studio?'flash-project':'flash-booking'}>
+    {screenshotSent&&<ScreenshotSuccess onClose={()=>setScreenshotSent(false)}>Скриншот отправлен Алексу. Он проверит оплату и подтвердит следующий шаг. Результат появится в переписке и статусе заказа.</ScreenshotSuccess>}
     <div className="workspace-heading"><div><p className="flash-status">Flash · {flashStatus[phase]}</p><h1>{d?.title||'Флеш'}</h1>{p.orderNumber&&<p>Заказ № {p.orderNumber}</p>}<p>{p.name} · {cityName(p.city)} · {p.size}″ · {findBodyZone(p.region,p.side)?.label} · {p.side==='front'?'спереди':'сзади'}</p></div></div>
     <div className={'project-columns'+(selectionOnly?' flash-selection-only':'')}><section><div className="flash-project-controls">
     {p.detail&&<p>{p.detail}</p>}
@@ -317,7 +339,8 @@ function BookingCard({booking:p,studio,calendar,onChange}:{booking:FlashBooking;
     {!studio&&['priced','proof_retry'].includes(phase)&&<form className="note" onSubmit={e=>{e.preventDefault();if(file)void act('proof',{expires:p.expires},file);}}>
       <h3>{phase==='proof_retry'?'Прикрепить новый скриншот':'Оплата через Venmo'}</h3>
       {phase==='proof_retry'?<p>Если депозит уже отправлен, приложи новое подтверждение этого перевода. После проверки Алекс предложит даты.</p>:<><p>Предложение действует до {slotLabel(p.expires!,p.city)}. Переведи {dollars(p.deposit!)} на @aleksorlove и прикрепи скриншот.</p>{paymentLink}</>}<ProofPicker file={file} onSelect={setFile} busy={busy}/>
-      <button className="btn orange" disabled={busy||!file}>{phase==='proof_retry'?'Отправить новый скриншот':'Принять предложение и отправить скриншот'} <ArrowUpRight size={17}/></button>
+      <UploadFeedback state={uploadState}/>
+      <button className="btn orange proof-submit" aria-busy={busy} disabled={busy||!file}>{busy?'Отправляем скриншот…':phase==='proof_retry'?'Отправить новый скриншот':'Принять предложение и отправить скриншот'} {!busy&&<ArrowUpRight size={17}/>}</button>
     </form>}
     {phase==='offered'&&<div className="note">
       <h3>{studio?'Отправленные даты':'Выбери дату сеанса'}</h3>
@@ -339,7 +362,7 @@ function BookingCard({booking:p,studio,calendar,onChange}:{booking:FlashBooking;
         <label className="field">Причина отказа и следующий шаг<textarea required value={reason} onChange={e=>setReason(e.target.value)}/></label>
         <button className="btn light" disabled={busy||!reason.trim()}>Отклонить подтверждение</button>
       </form>
-    </div>:<p role="status">{p.selected?'Скриншот получен. Алекс проверит депозит. Сеанс пока не забронирован.':'Скриншот получен. Алекс проверит депозит и предложит даты.'}</p>)}
+    </div>:<section className="screenshot-receipt" role="status"><Check size={28} aria-hidden="true"/><h2>Скриншот оплаты отправлен</h2><p>Алекс проверит депозит. {p.selected?'После проверки и подтверждения оплаты сеанс будет забронирован.':'После проверки Алекс предложит даты сеанса.'}</p>{p.selected&&<p><strong>Выбранное время: {slotLabel(p.selected,p.city,p.duration)}</strong></p>}<p>Результат проверки появится в переписке и статусе заказа.</p></section>)}
     {!studio&&['expired','ready','frozen'].includes(phase)&&<button className="btn light" disabled={busy} onClick={()=>act('newDates')}>{phase==='frozen'?'Возобновить и запросить новые даты':'Запросить новые даты'}</button>}
     {p.appointment&&['booked','completed'].includes(phase)&&<div className="booked-info">
       <CalendarDays/><strong>{date(p.appointment,p.city)}</strong><span>{studioClock(p.appointment,p.city)} – {clock(new Date(Date.parse(p.appointment)+(p.duration||120)*60000).toISOString(),p.city)}</span><span>{cityName(p.city)}</span>{p.address&&<p>{p.address}</p>}
@@ -353,7 +376,8 @@ function BookingCard({booking:p,studio,calendar,onChange}:{booking:FlashBooking;
         <label className="field">Город<CitySelect value={moveCity} onChange={setMoveCity}/></label>
         <div className="two-col"><label className="field">С<input type="date" name="from" required/></label><label className="field">По<input type="date" name="to" required/></label></div>
         {late&&<><p>До сеанса меньше 7 дней. Плата за перенос $100 не входит в цену татуировки.</p>{paymentLink}<ProofPicker file={moveFile} onSelect={setMoveFile} busy={busy}/></>}
-        {error&&<p role="alert">{error}</p>}<button className="btn" disabled={busy||!!late&&!moveFile}>Отправить запрос</button>
+        <UploadFeedback state={uploadState}/>
+        {error&&<p role="alert">{error}</p>}<button className="btn proof-submit" aria-busy={busy} disabled={busy||!!late&&!moveFile}>{busy?'Отправляем запрос…':'Отправить запрос'}</button>
       </form>
     </Modal>}
     {p.move&&<div className="flash-summary"><h3>Перенос сеанса</h3><p>{cityName(p.move.city)} · {p.move.from} – {p.move.to}</p>
@@ -381,14 +405,15 @@ function BookingCard({booking:p,studio,calendar,onChange}:{booking:FlashBooking;
       {!p.paid&&confirm==='booking'&&<>
         <h3>Условия записи</h3><p>Стоимость татуировки: {dollars(p.total!)}. Депозит {dollars(p.deposit!)} входит в эту стоимость. Остаток {dollars(p.total!-p.deposit!)} оплачивается на сеансе.</p>
         <p>При неявке или отмене менее чем за 7 дней депозит не возвращается. Перенос менее чем за 7 дней стоит $100 и не входит в цену татуировки. Перенос не менее чем за 7 дней бесплатный при наличии свободного времени.</p>
-        <label className="check-card"><input type="checkbox" checked={terms} onChange={e=>setTerms(e.target.checked)}/>Согласен со стоимостью, выбранной датой и условиями записи</label>
+        <label className="check-card"><input type="checkbox" disabled={busy} checked={terms} onChange={e=>setTerms(e.target.checked)}/>Согласен со стоимостью, выбранной датой и условиями записи</label>
         {terms&&<><p>Переведи {dollars(p.deposit!)} на @aleksorlove. Если оплата уже отправлена, прикрепи скриншот этого перевода.</p>{paymentLink}<ProofPicker file={file} onSelect={setFile} busy={busy}/></>}
         <p>Запись будет подтверждена после проверки депозита Алексом. До отправки скриншота время может занять другой клиент.</p>
       </>}
       {occupied(start)&&<p className="slot-error" role="alert">Этот слот уже заняли. Закрой окно и выбери другое время или запроси новые даты.</p>}
       {availability.error&&<p className="slot-error" role="alert">{availability.error}</p>}
       {error&&<p role="alert">{error}</p>}
-      <div className="actions"><button className="btn light" disabled={busy} onClick={()=>setConfirm(undefined)}>Нет, выбрать другое время</button><button className="btn orange" disabled={busy||availability.checking||occupied(start)||!p.paid&&(!terms||!file)} onClick={()=>void confirmTime()}>{p.paid?'Да':'Подтвердить дату и отправить скриншот'} <Check size={17}/></button></div>
+      <UploadFeedback state={uploadState}/>
+      <div className="actions"><button className="btn light" disabled={busy} onClick={()=>setConfirm(undefined)}>Нет, выбрать другое время</button><button className="btn orange proof-submit" aria-busy={busy} disabled={busy||occupied(start)||!p.paid&&(!terms||!file)} onClick={()=>void confirmTime()}>{busy?(uploadState?.stage==='checking'?'Проверяем время…':uploadState?.stage==='uploading'?'Загружаем скриншот…':'Отправляем подтверждение…'):p.paid?'Да':'Подтвердить дату и отправить скриншот'} {!busy&&<Check size={17}/>}</button></div>
     </Modal>}
     {newDates&&<Modal title="Запросить другие даты" onClose={()=>{if(!busy)setNewDates(false);}}><p>Алекс предложит от одного до трёх новых вариантов. Можно указать удобные дни или период.</p><label className="field">Когда тебе удобно?<textarea maxLength={1600} value={dateWish} onChange={e=>setDateWish(e.target.value)}/></label>{error&&<p role="alert">{error}</p>}<button className="btn orange" disabled={busy} onClick={()=>void act('newDates',{text:dateWish})}>Отправить запрос</button></Modal>}
   </article>;
