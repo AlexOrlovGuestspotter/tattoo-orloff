@@ -3,7 +3,7 @@ import {notify} from '../../flash-notifications';
 import {env} from 'cloudflare:workers';
 import {getChatGPTUser,isStudioOwner} from '../../chatgpt-auth';
 import {findBodyZone} from '../../body-zones';
-import {cities,localSessionTime,studioDay,bookingConfirmation,validDay,sessionDurations} from '../../model';
+import {cities,localSessionTime,studioDay,bookingConfirmation,validDay,sessionDurations,formatStudioAddress} from '../../model';
 import {flashCatalog,flashQuote,flashDeposit,flashSizeBounds,requiresFlashSelection,type FlashBooking} from '../../flash-data';
 
 import {prefix,listFlash,numberedFlash,readFlash,type FlashRecord} from '../../flash-store';
@@ -103,7 +103,7 @@ export async function POST(req:Request){
     }else if(b.action==='offer'&&admin&&['submitted','priced','proof_retry','expired','offered','ready','dates'].includes(p.status)){
       const design=flashCatalog.find(d=>d.id===p.designId);
       const total=p.paid?p.total:design?flashQuote(design,p.size,p.region,p.side):p.total;
-      const duration=Number(b.duration),address=params(b.address,500);
+      const duration=Number(b.duration),address=formatStudioAddress(params(b.address,500));
       if(total===null||!Number.isSafeInteger(total)||total<100||total>20000)return reject('Укажи итоговую цену в долларах.');
       if(!sessionDurations.includes(duration)||!address)return reject('Укажи длительность и адрес.');
       const slots=parseSlots(b.slots,p.city);
@@ -178,7 +178,7 @@ export async function POST(req:Request){
       add('client','Клиент запросил перенос сеанса.');
       send=notice('Запрос на перенос Flash','Клиент запросил новые даты сеанса.','a.bolotskih@gmail.com',true);
     }else if(b.action==='offerMove'&&admin&&p.status==='booked'&&p.move){
-      const move=p.move,slots=parseSlots(b.slots,move.city),address=params(b.address,500);
+      const move=p.move,slots=parseSlots(b.slots,move.city),address=formatStudioAddress(params(b.address,500));
       if(!slots||!address||!p.duration)return reject('Укажи даты и адрес.');
       const issue=await sessionConflict(db,{slots:slots.map(start=>({id:start,start})),address,message:'',prep:''},p.duration,key,move.city);
       if(issue)return reject(issue,409);

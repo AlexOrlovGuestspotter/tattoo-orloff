@@ -39,6 +39,7 @@ function imports(n){
   if(n==='react')return fakeReact;
   if(n==='./model')return model;
   if(n==='./upload-feedback')return feedback;
+  if(n==='./offered-slot')return {OfferedSlot};
   if(n==='./flash-data')return {flashCatalog:[{id:'qa-design',title:'QA Flash'}],flashQuote:()=>450,flashStatus:{offered:'Цена и даты предложены',review:'Проверка депозита',priced:'Цена предложена',proof_retry:'Нужен новый скриншот депозита'},requiresFlashSelection:()=>false};
   if(n==='./body-zones')return {findBodyZone:()=>({label:'Shoulder'})};
   if(n==='./calendar-client')return {useSlotAvailability:()=>availability};
@@ -48,6 +49,7 @@ function imports(n){
   if(n.startsWith('./'))return new Proxy({},{get:()=>nullComponent});
   return require(n);
 }
+const {OfferedSlot}=compile('app/offered-slot.tsx',imports);
 const {BookingCard,upload}=compile('app/flash-client.tsx',imports,'\nexport {BookingCard,upload};');
 const walk=tree=>Array.isArray(tree)?tree.flatMap(walk):tree&&typeof tree==='object'?[tree,...walk(tree.props?.children)]:[];
 function render(){cursor=0;return BookingCard({booking,studio:false,calendar:[],onChange:p=>{changes++;booking=p;}});}
@@ -63,7 +65,7 @@ function reset(status='offered'){
 }
 async function prepare(){
   reset();
-  nodes().find(n=>n.type==='button'&&n.props.className==='').props.onClick();await tick();
+  nodes().find(n=>n.type===OfferedSlot).props.onChoose();await tick();
   nodes().find(n=>n.type==='input'&&n.props.type==='checkbox').props.onChange({target:{checked:true}});
   nodes().find(n=>n.type?.name==='ProofPicker').props.onSelect(screenshot);
   assert.equal(submit().props.disabled,false,'Background availability checks must not disable the confirmation button');

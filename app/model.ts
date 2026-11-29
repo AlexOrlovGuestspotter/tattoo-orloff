@@ -85,7 +85,8 @@ const studioAddresses = new Map([
   ['Portland', 'Tattoo Kadō — 4414 SE Hawthorne Blvd, Portland, OR 97215, USA'],
   ['San Francisco', 'Dynasty Design — 519 Bush St, San Francisco, CA 94108, USA'],
 ]);
-export function defaultStudioAddress(city:string){return studioAddresses.get(city)??'';}
+export function formatStudioAddress(value?:string){return (value||'').trim().replace(/\s+[—–]\s+/g,', ');}
+export function defaultStudioAddress(city:string){return formatStudioAddress(studioAddresses.get(city));}
 export const defaultSessionPrep='';
 export const sessionPreparationGuide=[
   'Avoid alcohol before your session. Get a good night’s sleep and have a hearty breakfast. Feel free to bring some light snacks and a regular soda.',
@@ -101,6 +102,7 @@ const usZoneAbbreviations:Record<string,string>={
  'Pacific Standard Time':'PST','Pacific Daylight Time':'PDT',
 };
 export function bookingChatText(text:string, prep?:string){
+  text=text.replace(/^Адрес: (.+)$/gm,(_,address:string)=>'Адрес: '+formatStudioAddress(address));
   text=text.replace(/\b(?:Eastern|Central|Mountain|Pacific) (?:Standard|Daylight) Time\b/g, label=>usZoneAbbreviations[label]||label);
   if(!text.startsWith('Ты подтвердил(а) сеанс: '))return text;
   const footer='Если планы изменятся, напиши Алексу. До встречи!';
@@ -138,7 +140,7 @@ export function bookingConfirmation(appointment:NonNullable<Project['appointment
   const timeZone=studioZone(appointment.city);
   const start=new Date(appointment.start),end=new Date(appointment.end);
   const date=new Intl.DateTimeFormat('ru-RU',{dateStyle:'long',timeZone}).format(start);
-  const raw=appointment.address?.trim()||'';
+  const raw=formatStudioAddress(appointment.address);
   const parts=raw.match(/^(.+?)(?:\s+[—–]\s+|,\s*(?=\d)|\s+(?=\d+\s))(.+)$/);
   return ['Вы подтвердили сеанс: '+date,'Время: с '+studioClock(start,appointment.city)+' до '+studioClock(end,appointment.city)+' ('+studioZoneLabel(appointment.city,start)+')',parts?'Студия: '+parts[1]:null,raw?'Адрес: '+(parts?.[2]||raw):null,'С нетерпением ждём встречи!'].filter(Boolean).join('\n');
 }

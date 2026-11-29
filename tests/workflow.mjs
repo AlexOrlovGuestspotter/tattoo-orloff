@@ -216,9 +216,9 @@ assert.equal(expiring.status,'closed');
 assert.equal(expiring.history.length,4);
 assert.equal(sessionDurations.length,11);
 const {cities,defaultStudioAddress}=load('app/model.ts');
-assert.equal(defaultStudioAddress('Boston'),'Ink About It — 314 W 2nd St, Boston, MA 02127, USA');
-for (const city of cities) assert.match(defaultStudioAddress(city), / — .+, USA$/,city);
-assert.equal(defaultStudioAddress('San Francisco'),'Dynasty Design — 519 Bush St, San Francisco, CA 94108, USA');
+assert.equal(defaultStudioAddress('Boston'),'Ink About It, 314 W 2nd St, Boston, MA 02127, USA');
+for (const city of cities) assert.match(defaultStudioAddress(city), /, .+, USA$/,city);
+assert.equal(defaultStudioAddress('San Francisco'),'Dynasty Design, 519 Bush St, San Francisco, CA 94108, USA');
 assert.match(defaultStudioAddress('Portland'), /Portland, OR/);
 assert.equal(defaultStudioAddress('Portland ME'),'');
 

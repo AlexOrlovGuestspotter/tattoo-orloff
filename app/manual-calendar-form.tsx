@@ -1,12 +1,12 @@
 import {useState} from 'react';
-import {cities,cityName,defaultStudioAddress,studioZone,studioZoneLabel,localSessionTime} from './model';
+import {cities,cityName,defaultStudioAddress,formatStudioAddress,studioZone,studioZoneLabel,localSessionTime} from './model';
 import {Modal,SlotTime} from './project-ui';
 import type {ManualEvent} from './manual-calendar';
 import {slotTimeIssue,validSlotTime} from './slot-validation';
 function local(start:string,city:string){const parts=new Intl.DateTimeFormat('sv-SE',{timeZone:studioZone(city),year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(start));return parts.replace(' ','T');}
-const studioAddress=(city:string)=>defaultStudioAddress(city).replace(/\s*—\s*/g,', ');
+const studioAddress=defaultStudioAddress;
 export function ManualCalendarForm({event,day,onClose,onSaved}:{event?:ManualEvent;day:string;onClose:()=>void;onSaved:()=>void}){
-  const [city,setCity]=useState(event?.city||'Boston'),[title,setTitle]=useState(event?.title||''),[name,setName]=useState(event?.name||''),[address,setAddress]=useState(event?.address||studioAddress('Boston'));
+  const [city,setCity]=useState(event?.city||'Boston'),[title,setTitle]=useState(event?.title||''),[name,setName]=useState(event?.name||''),[address,setAddress]=useState(formatStudioAddress(event?.address)||studioAddress('Boston'));
   const [start,setStart]=useState(event?local(event.start,event.city):day+'T12:00'),[duration,setDuration]=useState(event?(Date.parse(event.end)-Date.parse(event.start))/60000:120),[notes,setNotes]=useState(event?.notes||'');
   const [busy,setBusy]=useState(false),[error,setError]=useState(''),[cancel,setCancel]=useState(false);
   const timeIssue=slotTimeIssue(start,duration,city),validTime=validSlotTime(start,duration,city);

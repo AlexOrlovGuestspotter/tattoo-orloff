@@ -8,7 +8,7 @@ import {getChatGPTUser,isStudioOwner} from '../../chatgpt-auth';
 import {cities,cityName,projectStatus, shortOfferExpiry, offerDeadlineLabel, offerExpired, declineReply, uniqueAttachments, sessionDurations, durationLabel, studioZone, defaultSessionPrep, localSessionTime,type SessionOffer,type Project,type Mail,type Asset} from '../../model';
 import {validateIntake,normalizeInstagram,sizeLabel,rangeLabel} from '../../intake';
 import {findBodyZone} from '../../body-zones';
-import {afterSessionDay,bookingConfirmation,sketchPaymentReceipt,sketchDueDate,sketchDueSentence,revisionClarificationRound,studioDay,validDay,fitsStudioHours,studioHoursError} from '../../model';
+import {afterSessionDay,bookingConfirmation,sketchPaymentReceipt,sketchDueDate,sketchDueSentence,revisionClarificationRound,studioDay,validDay,fitsStudioHours,studioHoursError,formatStudioAddress} from '../../model';
 export const dynamic='force-dynamic';
 const bindings=()=>env as unknown as {DB:D1Database;BUCKET:R2Bucket;STRIPE_SECRET_KEY?:string;RESEND_API_KEY?:string;EMAIL_FROM?:string};
 const fail=(message:string,status=400)=>Response.json({error:message},{status});
@@ -33,7 +33,7 @@ const row=await e.DB.prepare('SELECT * FROM projects WHERE id=?').bind(b.id).fir
  if(!Array.isArray(o?.starts)||o.starts.length<1||o.starts.length>3||!sessionDurations.includes(p.duration)||typeof o.address!=='string'||!o.address.trim()||o.address.length>500)return null;
  const starts=o.starts.map((v:unknown)=>typeof v==='string'&&/T\d{2}:[0-5]0$/.test(v)?localSessionTime(v,city):'');
  if(starts.some((v:string)=>!v||Date.parse(v)<=Date.now())||new Set(starts).size!==starts.length)return null;
- return {address:o.address.trim(),message:typeof o.message==='string'?o.message.trim().slice(0,2000):'',prep:(typeof o.prep==='string'?o.prep.trim().slice(0,2000):'')||defaultSessionPrep,slots:starts.map((start:string)=>({id:crypto.randomUUID(),start}))};
+ return {address:formatStudioAddress(o.address),message:typeof o.message==='string'?o.message.trim().slice(0,2000):'',prep:(typeof o.prep==='string'?o.prep.trim().slice(0,2000):'')||defaultSessionPrep,slots:starts.map((start:string)=>({id:crypto.randomUUID(),start}))};
  };const oldStatus=p.status, oldMailCount=p.mail.length;const now=new Date().toISOString();const add=(kind:string,text:string,assets?:any[])=>p.history.unshift({id:crypto.randomUUID(),kind,text,created:now,assets});
 if(b.action==='accept_venmo'||b.action==='venmo_proof'){
  if(row.user_id!==user.userId||p.demo)return fail('Действие недоступно.',403);

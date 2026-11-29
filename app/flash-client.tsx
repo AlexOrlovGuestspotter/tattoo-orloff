@@ -7,7 +7,7 @@ import {TravelChoices} from './travel-ui';
 import {Marker} from './placement-marker';
 import {FlashSelection,type SelectionPaths} from './flash-selection';
 import {findBodyZone,type BodySide} from './body-zones';
-import {cities,cityName,defaultStudioAddress,studioZone,studioZoneLabel,sessionDurations,localSessionTime,sessionPreparationGuide,studioClock} from './model';
+import {cities,cityName,defaultStudioAddress,formatStudioAddress,studioZone,studioZoneLabel,sessionDurations,localSessionTime,sessionPreparationGuide,studioClock} from './model';
 import {flashCatalog,availableFlashCatalog,flashDesignLabel,flashTiers,flashQuote,flashSizeBounds,flashStatus,requiresFlashSelection,type FlashBooking,type FlashDesign} from './flash-data';
 import {Modal,ProjectChat,SlotTime,date,time as clock} from './project-ui';
 import {OfferCalendar} from './offer-calendar';
@@ -17,6 +17,7 @@ import {sessionTimeLabel} from './session-format';
 import {searchFlashDesigns} from './flash-search';
 import {slotTimeIssue,validSlotTime} from './slot-validation';
 import {UploadFeedback,ScreenshotSuccess,type UploadState} from './upload-feedback';
+import {OfferedSlot} from './offered-slot';
 import type {Project} from './model';
 import './flash.css';
 
@@ -83,12 +84,11 @@ export default function Flash({studio=false,initialDesign}:{studio?:boolean;init
     <header className="flash-head"><a href="/" className="wordmark">tattoo <span>orloff<span className="brand-mark" aria-hidden="true"/></span></a><nav aria-label="Flash">
       <a href={studio?'/flash':'/'}><ArrowLeft size={17}/> {studio?'На сайт':'Все разделы'}</a>
       {!studio&&<button onClick={()=>{setOwn(!own);setApply(undefined)}}>{own?'Каталог':'Мои записи'}</button>}
-      {admin&&!studio&&<a href="/flash/studio">Студия Flash</a>}
     </nav></header>
     {error&&<p role="alert">{error}</p>}
     {apply&&!studio?<FlashForm key={apply.id} design={apply} auth={auth} onCancel={()=>{if(initialDesign)window.location.assign('/flash');else setApply(undefined);}} onDone={keep}/>
     :own?<section className="flash-work">
-      <h1>{studio?'Студия Flash':'Мои записи Flash'}</h1>
+      <h1>{studio?'Заявки Flash':'Мои записи Flash'}</h1>
       {focused&&<button className="text-link" onClick={()=>setFocused('')}>Все заявки Flash</button>}
       {auth===false?<a href={'/signin-with-chatgpt?return_to='+encodeURIComponent(studio?'/flash/studio':'/flash?bookings=1')}>Войти через ChatGPT</a>
         :auth===undefined?<p>Загрузка записей…</p>:studio&&!admin?<p>Этот раздел доступен только Алексу.</p>:bookings.length===0?<p>Здесь появятся заявки на флеши.</p>
@@ -347,9 +347,9 @@ function BookingCard({booking:p,studio,calendar,onChange}:{booking:FlashBooking;
       <p>Действует до {slotLabel(p.expires!,p.city)}.</p>
       <p>Длительность сеанса: {p.duration} мин.</p>
       {studio?p.slots.map(s=><p key={s}>{slotLabel(s,p.city,p.duration)}</p>):<>
-        <div className="slot-options">{p.slots.map(s=><button key={s} className={occupied(s)?'slot-taken':''} disabled={busy||Date.parse(s)<=time||occupied(s)} onClick={()=>void choose(s,'booking')}><CalendarDays size={18}/><span>{slotLabel(s,p.city,p.duration)}{occupied(s)&&<small>Этот слот уже заняли</small>}</span></button>)}</div>
+        <div className="slot-options">{p.slots.map(s=><OfferedSlot key={s} start={s} city={p.city} duration={p.duration} busy={busy||Date.parse(s)<=time} taken={occupied(s)} onChoose={()=>void choose(s,'booking')}/>)}</div>
         {availability.error&&<p className="slot-error" role="alert">{availability.error}</p>}
-        <button className="btn light" disabled={busy} onClick={()=>setNewDates(true)}>Ни один вариант не подходит</button>
+        <button className="slot-alternative" disabled={busy} onClick={()=>setNewDates(true)}>Ни один вариант не подходит</button>
       </>}
     </div>}
     {!studio&&p.paid&&['ready','dates'].includes(phase)&&<p>Алекс предложит даты на утверждение.</p>}
@@ -365,7 +365,7 @@ function BookingCard({booking:p,studio,calendar,onChange}:{booking:FlashBooking;
     </div>:<section className="screenshot-receipt" role="status"><Check size={28} aria-hidden="true"/><h2>Скриншот оплаты отправлен</h2><p>Алекс проверит депозит. {p.selected?'После проверки и подтверждения оплаты сеанс будет забронирован.':'После проверки Алекс предложит даты сеанса.'}</p>{p.selected&&<p><strong>Выбранное время: {slotLabel(p.selected,p.city,p.duration)}</strong></p>}<p>Результат проверки появится в переписке и статусе заказа.</p></section>)}
     {!studio&&['expired','ready','frozen'].includes(phase)&&<button className="btn light" disabled={busy} onClick={()=>act('newDates')}>{phase==='frozen'?'Возобновить и запросить новые даты':'Запросить новые даты'}</button>}
     {p.appointment&&['booked','completed'].includes(phase)&&<div className="booked-info">
-      <CalendarDays/><strong>{date(p.appointment,p.city)}</strong><span>{studioClock(p.appointment,p.city)} – {clock(new Date(Date.parse(p.appointment)+(p.duration||120)*60000).toISOString(),p.city)}</span><span>{cityName(p.city)}</span>{p.address&&<p>{p.address}</p>}
+      <CalendarDays/><strong>{date(p.appointment,p.city)}</strong><span>{studioClock(p.appointment,p.city)} – {clock(new Date(Date.parse(p.appointment)+(p.duration||120)*60000).toISOString(),p.city)}</span><span>{cityName(p.city)}</span>{p.address&&<p>{formatStudioAddress(p.address)}</p>}
       {p.move?.feeDue?<p>Прежнее время освобождено.</p>:<section lang="en" aria-label="How to prepare for your tattoo session"><h3>How to prepare for your tattoo session</h3>{sessionPreparationGuide.map(paragraph=><p key={paragraph}>{paragraph}</p>)}</section>}
       <p>Если планы изменятся, напиши Алексу.</p>
     </div>}
@@ -381,7 +381,7 @@ function BookingCard({booking:p,studio,calendar,onChange}:{booking:FlashBooking;
       </form>
     </Modal>}
     {p.move&&<div className="flash-summary"><h3>Перенос сеанса</h3><p>{cityName(p.move.city)} · {p.move.from} – {p.move.to}</p>
-      {studio?<button className="btn light" onClick={()=>{setError('');setOffering('move');}}>Предложить новое время</button>:p.move.slots?.length?<><div className="slot-options">{p.move.slots.map(s=><button key={s} className={occupied(s)?'slot-taken':''} disabled={busy||Date.parse(s)<=time||occupied(s)} onClick={()=>void choose(s,'move')}><CalendarDays size={18}/><span>{slotLabel(s,p.move!.city,p.duration)}{occupied(s)&&<small>Этот слот уже заняли</small>}</span></button>)}</div><button className="btn light" disabled={busy} onClick={()=>setNewDates(true)}>Ни один вариант не подходит</button></>:<p>Алекс предложит новые даты. Подтверждённая оплата сохраняется.</p>}
+      {studio?<button className="btn light" onClick={()=>{setError('');setOffering('move');}}>Предложить новое время</button>:p.move.slots?.length?<><div className="slot-options">{p.move.slots.map(s=><OfferedSlot key={s} start={s} city={p.move!.city} duration={p.duration} busy={busy||Date.parse(s)<=time} taken={occupied(s)} onChoose={()=>void choose(s,'move')}/>)}</div><button className="slot-alternative" disabled={busy} onClick={()=>setNewDates(true)}>Ни один вариант не подходит</button></>:<p>Алекс предложит новые даты. Подтверждённая оплата сохраняется.</p>}
     </div>}
     {studio&&phase==='booked'&&!p.move&&p.appointment&&Date.parse(p.appointment)+(p.duration||0)*60000<=time&&<button className="btn light" disabled={busy} onClick={()=>act('complete')}>Отметить сеанс завершённым</button>}
     {studio&&phase==='submitted'&&<button className="btn light" onClick={()=>{setReason('');setError('');setDecision('decline');}}>Вежливо отказать</button>}
@@ -429,7 +429,7 @@ function OfferForm({booking:p,calendar,busy,move,error,onSend}:{booking:FlashBoo
   const existing=move?p.move?.slots:p.slots;
   const [slots,setSlots]=useState(existing?.length?existing.map(s=>local(s,city)):['']);
   const [duration,setDuration]=useState(p.duration||120);
-  const [address,setAddress]=useState((move?p.move?.address: p.address)||defaultStudioAddress(city));
+  const [address,setAddress]=useState(formatStudioAddress((move?p.move?.address:p.address)||defaultStudioAddress(city)));
   const [confirmed,setConfirmed]=useState(false);
   const slotIssues=slots.map(value=>{
     const issue=slotTimeIssue(value,duration,city);

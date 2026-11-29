@@ -1,5 +1,5 @@
 import {useState,useRef,useEffect} from 'react';
-import {defaultStudioAddress,durationLabel,studioDay,studioZone,studioClock,studioZoneLabel,localSessionTime,cityName,type Project} from './model';
+import {defaultStudioAddress,formatStudioAddress,durationLabel,studioDay,studioZone,studioClock,studioZoneLabel,localSessionTime,cityName,type Project} from './model';
 import {useManualCalendar} from './calendar-client';
 import {ManualCalendarForm} from './manual-calendar-form';
 import {manualPrefix,type ManualEvent} from './manual-calendar';
@@ -22,7 +22,7 @@ export function ArtistCalendar({projects,onOpen,onPick,editable=false,city='Bost
   useEffect(()=>{if(picked)confirmRef.current?.focus();},[picked]);
   const open=(project:Project)=>{if(project.id.startsWith(manualPrefix)&&editable)setEditing(manual.events.find(e=>e.id===project.id));else if(onOpen&&!project.id.startsWith(manualPrefix))onOpen(project);else setDetail(project);};
   const editor=editing&&<ManualCalendarForm event={editing===true?undefined:editing} day={day||today} onClose={()=>setEditing(undefined)} onSaved={()=>{setEditing(undefined);void manual.refresh();}}/>;
-  const details=detail?.appointment&&<Modal title={detail.title||'Запись в календаре'} onClose={()=>setDetail(undefined)}><p>{detail.name}</p><p>{studioClock(detail.appointment.start,detail.appointment.city)}–{studioClock(detail.appointment.end,detail.appointment.city)} · {studioZoneLabel(detail.appointment.city,detail.appointment.start)} · {durationLabel((Date.parse(detail.appointment.end)-Date.parse(detail.appointment.start))/60000)}</p><p>{cityName(detail.appointment.city)} · {detail.appointment.address||defaultStudioAddress(detail.appointment.city)}</p>{!detail.id.startsWith(manualPrefix)&&<a className="text-link" href={!!detail.flashStatus?'/?studio=1&flash='+encodeURIComponent(detail.id):'/?studio=1&project='+encodeURIComponent(detail.id)} target="_blank" rel="noreferrer">Открыть карточку клиента</a>}</Modal>;
+  const details=detail?.appointment&&<Modal title={detail.title||'Запись в календаре'} onClose={()=>setDetail(undefined)}><p>{detail.name}</p><p>{studioClock(detail.appointment.start,detail.appointment.city)}–{studioClock(detail.appointment.end,detail.appointment.city)} · {studioZoneLabel(detail.appointment.city,detail.appointment.start)} · {durationLabel((Date.parse(detail.appointment.end)-Date.parse(detail.appointment.start))/60000)}</p><p>{cityName(detail.appointment.city)} · {formatStudioAddress(detail.appointment.address)||defaultStudioAddress(detail.appointment.city)}</p>{!detail.id.startsWith(manualPrefix)&&<a className="text-link" href={!!detail.flashStatus?'/?studio=1&flash='+encodeURIComponent(detail.id):'/?studio=1&project='+encodeURIComponent(detail.id)} target="_blank" rel="noreferrer">Открыть карточку клиента</a>}</Modal>;
   const allProjects=[...new Map([...projects,...manual.projects].map(project=>[project.id,project])).values()];
   const grouped=new Map<string,Entry[]>();
   for(const project of allProjects){
@@ -114,7 +114,7 @@ export function ArtistCalendar({projects,onOpen,onPick,editable=false,city='Bost
       {positioned.map(e=><button type="button" key={e.project.id} className="cal-event"
         onClick={()=>open(e.project)} style={{top:(e.start-firstHour*60)*.8+10,height:Math.max(24,(e.end-e.start)*.8-2),left:(e.lane/lanes.length*100)+'%',width:(100/lanes.length)+'%'}}>
         <strong>{e.project.title||'Идея без названия'}</strong>{e.project.flashStatus==='Проверка депозита'&&<small>Удерживается до проверки депозита</small>}<small>{e.project.name} · {durationLabel((Date.parse(e.appointment.end)-Date.parse(e.appointment.start))/60000)}</small>
-        <small className="cal-address">{e.appointment.address||defaultStudioAddress(e.appointment.city)}</small>
+        <small className="cal-address">{formatStudioAddress(e.appointment.address)||defaultStudioAddress(e.appointment.city)}</small>
       </button>)}</div>
     </div></div>
   </>;

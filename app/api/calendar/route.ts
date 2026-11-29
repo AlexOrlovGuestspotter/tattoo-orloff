@@ -1,6 +1,6 @@
 import {env} from 'cloudflare:workers';
 import {getChatGPTUser,isStudioOwner} from '../../chatgpt-auth';
-import {cities,localSessionTime,fitsStudioHours,studioHoursError} from '../../model';
+import {cities,localSessionTime,fitsStudioHours,studioHoursError,formatStudioAddress} from '../../model';
 import {manualPrefix,type ManualEvent} from '../../manual-calendar';
 import {listFlash,calendarProject} from '../../flash-store';
 import type {Project} from '../../model';
@@ -37,7 +37,7 @@ export async function POST(req:Request){
       return results[1].meta.changes?reply({event}):reply({error:'Запись изменилась. Обнови календарь.'},409);
     }
     if(b.action!=='save')return reply({error:'Неизвестное действие.'},400);
-    const city=text('city'),title=text('title'),name=text('name'),address=text('address',500),local=text('start',16),duration=Number(b.duration);
+    const city=text('city'),title=text('title'),name=text('name'),address=formatStudioAddress(text('address',500)),local=text('start',16),duration=Number(b.duration);
     const start=/^\d{4}-\d{2}-\d{2}T\d{2}:[0-5]0$/.test(local)?localSessionTime(local,city):'';
     if(!cities.includes(city)||!title||!name||!address||!Number.isFinite(Date.parse(start))||!Number.isSafeInteger(duration)||duration<10||duration>840||duration%10)return reply({error:'Укажи название, клиента, город, адрес, время и длительность с шагом 10 минут.'},400);
     const end=new Date(Date.parse(start)+duration*60000).toISOString();

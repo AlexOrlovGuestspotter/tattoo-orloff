@@ -158,6 +158,23 @@ select:not([multiple]):not([size]),select:not([multiple])[size="1"]{
 }
 .review-details dd p { margin: .5rem 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .artist-row-deadline{display:flex;flex-direction:column;gap:4px}
+.slot-options>button.offered-slot{width:100%;min-height:112px;padding:20px 24px;border:2px solid #bd4a23;background:var(--orange);color:var(--ink);gap:20px;border-radius:5px;box-shadow:0 3px 0 #bd4a23;transition:background-color .15s,box-shadow .15s}
+.offered-slot .offered-slot-icon{flex:none;border-radius:50%;width:42px;height:42px;padding:8px;background:var(--ink);color:var(--paper)}
+.slot-options>button.offered-slot .offered-slot-content{display:flex;flex-direction:column;align-items:flex-start;gap:5px;text-align:left;min-width:0}
+.offered-slot .offered-slot-date{font-size:20px;font-weight:700;line-height:1.3}
+.offered-slot .offered-slot-time{font-size:16px;line-height:1.4;flex:none}
+.offered-slot .offered-slot-action{font-size:14px;font-weight:700;line-height:1.4;flex:none;text-decoration:underline;text-underline-offset:3px}
+.slot-options>button.offered-slot:not(:disabled):hover{background:#ff9065;border-color:#8f3518;box-shadow:0 3px 0 #8f3518}
+.slot-options>button.offered-slot:focus-visible{outline:3px solid var(--ink);outline-offset:4px;background:#ff9065}
+.slot-options>button.offered-slot.slot-taken{background:#f8eae5;color:#b42318;border-color:#b42318;box-shadow:none;text-decoration:none}
+.offered-slot.slot-taken .offered-slot-icon{background:#b42318}
+.offered-slot.slot-taken .offered-slot-date,.offered-slot.slot-taken .offered-slot-time{text-decoration:line-through;text-decoration-color:#b42318;text-decoration-thickness:2px}
+.offered-slot.slot-taken .offered-slot-action{text-decoration:none}
+button.slot-alternative{display:inline-block;min-height:40px;padding:8px 0;margin:0;background:transparent;border:0;color:#626457;font-size:13px;font-weight:400;text-align:left;text-decoration:underline;text-underline-offset:4px}
+button.slot-alternative:not(:disabled):hover{color:var(--ink)}
+button.slot-alternative:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
+@media(max-width:700px){.slot-options>button.offered-slot{padding:18px 16px;gap:14px}.offered-slot .offered-slot-date{font-size:18px}.offered-slot .offered-slot-time{font-size:15px}}
+@media(prefers-reduced-motion:reduce){.slot-options>button.offered-slot{transition:none}}
 .upload-feedback{margin:18px 0;padding:18px;border:1px solid var(--line);background:#eeeee3;color:var(--ink);text-align:left}
 .upload-feedback strong{display:block;font-size:16px;line-height:1.5}
 .upload-feedback progress{display:block;width:100%;height:14px;margin:12px 0;accent-color:var(--green)}
