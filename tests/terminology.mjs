@@ -42,8 +42,8 @@ const coef=zones.bodyZones('front').find(z=>z.policy==='coefficient');
 const body=flash=>renderToStaticMarkup(React.createElement(BodyMap,{region:coef.id,side:'front',flash,onChange(){}}));
 const customBody=body(false),flashBody=body(true);
 assert.equal(customBody.match(/<div class="map-legend">(.*?)<\/div>/)?.[1],flashBody.match(/<div class="map-legend">(.*?)<\/div>/)?.[1],'Identical body-map legend in both directions');
-for(const html of [customBody,flashBody]){assert.match(html,/Коэффициент за расположение/);assert.ok(!html.includes('Сложный участок'));assert.ok(!html.includes('сложный участок'));assert.ok(!html.includes('НЕДОСТУПНЫЙ УЧАСТОК'));assert.ok(!html.includes('ВЫБЕРИ УЧАСТОК'));}
-assert.match(customBody,/коэффициент ×1,2–1,5/);assert.match(flashBody,/Коэффициент за расположение учтён в стоимости/);assert.ok(!flashBody.includes('×1,2–1,5'),'Do not falsely promise a percentage-based Flash price; keep its existing fixed adjustment');
+for(const html of [customBody,flashBody]){assert.match(html,/Чуть подороже/);assert.doesNotMatch(html,/коэффициент/i);assert.ok(!html.includes('Сложный участок'));assert.ok(!html.includes('сложный участок'));assert.ok(!html.includes('НЕДОСТУПНЫЙ УЧАСТОК'));assert.ok(!html.includes('ВЫБЕРИ УЧАСТОК'));}
+assert.match(customBody,/Точную цену я укажу в предложении/);assert.match(flashBody,/Доплата уже учтена в стоимости/);assert.ok(!flashBody.includes('×1,2–1,5'),'Do not falsely promise a percentage-based Flash price; keep its existing fixed adjustment');
 const noop=()=>null;
 const {Application}=compile('app/application.tsx',n=>n==='./model'?model:n==='./intake'?intake:n==='./intake-controls'?{BodyMap,CityPicker:noop,SizePicker:noop,PeriodCalendar:noop}:n.startsWith('./')?new Proxy({},{get:()=>noop}):require(n));
 const form={city:'Boston',assets:[],sizeInches:3,bodySide:'front',name:'',email:'',instagram:'',bodyRegion:'',placement:'',reuse:false,marketing:false,terms:false};
