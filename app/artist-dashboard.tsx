@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import {ArrowRight,Download,Search,Triangle} from 'lucide-react';
-import {cityName,projectStatus,studioZone,type Project} from './model';
+import {cityName,projectStatus,studioClock,studioZone,type Project} from './model';
 import {ArtistCalendar} from './artist-calendar';
 import {TravelPlanner} from './travel-ui';
 import {artistCsv,artistStage,stages,projectTableDeadline,type Stage} from './artist-stages';
@@ -9,7 +9,8 @@ const pageSize=10;
 function ProjectDeadline({project}:{project:Project}){
   const deadline=projectTableDeadline(project);
   if(!deadline||!Number.isFinite(Date.parse(deadline.value)))return <>—</>;
-  return <>{new Intl.DateTimeFormat('ru-RU',{dateStyle:'medium',timeZone:deadline.value.length===10?'UTC':studioZone(deadline.city)}).format(new Date(deadline.value))}</>;
+  const dayOnly=deadline.value.length===10,date=new Date(deadline.value);
+  return <><small>{deadline.label}</small><span>{new Intl.DateTimeFormat('ru-RU',{dateStyle:'medium',timeZone:dayOnly?'UTC':studioZone(deadline.city)}).format(date)}{!dayOnly&&<><br/>{studioClock(date,deadline.city,true)}</>}</span></>;
 }
 export function ArtistDashboard({projects,onOpen}:{projects:Project[];onOpen:(p:Project)=>void}){
   const [stage,setStage]=useState<Stage>('all'),[query,setQuery]=useState(''),[page,setPage]=useState(1);
@@ -45,11 +46,11 @@ export function ArtistDashboard({projects,onOpen}:{projects:Project[];onOpen:(p:
     </nav>
     <div className="table-tools"><div className="search"><Search size={16}/><input aria-label="Поиск проектов" placeholder="Название, имя, email или номер" value={query} onChange={e=>{setQuery(e.target.value);setPage(1)}}/></div></div>
     <div className="project-table">
-      <div className="table-header"><span>ПРОЕКТ / КЛИЕНТ</span><span>СТАТУС</span><span>ГОРОД</span><span>БЛИЖАЙШИЙ СРОК</span><span/></div>
+      <div className="table-header"><span>ПРОЕКТ / КЛИЕНТ</span><span>СТАТУС</span><span>ГОРОД</span><span>ДАТА / СРОК</span><span/></div>
       {matches.slice((current-1)*pageSize,current*pageSize).map(p=><button className="table-row" key={p.id} onClick={()=>onOpen(p)}>
         <span><strong>{p.title||'Идея без названия'}</strong><small>{p.orderNumber?'№ '+p.orderNumber+' · ':''}{p.name}</small></span>
         <span className="artist-row-status">{projectStatus(p)}</span><span>{cityName(p.city)}</span>
-        <span><ProjectDeadline project={p}/></span><ArrowRight size={19}/>
+        <span className="artist-row-deadline"><ProjectDeadline project={p}/></span><ArrowRight size={19}/>
       </button>)}
       {!matches.length&&<p className="empty">Нет проектов по выбранным условиям.</p>}
     </div>

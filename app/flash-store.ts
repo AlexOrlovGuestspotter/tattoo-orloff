@@ -80,7 +80,8 @@ export function calendarProject(p:FlashBooking):Project{
   return {
     id:p.id,orderNumber:p.orderNumber,title:'Flash · '+title,name:p.name,email:p.email,city:p.city,status,
     flashStatus:p.move?'Перенос сеанса':flashStatus[p.status],appointment,
-    due:p.expires||'',created:p.created||p.updated,updated:p.updated,
+    due:'',created:p.created||p.updated,updated:p.updated,
+    sessionOffer:!p.move&&['offered','dates'].includes(p.status)?{message:'',address:p.address||'',prep:'',slots:p.slots.map((start,index)=>({id:String(index),start}))}:undefined,
     estimate:p.total!==null?String(p.total):p.estimate!=null?String(p.estimate):'',
     deposit:p.deposit||0,offerExpires:p.expires||'',duration:p.duration||120,
     idea:'',meaning:'',composition:'',keep:'',avoid:'',links:'',examples:'',

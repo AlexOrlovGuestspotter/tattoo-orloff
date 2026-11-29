@@ -157,3 +157,4 @@ select:not([multiple]):not([size]),select:not([multiple])[size="1"]{
   vertical-align: middle;
 }
 .review-details dd p { margin: .5rem 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.artist-row-deadline{display:flex;flex-direction:column;gap:4px}

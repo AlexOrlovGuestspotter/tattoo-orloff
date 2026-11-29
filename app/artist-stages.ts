@@ -1,4 +1,4 @@
-import {projectStatus,type Project} from './model';
+import {offerDeadline,projectStatus,type Project} from './model';
 
 export const stages=[
   ['all','Все проекты'],['submitted','Новые запросы'],['dialog','Текущие диалоги'],
@@ -7,12 +7,26 @@ export const stages=[
   ['reschedule','Запросы на перенос'],['booked','Даты утверждены'],['completed','Законченные проекты'],['other','Прочие'],
 ] as const;
 export type Stage=(typeof stages)[number][0];
-export function projectTableDeadline(p:Project){
-  if(['closed','declined'].includes(p.status))return null;
-  if(p.appointment&&['booked','completed'].includes(p.status))return {value:p.appointment.start,city:p.appointment.city};
-  if(p.status==='offered'&&p.offerExpires)return {value:p.offerExpires,city:p.city};
-  if(p.status==='ready'&&p.sessionOffer?.slots.length){const slot=[...p.sessionOffer.slots].sort((a,b)=>a.start.localeCompare(b.start))[0];return {value:slot.start,city:p.city};}
-  return p.due?{value:p.due,city:p.city}:null;
+export function projectTableDeadline(p:Project,now=Date.now()){
+  if(['closed','declined','completed','frozen','offer_expired','expired'].includes(p.status))return null;
+  const date=(label:string,value:string,city=p.city)=>Number.isFinite(Date.parse(value))?{label,value,city}:null;
+  const acceptance=()=>offerDeadline(p.offerExpires)>now?date('Принять до',p.offerExpires):null;
+  const firstSlot=()=>{
+    const slot=p.sessionOffer?.slots.filter(s=>Date.parse(s.start)>now).sort((a,b)=>Date.parse(a.start)-Date.parse(b.start))[0];
+    return slot?date('Первый предложенный слот',slot.start):null;
+  };
+  if(p.status==='booked'&&p.appointment)return date('Сеанс',p.appointment.start,p.appointment.city);
+  if(p.flashStatus){
+    // Flash has no sketch deadline. A selected slot is not a confirmed booking.
+    if(p.flashStatus==='Проверка депозита')return p.appointment?date('Выбранный слот · депозит на проверке',p.appointment.start,p.appointment.city):null;
+    if(p.status==='offered'&&['Цена и даты предложены','Цена предложена'].includes(p.flashStatus))return p.paid?firstSlot():acceptance();
+    if(p.status==='ready')return firstSlot();
+    return null;
+  }
+  if(p.revisionProposal)return date('Предложенный срок правок',p.revisionProposal.due);
+  if(p.status==='offered')return !p.paid&&!p.venmoProof?acceptance():null;
+  if(p.status==='ready')return firstSlot();
+  return ['queued','revision'].includes(p.status)?date('Эскиз до',p.due):null;
 }
 export function artistStage(p:Project):Exclude<Stage,'all'>{
   if(p.flashStatus==='Перенос сеанса')return 'reschedule';
