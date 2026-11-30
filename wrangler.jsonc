@@ -1,0 +1,40 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "tattoo-orloff-local",
+  "main": "./build/cloudflare-worker.ts",
+  "compatibility_date": "2026-05-15",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "vars": { "ORLOFF_DEPLOYMENT": "local" },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "tattoo-orloff-local",
+      "database_id": "00000000-0000-4000-8000-000000000000",
+      "migrations_dir": "drizzle"
+    }
+  ],
+  "r2_buckets": [
+    { "binding": "BUCKET", "bucket_name": "tattoo-orloff-local" }
+  ],
+  "env": {
+    "staging": {
+      "name": "tattoo-orloff-staging",
+      "workers_dev": true,
+      "preview_urls": false,
+      "vars": { "ORLOFF_DEPLOYMENT": "staging" },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "tattoo-orloff-staging",
+          "database_id": "408ad44d-2eb1-4ec4-99ac-9b2801f32a35",
+          "migrations_dir": "drizzle"
+        }
+      ],
+      "r2_buckets": [
+        { "binding": "BUCKET", "bucket_name": "tattoo-orloff-staging" }
+      ]
+    }
+  }
+}

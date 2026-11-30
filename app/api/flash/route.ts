@@ -42,6 +42,7 @@ export async function POST(req:Request){
       const side=b.side==='back'?'back':'front';
       const region=params(b.region,60),zone=findBodyZone(region,side);
       const size=Number(b.size),city=params(b.city,100),name=params(b.name,100),email=params(b.email,254);
+      if(user.role==='client'&&email.toLowerCase()!==user.email)return reject("Use the email address you verified when signing in.");
       const motif=params(b.motif,300);
       if(!design||!zone||zone.policy==='unavailable'||!cities.includes(city)||!name||!/^\S+@[^\s@]+\.\S+$/.test(email)||!Number.isFinite(size)||Math.round(size*2)!==size*2)return reject("Check the size, placement, city and contact details.");
       const {min,max}=flashSizeBounds(design);
