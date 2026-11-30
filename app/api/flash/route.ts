@@ -24,7 +24,7 @@ export async function GET(req:Request){
   const id=new URL(req.url).searchParams.get('booking');
   if(id){
     const row=await db.prepare('SELECT data FROM settings WHERE id=?').bind(prefix+id).first<RecordRow>();
-    if(!row||!studio&&!await hasProjectAccess(db,user,id,readFlash(row.data).owner))return reject("Request not found.",404);
+    if(!row||!studio&&!await hasProjectAccess(db,user,id,readFlash(row.data).owner,'flash'))return reject("Request not found.",404);
     return respond({bookings:row?[await numberedFlash(db,prefix+id,row.data)]:[],admin});
   }
   return respond({bookings:await listFlash(db,studio?undefined:user.userId,!!env.ORLOFF_DEPLOYMENT),admin});
@@ -75,7 +75,7 @@ export async function POST(req:Request){
     const key=prefix+params(b.id,80);
     const row=await db.prepare('SELECT data FROM settings WHERE id=?').bind(key).first<RecordRow>();
     if(!row)return reject("Request not found.",404);
-    const stored=readFlash(row.data),p=stored.booking,client=await hasProjectAccess(db,user,p.id,stored.owner);
+    const stored=readFlash(row.data),p=stored.booking,client=await hasProjectAccess(db,user,p.id,stored.owner,'flash');
     if(!client&&!admin)return reject("Request not found.",404);
     const now=new Date().toISOString();
     p.updated=now;

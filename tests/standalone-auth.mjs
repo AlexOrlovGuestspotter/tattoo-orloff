@@ -111,6 +111,11 @@ assert.equal(await guest.hasProjectAccess(db,other,'project-a','original-owner')
 for(let i=0;i<10;i++)await guest.findGuestOrder(db,other,reference,'wrong@example.invalid','192.0.2.2',secret);
 assert.equal(await guest.findGuestOrder(db,other,reference,'wrong@example.invalid','192.0.2.2',secret),null);
 assert.equal(await guest.findGuestOrder(db,other,reference,'wrong@example.invalid','192.0.2.2',secret),null);
+const flashReference=guest.newOrderReference();
+sqlite.prepare('INSERT INTO settings VALUES (?,?)').run('flash-booking:project-b',JSON.stringify({owner:'other-owner',booking:{id:'project-b',orderNumber:flashReference,email:clientEmail}}));
+assert.equal((await guest.findGuestOrder(db,identity,flashReference,clientEmail,'192.0.2.3',secret)).flash,true);
+assert.equal(await guest.hasProjectAccess(db,identity,'project-b','other-owner','flash'),true);
+assert.equal(await guest.hasProjectAccess(db,identity,'project-b','original-owner'),false);
 const messagesBefore=mail.length;
 await challenge("recover",clientEmail);
 assert.equal(mail.length,messagesBefore);

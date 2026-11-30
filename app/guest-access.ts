@@ -20,11 +20,11 @@ export async function createGuest(db: D1Database) {
   return issueSession(db, account);
 }
 
-export async function hasProjectAccess(db: D1Database, user: ChatGPTUser, project: string, owner: string) {
+export async function hasProjectAccess(db: D1Database, user: ChatGPTUser, project: string, owner: string, kind: 'custom' | 'flash' = 'custom') {
   if (owner === user.userId) return true;
   if (user.role !== 'client') return false;
   await ensureGuestSchema(db);
-  return !!await db.prepare('SELECT 1 FROM project_access WHERE user_id=? AND project_id=?').bind(user.userId, project).first();
+  return !!await db.prepare('SELECT 1 FROM project_access WHERE user_id=? AND project_id=?').bind(user.userId, kind+':'+project).first();
 }
 
 export function newOrderReference() {
@@ -42,7 +42,7 @@ export async function findGuestOrder(db: D1Database, user: ChatGPTUser, referenc
   const project = custom ?? flash;
   if (!project) return null;
   await ensureGuestSchema(db);
-  await db.prepare('INSERT OR IGNORE INTO project_access(user_id,project_id) VALUES (?,?)').bind(user.userId,project.id).run();
+  await db.prepare('INSERT OR IGNORE INTO project_access(user_id,project_id) VALUES (?,?)').bind(user.userId,(custom?'custom:':'flash:')+project.id).run();
   return { id: project.id, flash: !custom };
 }
 
