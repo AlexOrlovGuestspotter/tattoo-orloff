@@ -10,7 +10,8 @@ export const dynamic = "force-dynamic";
 const noCache = {
   "Cache-Control": "private, no-store",
   "Content-Security-Policy": "default-src 'none'; style-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
-  "Referrer-Policy": "no-referrer",
+  // Chrome must retain Origin for the same-site HTML form POST.
+  "Referrer-Policy": "same-origin",
   "X-Content-Type-Options": "nosniff",
 };
 const minute = 60_000;

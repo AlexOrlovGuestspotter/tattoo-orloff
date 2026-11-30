@@ -65,6 +65,8 @@ function load(file, dependencies = {}) {
 const auth = load("app/orloff-auth.ts");
 const routes = load("app/signin/route.ts", { "cloudflare:workers": { env }, "../orloff-auth": auth });
 const origin = "https://staging.example.invalid";
+const signIn = routes.GET(new Request(origin + "/signin"));
+assert.equal(signIn.headers.get("referrer-policy"), "same-origin");
 const post = (mode, data, options = {}) => routes.POST(new Request(origin + "/signin", {
   method: "POST",
   headers: { origin, "cf-connecting-ip": "192.0.2.20", ...options },
