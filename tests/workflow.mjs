@@ -11,8 +11,9 @@ function sql(query,args=[],script=false){return JSON.parse(execFileSync('python3
 sql(readFileSync('drizzle/0000_warm_starfox.sql','utf8').replaceAll('--> statement-breakpoint',''),[],true);
 const DB={prepare(query){let args=[];const q={bind(...values){args=values;return q},async first(){return sql(query,args).results[0]||null},async all(){return sql(query,args)},async run(){return sql(query,args)}};return q},async batch(items){const results=[];for(const item of items)results.push(await item.run());return results}};
 const objects=new Map();const BUCKET={async put(id,stream){objects.set(id,new Uint8Array(await new Response(stream).arrayBuffer()))},async get(id){return objects.has(id)?{body:objects.get(id)}:null}};
+const runtimeEnv={DB,BUCKET};
 let currentUser=null;
-function load(path){if(path.endsWith('.json'))return {default:JSON.parse(readFileSync(path,'utf8'))};const exports={};const code=ts.transpileModule(readFileSync(path,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;const sandbox={exports,require(name){if(name==='cloudflare:workers')return{env:{DB,BUCKET}};if(name.startsWith('.')&&!name.includes('chatgpt-auth'))return load(pathUtil.join(pathUtil.dirname(path),name+(name.endsWith('.json')?'':'.ts')));if(name.includes('chatgpt-auth'))return{getChatGPTUser:async()=>currentUser,isStudioOwner:user=>user.email==='artist@example.invalid'};throw Error(name)},Response,Request,File,FormData,Blob,URL,URLSearchParams,TextEncoder,crypto,console,fetch:()=>{throw Error('External calls must not occur in QA')}};vm.runInNewContext(code,sandbox,{filename:path});return exports;}
+function load(path){if(path.endsWith('.json'))return {default:JSON.parse(readFileSync(path,'utf8'))};const exports={};const code=ts.transpileModule(readFileSync(path,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;const sandbox={exports,require(name){if(name.startsWith('node:'))return require(name);if(name==='cloudflare:workers')return{env:runtimeEnv};if(name.startsWith('.')&&!name.includes('chatgpt-auth'))return load(pathUtil.join(pathUtil.dirname(path),name+(name.endsWith('.json')?'':'.ts')));if(name.includes('chatgpt-auth'))return{getChatGPTUser:async()=>currentUser,isStudioOwner:user=>user.email==='artist@example.invalid'};throw Error(name)},Response,Request,File,FormData,Blob,URL,URLSearchParams,TextEncoder,crypto,console,fetch:()=>{throw Error('External calls must not occur in QA')}};vm.runInNewContext(code,sandbox,{filename:path});return exports;}
 const route=load('app/api/workspace/route.ts'),assetRoute=load('app/api/assets/route.ts');
 const {studioZoneLabel,bookingChatText,sketchPaymentReceipt,sketchPaymentChatText,localSessionTime:localTime}=load('app/model.ts');
 const receiptExample="The artist confirmed your design payment. Next step: the artist will prepare and send your design by November 28, 2026.";
@@ -48,7 +49,7 @@ assert.equal(translated.idea,p.idea);
 assert.equal(translated.ideaRu,'Кролик с народными цветами');
 assert.equal((await request(client)).d.projects.find(project=>project.id===p.id).ideaRu,undefined);
 const directRequest=new Request('http://local/api/workspace?project='+p.id);
-assert.ok(p.mail[0].text.includes('?project='+p.id));
+assert.ok(p.mail[0].text.includes('?track='+p.orderNumber));
 currentUser=client;assert.equal((await route.GET(trackRequest)).status,400);
 assert.equal((await (await route.GET(directRequest)).json()).project.id,p.id);
 currentUser=stranger;assert.equal((await route.GET(directRequest)).status,404);
@@ -396,3 +397,47 @@ for(const [city,winter,summer] of [['Boston','EST','EDT'],['Chicago','CST','CDT'
 }
 console.log('PASS: automatic completion and persistence, studio midnight and DST, explicit restoration and reschedule exceptions, new rounds of Flash move dates without recharging, exact closure dates with deduplication, fixed-price mutation blocked, and a single EST/EDT/CST/CDT/MST/MDT/PST/PDT label.');
 }
+
+// A second browser can access only the order it looks up, including its uploads.
+sql(readFileSync('drizzle/0001_standalone_auth.sql','utf8').replaceAll('--> statement-breakpoint',''),[],true);
+runtimeEnv.ORLOFF_DEPLOYMENT='preview';
+const browserA={userId:'guest-browser-a',email:'guest-a@tattoo-orloff.invalid',role:'client'};
+const browserB={userId:'guest-browser-b',email:'guest-b@tattoo-orloff.invalid',role:'client'};
+const browserC={userId:'guest-browser-c',email:'guest-c@tattoo-orloff.invalid',role:'client'};
+const guestCreated=await request(browserA,{action:'create',data:{...form,email:'returning-client@example.invalid'}});
+assert.equal(guestCreated.r.status,200,JSON.stringify(guestCreated.d));
+const guestProject=guestCreated.d.project;
+assert.match(guestProject.orderNumber,/^[A-F0-9]{16}$/);
+const otherCreated=await request(browserA,{action:'create',data:{...form,email:'returning-client@example.invalid'}});
+assert.equal(otherCreated.r.status,200);
+assert.equal((await request(browserB,{action:'track',track:guestProject.orderNumber,email:'wrong@example.invalid'})).r.status,404);
+assert.equal((await request(browserB,{action:'track',track:guestProject.orderNumber,email:' RETURNING-CLIENT@example.invalid '})).d.project.id,guestProject.id);
+assert.equal((await request(browserB)).d.projects.length,1);
+await act(browserB,otherCreated.d.project.id,'client_message',{text:'wrong project'},404);
+await act(browserC,guestProject.id,'client_message',{text:'no lookup'},404);
+await act(browserB,guestProject.id,'client_message',{text:'Returned without registering'});
+const guestDue=new Date(Date.now()+20*86400000).toISOString().slice(0,10);
+await act(owner,guestProject.id,'offer',{fee:150,deposit:100,duration:180,due:guestDue,estimate:'$600'});
+const guestFile=new FormData();guestFile.append('file',new Blob([new Uint8Array([1,2,3])],{type:'image/png'}),'returning-proof.png');
+currentUser=browserB;
+const guestProof=await(await assetRoute.POST(new Request('http://local/api/assets',{method:'POST',body:guestFile}))).json();
+await act(browserB,guestProject.id,'accept_venmo',{assetId:guestProof.id});
+currentUser=browserA;assert.equal((await assetRoute.GET(new Request('http://local/api/assets?id='+guestProof.id))).status,200);
+currentUser=browserC;assert.equal((await assetRoute.GET(new Request('http://local/api/assets?id='+guestProof.id))).status,403);
+console.log('PASS guest Custom submission without email sign-in, cross-device lookup, project-only access, guest messages, Venmo screenshot upload and private file access');
+const guestFlashApi=load('app/api/flash/route.ts');
+const guestFlashData=load('app/flash-data.ts');
+const guestDesign=guestFlashData.flashCatalog.find(d=>!d.retired&&d.price_usd!==null&&!guestFlashData.requiresFlashSelection(d));
+const guestSize=guestFlashData.flashSizeBounds(guestDesign).min;
+currentUser=browserA;
+const guestFlashResponse=await guestFlashApi.POST(new Request('http://local/api/flash',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'create',id:crypto.randomUUID(),designId:guestDesign.id,name:'Guest Flash',email:'flash-guest@example.invalid',region:'arm-r',side:'front',size:guestSize,city:'Boston'})}));
+const guestFlashPayload=await guestFlashResponse.json();
+assert.equal(guestFlashResponse.status,200,JSON.stringify(guestFlashPayload));
+const guestFlash=guestFlashPayload.booking;
+assert.equal((await request(browserB,{action:'track',track:guestFlash.orderNumber,email:'flash-guest@example.invalid'})).d.flash,guestFlash.id);
+currentUser=browserB;
+const guestFlashRead=await guestFlashApi.GET(new Request('http://local/api/flash?booking='+guestFlash.id));
+assert.equal(guestFlashRead.status,200);
+currentUser=browserC;
+assert.equal((await guestFlashApi.GET(new Request('http://local/api/flash?booking='+guestFlash.id))).status,404);
+console.log('PASS guest Flash submission and cross-device order lookup with unrelated browser denied');

@@ -65,7 +65,7 @@ function load(file, dependencies = {}) {
 const auth = load("app/orloff-auth.ts");
 const routes = load("app/signin/route.ts", { "cloudflare:workers": { env }, "../orloff-auth": auth });
 const origin = "https://staging.example.invalid";
-const signIn = routes.GET(new Request(origin + "/signin"));
+const signIn = routes.GET(new Request(origin + "/signin?mode=artist"));
 assert.equal(signIn.headers.get("referrer-policy"), "same-origin");
 const post = (mode, data, options = {}) => routes.POST(new Request(origin + "/signin", {
   method: "POST",
@@ -86,18 +86,34 @@ function session(response) {
 }
 
 assert.equal((await post("client", { email: clientEmail }, { origin: "https://other.example.invalid" })).status, 403);
-const clientChallenge = await challenge("client", clientEmail);
-const code = lastCode();
-const clientResponse = await post("verify", { challenge: clientChallenge, code, return_to: "/custom" });
-assert.equal(clientResponse.headers.get("location"), "/custom");
-const client = session(clientResponse);
-assert.equal((await auth.readIdentity(db, client, artistEmail)).role, "client");
-assert.equal((await post("verify", { challenge: clientChallenge, code })).status, 200);
-
-const messagesBefore = mail.length;
-await challenge("client", artistEmail);
-await challenge("recover", clientEmail);
-assert.equal(mail.length, messagesBefore);
+assert.equal((await post("client", { email: clientEmail })).status, 400);
+assert.equal((await post("verify", { code: "12345678" })).status, 400);
+assert.equal(routes.GET(new Request(origin+"/signin")).headers.get("location"),origin+"/?track=");
+const guest = load("app/guest-access.ts", { "./orloff-auth": auth });
+const client = await guest.createGuest(db);
+const identity = await auth.readIdentity(db,client,artistEmail);
+assert.equal(identity.role,"client");
+assert.notEqual(identity.email,artistEmail);
+assert.equal(mail.length,0);
+await guest.ensureGuestSchema(db);
+sqlite.exec("CREATE TABLE projects(id TEXT PRIMARY KEY, user_id TEXT, data TEXT); CREATE TABLE settings(id TEXT PRIMARY KEY, data TEXT);");
+const reference = guest.newOrderReference();
+assert.match(reference,/^[A-F0-9]{16}$/);
+sqlite.prepare('INSERT INTO projects VALUES (?,?,?)').run('project-a','original-owner',JSON.stringify({orderNumber:reference,email:clientEmail}));
+sqlite.prepare('INSERT INTO projects VALUES (?,?,?)').run('project-b','original-owner',JSON.stringify({orderNumber:guest.newOrderReference(),email:clientEmail}));
+assert.equal(await guest.hasProjectAccess(db,identity,'project-a','original-owner'),false);
+assert.equal(await guest.findGuestOrder(db,identity,reference,'wrong@example.invalid','192.0.2.1',secret),null);
+assert.equal((await guest.findGuestOrder(db,identity,reference,clientEmail,'192.0.2.1',secret)).id,'project-a');
+assert.equal(await guest.hasProjectAccess(db,identity,'project-a','original-owner'),true);
+assert.equal(await guest.hasProjectAccess(db,identity,'project-b','original-owner'),false);
+const other = await auth.readIdentity(db,await guest.createGuest(db),artistEmail);
+assert.equal(await guest.hasProjectAccess(db,other,'project-a','original-owner'),false);
+for(let i=0;i<10;i++)await guest.findGuestOrder(db,other,reference,'wrong@example.invalid','192.0.2.2',secret);
+assert.equal(await guest.findGuestOrder(db,other,reference,'wrong@example.invalid','192.0.2.2',secret),null);
+assert.equal(await guest.findGuestOrder(db,other,reference,'wrong@example.invalid','192.0.2.2',secret),null);
+const messagesBefore=mail.length;
+await challenge("recover",clientEmail);
+assert.equal(mail.length,messagesBefore);
 
 const oldPassword = "passphrase for test account #1";
 const firstRecovery = await challenge("recover", artistEmail);
@@ -121,4 +137,4 @@ assert.equal((await post("artist", { email: artistEmail, password: oldPassword }
 const signedOut = await post("signout", {}, { cookie: "__Host-orloff_session=" + currentSession });
 assert.match(signedOut.headers.get("set-cookie"), /Max-Age=0/);
 assert.equal(await auth.readIdentity(db, currentSession, artistEmail), null);
-console.log("PASS client code, artist sign-in and recovery, session revocation, role separation, same-origin forms and secure cookies");
+console.log("PASS guest sessions, project-only order lookup, lookup limits, disabled client sign-in, artist sign-in and recovery, session revocation, role separation, same-origin forms and secure cookies");

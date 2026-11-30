@@ -91,10 +91,10 @@ export default function Flash({studio=false,initialDesign}:{studio?:boolean;init
     {error&&<p role="alert">{error}</p>}
     {apply&&!studio?<FlashForm key={apply.id} design={apply} auth={auth} onCancel={()=>{if(initialDesign)window.location.assign('/flash');else setApply(undefined);}} onDone={keep}/>
     :own?<section className="flash-work">
-      <h1>{studio?"Flash requests":"My Flash bookings"}</h1>
+      <h1>{studio?"Flash requests":"My Flash bookings"}</h1>{!studio&&<a href="/?track=">Find your order by number and email</a>}
       {focused&&<button className="text-link" onClick={()=>setFocused('')}>All Flash requests</button>}
-      {auth===false?<a href={'/signin?mode='+(studio?'artist':'client')+'&return_to='+encodeURIComponent(studio?'/flash/studio':'/flash?bookings=1')}>Sign in by email</a>
-        :auth===undefined?<p>Loading bookings…</p>:studio&&!admin?<p>This section is only available to Alex.</p>:bookings.length===0?<p>Flash requests will appear here.</p>
+      {auth===false?<a href={studio?'/signin?mode=artist':'/?track='}>{studio?'Artist Workspace':'Find your order'}</a>
+        :auth===undefined?<p>Loading bookings…</p>:studio&&!admin?<p>This section is only available to Alex.</p>:bookings.length===0?<p>Flash requests will appear here. To open a request from another device, use your order number and email.</p>
         :bookings.filter(p=>!focused||p.id===focused).map(p=><BookingCard key={p.id} booking={p} studio={studio} calendar={calendar} onChange={keep}/>)}
     </section>:<section className="flash-catalog">
       <h1>Available Flash designs</h1>
@@ -225,7 +225,7 @@ function FlashForm({design,auth,onCancel,onDone}:{design:FlashDesign;auth?:boole
       <label className="field">Your name <b>*</b><input required maxLength={100} autoComplete="name" value={draft.name} onChange={e=>set('name',e.target.value)}/></label>
       <label className="field">Your email <b>*</b><input type="email" required maxLength={254} autoComplete="email" value={draft.email} onChange={e=>set('email',e.target.value)}/></label>
       {error&&<p role="alert" className="field-error">{error}</p>}
-      <div className="form-actions">{auth===false?<a className="btn" href={'/signin?return_to='+encodeURIComponent(special?'/flash/adventure-time':'/flash?design='+design.id)}>Sign in by email</a>:<button className="btn orange" disabled={busy||auth!==true||!city||!region||special&&!selectionSaved}>Submit request <ArrowRight size={17}/></button>}</div>
+      <div className="form-actions">{auth===false?<p>Please reload the page to reconnect.</p>:<button className="btn orange" disabled={busy||auth!==true||!city||!region||special&&!selectionSaved}>Submit request <ArrowRight size={17}/></button>}</div>
     </form>
     {marker&&<Modal title={"Refine placement"} onClose={()=>setMarker(undefined)}><Marker base={marker==='photo'?preview:undefined} body={marker==='body'} initialSide={side} onSave={f=>{setMarker(undefined);void attach(f,true);}}/></Modal>}
   </section>;
