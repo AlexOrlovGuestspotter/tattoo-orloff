@@ -14,12 +14,12 @@ export function otherCityOnDay(start:string,city:string,projectId:string){
 export async function sessionConflict(db:D1Database,proposal:SessionOffer,duration:number,projectId:string,city:string){
  for(const [i,slot] of proposal.slots.entries()){
   const end=new Date(Date.parse(slot.start)+duration*60000).toISOString();
-  if(!fitsStudioHours(slot.start,end,city))return 'Вариант '+(i+1)+'. '+studioHoursError;
+  if(!fitsStudioHours(slot.start,end,city))return "Option "+(i+1)+'. '+studioHoursError;
   const other=otherCityOnDay(slot.start,city,projectId);
   const reserved=await db.prepare(other.query+' LIMIT 1').bind(...other.args).first<{city:string}>();
-  if(reserved)return 'Вариант '+(i+1)+'. На эту дату уже есть подтверждённый сеанс в другом городе: '+cityName(reserved.city)+'. Выбери другую дату.';
+  if(reserved)return "Option "+(i+1)+". There is already a confirmed appointment in another city on this date: "+cityName(reserved.city)+". Choose a different date.";
   const conflict=await db.prepare("SELECT 1 FROM reservations WHERE status IN ('confirmed','flash_hold') AND project_id<>? AND start < ? AND end > ? LIMIT 1").bind(projectId,end,slot.start).first();
-  if(conflict)return 'Вариант '+(i+1)+' пересекается с другим подтверждённым сеансом. Выберите другое время.';
+  if(conflict)return "Option "+(i+1)+" overlaps another confirmed appointment. Choose a different time.";
  }
  return '';
 }

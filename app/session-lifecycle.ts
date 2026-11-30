@@ -12,7 +12,7 @@ export function completePastProject(p:Project,now=Date.now()){
   if(p.demo||!a||p.reschedule||p.rebookingRequired||p.completionReopenedFor===appointmentKey(a.start,a.end)||!afterSessionDay(p,new Date(now)))return false;
   p.status='completed';p.completedAt=nextStudioDay(a.end,a.city);p.updated=new Date(now).toISOString();
   const id='auto-completed:'+appointmentKey(a.start,a.end);
-  if(!p.history.some(entry=>entry.id===id))p.history.unshift({id,kind:'system',text:'Сеанс автоматически отмечен завершённым после окончания дня записи.',created:p.completedAt});
+  if(!p.history.some(entry=>entry.id===id))p.history.unshift({id,kind:'system',text:"The appointment was automatically marked completed after the end of its scheduled day.",created:p.completedAt});
   return true;
 }
 export function completePastFlash(p:FlashBooking,now=Date.now()){
@@ -22,7 +22,7 @@ export function completePastFlash(p:FlashBooking,now=Date.now()){
   p.status='completed';p.completedAt=nextStudioDay(end,p.city);p.updated=new Date(now).toISOString();
   p.history??=[];
   const id='auto-completed:'+appointmentKey(start,end);
-  if(!p.history.some(entry=>entry.id===id))p.history.unshift({id,kind:'system',text:'Сеанс автоматически отмечен завершённым после окончания дня записи.',created:p.completedAt});
+  if(!p.history.some(entry=>entry.id===id))p.history.unshift({id,kind:'system',text:"The appointment was automatically marked completed after the end of its scheduled day.",created:p.completedAt});
   return true;
 }
 export const reopenedAppointment=(start:string,end:string)=>appointmentKey(start,end);

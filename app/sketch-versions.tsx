@@ -17,23 +17,23 @@ export function SketchVersions({projectId,versions,selectedId,approvedId,onSelec
     event.preventDefault();onSelect(versions[next].id);
     event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
   }
-  return <section className="design-card sketch-viewer" aria-label="Версии эскиза">
-    <div className="design-head"><span className="eyebrow">{versions.length===1?'Ваш эскиз':index===versions.length-1?'Новый вариант эскиза':'Предыдущий вариант эскиза'}</span><span aria-live="polite">Версия {index+1} из {versions.length}</span></div>
+  return <section className="design-card sketch-viewer" aria-label={"Design versions"}>
+    <div className="design-head"><span className="eyebrow">{versions.length===1?"Your design":index===versions.length-1?"New design version":"Previous design version"}</span><span aria-live="polite">Version {index+1} of {versions.length}</span></div>
     <div className="sketch-panels">
       {versions.map((version,i)=><div key={version.id} role="tabpanel" id={`${prefix}-panel-${i}`} aria-labelledby={`${prefix}-tab-${i}`} hidden={version.id!==selected.id} tabIndex={0}>
         <div className="design-image">
-          {version.asset.type==='application/pdf'?<object data={assetUrl(version.asset)} type="application/pdf" aria-label={`Эскиз, версия ${i+1}`}><p>Не удалось показать PDF в этом браузере.</p></object>:<img src={assetUrl(version.asset)} alt={`Эскиз татуировки, версия ${i+1}`} loading="eager"/>}
-          <span>ДЛЯ ПРОСМОТРА · TATTOO ORLOFF</span>
+          {version.asset.type==='application/pdf'?<object data={assetUrl(version.asset)} type="application/pdf" aria-label={`Design, version ${i+1}`}><p>This browser could not display the PDF.</p></object>:<img src={assetUrl(version.asset)} alt={`Tattoo design, version ${i+1}`} loading="eager"/>}
+          <span>PREVIEW · TATTOO ORLOFF</span>
         </div>
         {version.note&&<p className="artist-comment">{version.note}</p>}
       </div>)}
     </div>
     <div className="sketch-version-controls">
-      {versions.length>1&&<button type="button" className="sketch-version-arrow" aria-label="Предыдущая версия эскиза" disabled={index===0} onClick={()=>onSelect(versions[index-1].id)}><ArrowLeft size={20}/></button>}
-      <div className="version-list" role="tablist" aria-label="Выбор версии эскиза" onKeyDown={keyboard}>
-        {versions.map((version,i)=><button type="button" role="tab" key={version.id} id={`${prefix}-tab-${i}`} aria-controls={`${prefix}-panel-${i}`} aria-selected={version.id===selected.id} tabIndex={version.id===selected.id?0:-1} className="sketch-version-tab" onClick={()=>onSelect(version.id)}>Версия {i+1}{approvedId===version.id&&<span className="sketch-approved"><Check size={14}/>Утверждена</span>}</button>)}
+      {versions.length>1&&<button type="button" className="sketch-version-arrow" aria-label={"Previous design version"} disabled={index===0} onClick={()=>onSelect(versions[index-1].id)}><ArrowLeft size={20}/></button>}
+      <div className="version-list" role="tablist" aria-label={"Choose a design version"} onKeyDown={keyboard}>
+        {versions.map((version,i)=><button type="button" role="tab" key={version.id} id={`${prefix}-tab-${i}`} aria-controls={`${prefix}-panel-${i}`} aria-selected={version.id===selected.id} tabIndex={version.id===selected.id?0:-1} className="sketch-version-tab" onClick={()=>onSelect(version.id)}>Version {i+1}{approvedId===version.id&&<span className="sketch-approved"><Check size={14}/>Approved</span>}</button>)}
       </div>
-      {versions.length>1&&<button type="button" className="sketch-version-arrow" aria-label="Следующая версия эскиза" disabled={index===versions.length-1} onClick={()=>onSelect(versions[index+1].id)}><ArrowRight size={20}/></button>}
+      {versions.length>1&&<button type="button" className="sketch-version-arrow" aria-label={"Next design version"} disabled={index===versions.length-1} onClick={()=>onSelect(versions[index+1].id)}><ArrowRight size={20}/></button>}
     </div>
     {children&&<div className="sketch-actions">{children}</div>}
   </section>;

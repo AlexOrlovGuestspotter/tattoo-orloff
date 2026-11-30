@@ -1,2 +1,2 @@
-export function FolkArt({className=''}:{className?:string;kind?:string}){return <img className={'original-bird '+className} src="/artwork/pennsylvania-bird.png" alt="Птица с цветами и листьями — рисунок Алексея Орлова из Pennsylvania Dutch" width={1536} height={1024}/>}
+export function FolkArt({className=''}:{className?:string;kind?:string}){return <img className={'original-bird '+className} src="/artwork/pennsylvania-bird.png" alt={"Bird with flowers and leaves — Pennsylvania Dutch artwork by Aleksei Orlov"} width={1536} height={1024}/>}
 export function Flower(){return <img className="original-sprig" src="/artwork/bugs-leaves.png" alt="" width={1087} height={1447} loading="lazy"/>}

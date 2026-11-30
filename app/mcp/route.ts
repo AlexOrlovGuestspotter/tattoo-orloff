@@ -8,7 +8,7 @@ import {completeDueProjects} from '../session-lifecycle';
 
 export const dynamic='force-dynamic';
 const toolName='advance_inactive_projects';
-const subject='Напоминание: завтра проект будет заморожен';
+const subject="Reminder: your project will be paused tomorrow";
 
 async function advance(){
  const {DB,RESEND_API_KEY,EMAIL_FROM}=env as unknown as {DB:D1Database;RESEND_API_KEY?:string;EMAIL_FROM?:string};
@@ -28,7 +28,7 @@ async function advance(){
  for(const row of rows.results){
   const p=JSON.parse(row.data) as Project,expired=applyOfferExpiry(p,now),event=applyFrozenExpiry(p,now,true)||applyInactivity(p,now);
   if(!event&&!expired)continue;
-  const m:Mail|undefined=(event&&(event.event==='reminder'||event.event==='closing'))?{id:event.id,subject:event.event==='closing'?'Срок заморозки проекта заканчивается':subject,text:event.text+'\n\nОткрыть проект: https://tattoo-orloff.alexorlove27.chatgpt.site/?project='+encodeURIComponent(p.id),created:new Date(now).toISOString(),status:'draft'}:undefined;
+  const m:Mail|undefined=(event&&(event.event==='reminder'||event.event==='closing'))?{id:event.id,subject:event.event==='closing'?"Your project's pause period is ending":subject,text:event.text+"\n\nOpen project: https://tattoo-orloff.alexorlove27.chatgpt.site/?project="+encodeURIComponent(p.id),created:new Date(now).toISOString(),status:'draft'}:undefined;
   if(m)p.mail.unshift(m);
   const updated=JSON.stringify(p);
   const changed=await DB.prepare('UPDATE projects SET data=? WHERE id=? AND data=?').bind(updated,row.id,row.data).run();
@@ -57,7 +57,7 @@ export async function POST(req:Request){
  if(!user||!isStudioOwner(user))return Response.json({error:'Forbidden'},{status:403});
  if(body?.method==='tools/call'&&body.params?.name===toolName){
   try{return ok({content:[{type:'text',text:JSON.stringify(await advance())}]});}
-  catch{return ok({isError:true,content:[{type:'text',text:'Не удалось проверить сроки проектов.'}]});}
+  catch{return ok({isError:true,content:[{type:'text',text:"Could not check project deadlines."}]});}
  }
  return Response.json({jsonrpc:'2.0',id:body?.id??null,error:{code:-32601,message:'Method not found'}});
 }

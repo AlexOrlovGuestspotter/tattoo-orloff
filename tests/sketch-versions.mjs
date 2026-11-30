@@ -4,7 +4,7 @@ import {createRequire} from 'node:module';
 import vm from 'node:vm';
 const require=createRequire(import.meta.url),ts=require('typescript'),React=require('react');
 const {renderToStaticMarkup}=require('react-dom/server');
-function compile(file,imports){const exports={};vm.runInNewContext(ts.transpileModule(readFileSync(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText,{exports,require:imports,Date,Intl,Map,Set});return exports;}
+function compile(file,imports){const exports={};vm.runInNewContext(ts.transpileModule(readFileSync(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText,{exports,require:n=>n==='./legacy-english'?compile('app/legacy-english.ts',require):imports(n),Date,Intl,Map,Set});return exports;}
 const model=compile('app/model.ts',require);
 const validation=compile('app/slot-validation.ts',n=>n==='./model'?model:require(n));
 const {SketchVersions}=compile('app/sketch-versions.tsx',require);
@@ -23,16 +23,16 @@ assert.equal(nodes().some(n=>n.type==='a'),false,'Version selection must never o
 assert.equal(nodes().find(n=>n.props?.role==='tab'&&n.props['aria-selected']).props.children[1],3);
 nodes().find(n=>n.props?.role==='tab'&&n.props.id==='sketch-qa-tab-0').props.onClick();
 assert.equal(currentImage(),'/api/assets?id=image-1');assert.match(renderToStaticMarkup(selected()),/Note 1/);
-assert.equal(nodes().find(n=>n.props?.['aria-label']==='Предыдущая версия эскиза').props.disabled,true);
-nodes().find(n=>n.props?.['aria-label']==='Следующая версия эскиза').props.onClick();assert.equal(currentImage(),'/api/assets?id=image-2');
-nodes().find(n=>n.props?.['aria-label']==='Предыдущая версия эскиза').props.onClick();assert.equal(currentImage(),'/api/assets?id=image-1');
+assert.equal(nodes().find(n=>n.props?.['aria-label']==="Previous design version").props.disabled,true);
+nodes().find(n=>n.props?.['aria-label']==="Next design version").props.onClick();assert.equal(currentImage(),'/api/assets?id=image-2');
+nodes().find(n=>n.props?.['aria-label']==="Previous design version").props.onClick();assert.equal(currentImage(),'/api/assets?id=image-1');
 let focused;
 const keyboard=key=>nodes().find(n=>n.props?.role==='tablist').props.onKeyDown({key,preventDefault(){},currentTarget:{querySelectorAll:()=>versions.map((v,i)=>({focus:()=>{focused=i;}}))}});
 keyboard('ArrowRight');assert.equal(selectedId,'v2');assert.equal(focused,1);
 keyboard('End');assert.equal(selectedId,'v3');assert.equal(focused,2);
 keyboard('Home');assert.equal(selectedId,'v1');assert.equal(focused,0);
 keyboard('ArrowLeft');assert.equal(selectedId,'v1');
-assert.equal(nodes().find(n=>n.props?.role==='tab'&&n.props.id==='sketch-qa-tab-2').props.children[2].props.children[1],'Утверждена','Browsing an old version does not change the approved marker');
+assert.equal(nodes().find(n=>n.props?.role==='tab'&&n.props.id==='sketch-qa-tab-2').props.children[2].props.children[1],"Approved",'Browsing an old version does not change the approved marker');
 assert.equal(walk(render({versions:[versions[0]],selectedId:undefined})).filter(n=>n.props?.role==='tabpanel'&&!n.props.hidden).length,1);
 assert.equal(render({versions:[]}),null);
 const pdf={...versions[0],asset:{...versions[0].asset,type:'application/pdf'}};
@@ -40,24 +40,24 @@ assert.ok(walk(render({versions:[pdf],selectedId:pdf.id})).some(n=>n.type==='obj
 
 assert.equal(model.designRoundNumber(0),1);assert.equal(model.designRoundNumber(1),2);assert.equal(model.designRoundNumber(2),3);assert.equal(model.designRoundNumber(3),4);
 const legacy=text=>model.revisionChatText({kind:'revision',text});
-assert.equal(legacy('Запрошен раунд 1: Добавь 3 звезды'),'Запрошен раунд 2: Добавь 3 звезды');
-assert.equal(legacy('Запрошен раунд 2: Текст'),'Запрошен раунд 3: Текст');
-assert.equal(legacy('Уточнены пожелания для раунда 1: Текст'),'Уточнены пожелания для раунда 2: Текст');
-assert.equal(legacy('Запрошен дополнительный 3-й раунд: Текст'),'Запрошен дополнительный 4-й раунд: Текст');
-assert.equal(model.revisionChatText({kind:'revision',roundNumber:2,text:'Запрошен раунд 2: Текст'}),'Запрошен раунд 2: Текст','New history entries must not be renumbered twice');
-assert.equal(model.revisionChatText({kind:'client',text:'Запрошен раунд 1'}),'Запрошен раунд 1','Do not rewrite ordinary user messages');
-const history={history:[{id:'legacy',kind:'revision',text:'Запрошен раунд 1: Текст',created:'2030-01-01'},{id:'new',kind:'revision',roundNumber:2,text:'Запрошен раунд 2: Текст',created:'2030-01-01'}],name:'QA',city:'Boston',versions:[],due:''};
-const html=renderToStaticMarkup(React.createElement(ProjectChat,{p:history,artist:false}));assert.equal((html.match(/Запрошен раунд 2: Текст/g)||[]).length,2);
+assert.equal(legacy("Round requested: 1: Добавь 3 звезды"),"Round requested: 2: Добавь 3 звезды");
+assert.equal(legacy("Round requested: 2: Текст"),"Round requested: 3: Текст");
+assert.equal(legacy("Updated requests for round 1: Текст"),"Updated requests for round 2: Текст");
+assert.equal(legacy("Additional round requested: 3: Текст"),"Additional round requested: 4: Текст");
+assert.equal(model.revisionChatText({kind:'revision',roundNumber:2,text:"Round requested: 2: Текст"}),"Round requested: 2: Текст",'New history entries must not be renumbered twice');
+assert.equal(model.revisionChatText({kind:'client',text:"Round requested: 1"}),"Round requested: 1",'Do not rewrite ordinary user messages');
+const history={history:[{id:'legacy',kind:'revision',text:"Round requested: 1: Текст",created:'2030-01-01'},{id:'new',kind:'revision',roundNumber:2,text:"Round requested: 2: Текст",created:'2030-01-01'}],name:'QA',city:'Boston',versions:[],due:''};
+const html=renderToStaticMarkup(React.createElement(ProjectChat,{p:history,artist:false}));assert.equal((html.match(/Round requested: 2: Текст/g)||[]).length,2);
 
 const studio=readFileSync('app/studio.tsx','utf8'),api=readFileSync('app/api/workspace/route.ts','utf8');
 assert.match(studio,/onSelect=\{setViewedVersion\}/);
 assert.match(studio,/useEffect\(\(\)=>\{setViewedVersion\(''\);\},\[selected\?\.id,selected\?\.versions.at\(-1\)\?\.id\]\)/);
 assert.match(studio,/function open\(p:Project,artist=false\)\{setViewedVersion\(''\)/);
 const gallery=studio.slice(studio.indexOf('{current&&<SketchVersions'),studio.indexOf('</SketchVersions>'));
-assert.match(gallery,/Хочу что-то изменить/);assert.ok(!gallery.includes('Ни один вариант не подходит'));
-assert.equal((studio.match(/Хочу что-то изменить/g)||[]).length,1,'Revision action exists only below the design');
+assert.match(gallery,/I'd like to change something/);assert.ok(!gallery.includes("None of these times work"));
+assert.equal((studio.match(/I'd like to change something/g)||[]).length,1,'Revision action exists only below the design');
 const ready=studio.slice(studio.indexOf('<ClientSlots projectId={p.id} slots={p.sessionOffer.slots.filter'),studio.indexOf('<ClientSlots projectId={p.id} slots={p.sessionOffer.slots.filter')+650);
-assert.ok(ready.indexOf('/>')<ready.indexOf('Ни один вариант не подходит'));
+assert.ok(ready.indexOf('/>')<ready.indexOf("None of these times work"));
 assert.match(studio,/disabled=\{busy\|\|current.id!==latest\?\.id\}/,'Cannot accidentally approve the latest design while viewing a different version');
 assert.match(api,/const number=designRoundNumber\(round\)/);assert.match(api,/p.history\[0\].roundNumber=number/);
 assert.match(api,/if\(p.rounds>=3&&!clarification\)/,'Keep existing revision entitlements and counter semantics');

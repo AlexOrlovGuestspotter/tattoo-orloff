@@ -5,30 +5,30 @@ import vm from 'node:vm';
 const require=createRequire(import.meta.url),ts=require('typescript'),React=require('react');
 const {renderToStaticMarkup}=require('react-dom/server');
 function compile(file,imports,globals={}){
-  const exports={};vm.runInNewContext(ts.transpileModule(readFileSync(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText,{exports,require:imports,Date,Intl,Map,Set,...globals});return exports;
+  const exports={};vm.runInNewContext(ts.transpileModule(readFileSync(file,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText,{exports,require:n=>n==='./legacy-english'?compile('app/legacy-english.ts',require):imports(n),Date,Intl,Map,Set,...globals});return exports;
 }
 const model=compile('app/model.ts',require),zones=compile('app/body-zones.ts',require);
 const {PlacementPreview}=compile('app/placement-preview.tsx',n=>n==='./body-zones'?zones:require(n));
 const asset={id:'qa-image',name:'placement.png',type:'image/png',size:100};
-let html=renderToStaticMarkup(React.createElement(PlacementPreview,{region:'arm-l',side:'front',detail:'Левое плечо снаружи · спереди',body:asset}));
-assert.match(html,/Пожелания по расположению/);assert.match(html,/Левое плечо снаружи/);assert.match(html,/placement-silhouette/);
+let html=renderToStaticMarkup(React.createElement(PlacementPreview,{region:'arm-l',side:'front',detail:"Left outer upper arm · front",body:asset}));
+assert.match(html,/Placement preferences/);assert.match(html,/Left outer upper arm/);assert.match(html,/placement-silhouette/);
 assert.equal((html.match(/data-selected="true"/g)||[]).length,1);
 const path=html.match(/<path[^>]*data-selected="true"[^>]*>/)?.[0];assert.match(path,/transform="translate\(360 0\) scale\(-1 1\)"/);assert.ok(path.includes(zones.findBodyZone('arm-l','front').path));
 assert.match(html,/fill="#f36736"/);assert.match(html,/src="\/api\/assets\?id=qa-image"/);assert.match(html,/target="_blank"/);assert.ok(!html.includes('role="button"'),'The diagram is read-only');
-html=renderToStaticMarkup(React.createElement(PlacementPreview,{region:'arm-r',side:'back'}));assert.match(html,/вид сзади/);assert.equal((html.match(/data-selected="true"/g)||[]).length,1);
+html=renderToStaticMarkup(React.createElement(PlacementPreview,{region:'arm-r',side:'back'}));assert.match(html,/view: back/);assert.equal((html.match(/data-selected="true"/g)||[]).length,1);
 assert.ok(!html.includes('client-placement-image'));
 assert.equal(renderToStaticMarkup(React.createElement(PlacementPreview,{})),'','Do not invent a location in legacy orders');
 html=renderToStaticMarkup(React.createElement(PlacementPreview,{detail:'Old placement description',body:asset}));assert.match(html,/Old placement description/);assert.match(html,/qa-image/);assert.ok(!html.includes('placement-silhouette'));
 
-assert.equal(model.statuses.submitted,'Новый запрос');
-assert.equal(model.statuses.submitted,readFileSync('app/flash-data.ts','utf8').match(/submitted:'([^']+)'/)[1]);
+assert.equal(model.statuses.submitted,"New request");
+assert.equal(model.statuses.submitted,readFileSync('app/flash-data.ts','utf8').match(/submitted:["']([^"']+)["']/)[1]);
 const week=7*86400000;
 assert.equal(model.rescheduleFeeDue(week-1),true);assert.equal(model.rescheduleFeeDue(week),true);assert.equal(model.rescheduleFeeDue(week+1),false);assert.equal(model.rescheduleFeeDue(8*86400000),false);
-assert.match(model.rules.booking,/Перенос более чем за 7 дней бесплатный/);assert.match(model.rules.booking,/Перенос за 7 дней или меньше стоит \$100/);
+assert.match(model.rules.booking,/Rescheduling more than 7 days before is free/);assert.match(model.rules.booking,/Rescheduling 7 days or less before costs \$100/);
 for(const file of ['app/studio.tsx','app/flash-client.tsx','app/api/workspace/route.ts','app/api/flash/route.ts'])assert.match(readFileSync(file,'utf8'),/rescheduleFeeDue\(/,file);
 const studio=readFileSync('app/studio.tsx','utf8');
 assert.match(studio,/view==='artist-project'&&<PlacementPreview region=\{p.bodyRegion\} side=\{p.bodySide\} detail=\{p.placementDetail\} body=\{p.body\}/);
-assert.ok(studio.includes("{view==='project'&&<button className=\"text-link\" onClick={()=>setModal('rules')}>Процесс и условия"));
+assert.ok(studio.includes("{view==='project'&&<button className=\"text-link\" onClick={()=>setModal('rules')}>Process and terms"));
 assert.match(studio,/min="50" max="100000" step="50" value=\{previouslyPaid\?150:offer.fee/);
 assert.ok(studio.includes("p.body&&view!=='artist-project'?[p.body]:[]"),'Do not duplicate the original placement image among references in the artist view');
 assert.ok(!model.rules.booking.includes('Перенос не менее чем'));

@@ -25,18 +25,18 @@ export function validTravelDay(value:unknown):value is string{
   return Number.isFinite(+date)&&date.toISOString().slice(0,10)===value;
 }
 export function normalizeTravelPlans(input:unknown):TravelPlans{
-  if(!input||typeof input!=='object'||Array.isArray(input))throw Error('Некорректный план поездок.');
+  if(!input||typeof input!=='object'||Array.isArray(input))throw Error("Invalid travel plan.");
   const result:TravelPlans={};
   for(const [city,periods] of Object.entries(input)){
-    if(!cities.includes(city)||!Array.isArray(periods)||periods.length>3)throw Error('Для каждого города можно указать до трёх поездок.');
+    if(!cities.includes(city)||!Array.isArray(periods)||periods.length>3)throw Error("You can add up to three trips per city.");
     result[city]=periods.map(p=>{
-      if(!p||!validTravelDay(p.start)||!validTravelDay(p.end)||p.end<p.start)throw Error('Укажи начало и конец поездки. Конец не может быть раньше начала.');
+      if(!p||!validTravelDay(p.start)||!validTravelDay(p.end)||p.end<p.start)throw Error("Enter the start and end dates. The end cannot be before the start.");
       return {start:p.start,end:p.end};
     }).sort((a,b)=>a.start.localeCompare(b.start));
-    for(let i=1;i<result[city].length;i++)if(result[city][i].start<=result[city][i-1].end)throw Error('Поездки в один город не должны пересекаться.');
+    for(let i=1;i<result[city].length;i++)if(result[city][i].start<=result[city][i-1].end)throw Error("Trips to the same city must not overlap.");
   }
   const all=Object.entries(result).flatMap(([city,periods])=>periods.map(p=>({...p,city})));
-  for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++)if(all[i].city!==all[j].city&&all[i].start<=all[j].end&&all[j].start<=all[i].end)throw Error('На одни даты запланированы разные города. Раздели периоды поездок.');
+  for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++)if(all[i].city!==all[j].city&&all[i].start<=all[j].end&&all[j].start<=all[i].end)throw Error("Different cities are scheduled for the same dates. Separate the trip date ranges.");
   return result;
 }
 export function visibleTravelPlans(plans:TravelPlans,now=new Date()):TravelPlans{

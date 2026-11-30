@@ -40,7 +40,7 @@ export function FlashSelection({src,paths,onChange,onSave,saved,busy,progress}:{
   useEffect(()=>{
     const img=new Image();let cancelled=false;setReady(false);setError('');
     img.onload=()=>{if(cancelled)return;image.current=img;setReady(true);paint();};
-    img.onerror=()=>{if(!cancelled)setError('Лист не загрузился. Проверь соединение и обнови страницу.');};img.src=src;
+    img.onerror=()=>{if(!cancelled)setError("The sheet could not be loaded. Check your connection and refresh the page.");};img.src=src;
     return()=>{cancelled=true;};
   },[src]);
   useEffect(()=>{strokes.current=paths;paint();},[paths]);
@@ -93,34 +93,34 @@ export function FlashSelection({src,paths,onChange,onSave,saved,busy,progress}:{
     if(!paths.length||saving||busy||!canvas.current)return;
     setSaving(true);setError('');paint();
     try{
-      const blob=await new Promise<Blob>((resolve,reject)=>canvas.current!.toBlob(b=>b?resolve(b):reject(Error('Не удалось сохранить обводку. Попробуй ещё раз.')),'image/png'));
+      const blob=await new Promise<Blob>((resolve,reject)=>canvas.current!.toBlob(b=>b?resolve(b):reject(Error("Could not save your selection. Please try again.")),'image/png'));
       await onSave(new File([blob],'adventure-time-selection.png',{type:'image/png'}));
     }catch(e){setError((e as Error).message);}finally{setSaving(false);}
   }
-  return <section className="flash-selection" aria-label="Выбор персонажей Adventure Time">
-    <h2>Обведи персонажей для своей татуировки <b>*</b></h2>
-    <p>Можно выбрать одного или несколько. Если вы выбрали 2 или более дизайнов, подразумевается, что они будут татуироваться в одном месте в виде композиции. Цена относится ко всей композиции выбранного размера.</p>
-    <div className="flash-selection-toolbar" role="toolbar" aria-label="Инструменты обводки">
-      <button type="button" aria-pressed={mode==='draw'} onClick={()=>setMode('draw')} disabled={busy}><PenLine size={19}/> Можно обводить</button>
-      <button type="button" aria-pressed={mode==='pan'} onClick={()=>setMode('pan')} disabled={busy}><Hand size={19}/> Двигать лист</button>
-      <button type="button" aria-label="Уменьшить лист" onClick={()=>zoomAt(viewRef.current.zoom/1.4)} disabled={view.zoom<=1||busy}><ZoomOut size={19}/></button>
-      <output aria-label="Масштаб листа">{Math.round(view.zoom*100)}%</output>
-      <button type="button" aria-label="Увеличить лист" onClick={()=>zoomAt(viewRef.current.zoom*1.4)} disabled={view.zoom>=8||busy}><ZoomIn size={19}/></button>
-      <button type="button" onClick={()=>updateView({...viewRef.current,zoom:1,x:0,y:0})}>Весь лист</button>
+  return <section className="flash-selection" aria-label={"Adventure Time character selection"}>
+    <h2>Circle the characters for your tattoo <b>*</b></h2>
+    <p>You can choose one or more. If you choose two or more designs, they will be tattooed together in one placement as a composition. The price covers the full composition at your selected size.</p>
+    <div className="flash-selection-toolbar" role="toolbar" aria-label={"Selection tools"}>
+      <button type="button" aria-pressed={mode==='draw'} onClick={()=>setMode('draw')} disabled={busy}><PenLine size={19}/> Draw selection</button>
+      <button type="button" aria-pressed={mode==='pan'} onClick={()=>setMode('pan')} disabled={busy}><Hand size={19}/> Move sheet</button>
+      <button type="button" aria-label={"Zoom out"} onClick={()=>zoomAt(viewRef.current.zoom/1.4)} disabled={view.zoom<=1||busy}><ZoomOut size={19}/></button>
+      <output aria-label={"Sheet zoom"}>{Math.round(view.zoom*100)}%</output>
+      <button type="button" aria-label={"Zoom in"} onClick={()=>zoomAt(viewRef.current.zoom*1.4)} disabled={view.zoom>=8||busy}><ZoomIn size={19}/></button>
+      <button type="button" onClick={()=>updateView({...viewRef.current,zoom:1,x:0,y:0})}>Fit sheet</button>
     </div>
-    <p className="fine">Одним пальцем рисуй красную линию. Двумя пальцами увеличивай и перемещай лист. На компьютере используй кнопки масштаба или колесо мыши.</p>
-    <div className="flash-selection-viewport" ref={viewport} data-mode={mode} aria-label="Лист для обводки персонажей"
+    <p className="fine">Draw a red line with one finger. Use two fingers to zoom and move the sheet. On a computer, use the zoom buttons or mouse wheel.</p>
+    <div className="flash-selection-viewport" ref={viewport} data-mode={mode} aria-label={"Character selection sheet"}
       onPointerDown={down} onPointerMove={move} onPointerUp={e=>up(e)} onPointerCancel={e=>up(e,true)}>
-      <canvas width={W} height={H} ref={canvas} aria-label="Adventure Time с красной обводкой" style={{width:W*view.fit,height:H*view.fit,transform:`translate(-50%,-50%) translate(${view.x}px,${view.y}px) scale(${view.zoom})`}}/>
-      {!ready&&!error&&<span className="flash-selection-loading">Загрузка листа…</span>}
+      <canvas width={W} height={H} ref={canvas} aria-label={"Adventure Time with red selection markings"} style={{width:W*view.fit,height:H*view.fit,transform:`translate(-50%,-50%) translate(${view.x}px,${view.y}px) scale(${view.zoom})`}}/>
+      {!ready&&!error&&<span className="flash-selection-loading">Loading sheet…</span>}
     </div>
     <div className="flash-selection-toolbar">
-      <button type="button" disabled={!paths.length||busy||saving} onClick={()=>change(paths.slice(0,-1))}><Undo2 size={17}/> Отменить линию</button>
-      <button type="button" disabled={!paths.length||busy||saving} onClick={()=>change([])}><RotateCcw size={17}/> Сбросить обводку</button>
-      <button type="button" className="btn" disabled={!ready||!paths.length||busy||saving||saved} onClick={()=>void save()}><Check size={17}/>{saved?'Обводка сохранена':saving||busy?'Сохранение…':'Сохранить обводку'}</button>
+      <button type="button" disabled={!paths.length||busy||saving} onClick={()=>change(paths.slice(0,-1))}><Undo2 size={17}/> Undo line</button>
+      <button type="button" disabled={!paths.length||busy||saving} onClick={()=>change([])}><RotateCcw size={17}/> Clear selection</button>
+      <button type="button" className="btn" disabled={!ready||!paths.length||busy||saving||saved} onClick={()=>void save()}><Check size={17}/>{saved?"Selection saved":saving||busy?"Saving…":"Save selection"}</button>
     </div>
-    {progress!==undefined&&<label className="flash-selection-progress">Загрузка обводки: {progress}%<progress max={100} value={progress}/></label>}
-    <p role="status">{saved?'Обводка сохранена и будет отправлена Алексу вместе с заявкой.':paths.length?'Сохрани обводку, прежде чем отправлять заявку.':'Обводка обязательна. Отметь нужных персонажей на листе.'}</p>
+    {progress!==undefined&&<label className="flash-selection-progress">Uploading selection: {progress}%<progress max={100} value={progress}/></label>}
+    <p role="status">{saved?"Your selection is saved and will be sent to Alex with your request.":paths.length?"Save your selection before submitting the request.":"A selection is required. Mark the characters you want on the sheet."}</p>
     {error&&<p className="field-error" role="alert">{error}</p>}
   </section>;
 }

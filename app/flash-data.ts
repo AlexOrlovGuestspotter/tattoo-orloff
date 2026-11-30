@@ -18,9 +18,9 @@ export function flashSizeBounds(design:FlashDesign){
   return {min:design.min_inches,max:design.max_inches};
 }
 export const flashTiers: Record<string,string> = {
-  'simple-3':'Simple · 3″','medium-3':'Medium · 3″','medium-4':'Medium · от 4″',
-  'complex-4':'Complex · от 4″','complex-4-5':'Complex · 4½–5″',
-  'complex-5':'Complex · от 5″','complex-6':'Complex · от 6″','complex-7':'Complex from Seven',
+  'simple-3':'Simple · 3″','medium-3':'Medium · 3″','medium-4':"Medium · from 4″",
+  'complex-4':"Complex · from 4″",'complex-4-5':'Complex · 4½–5″',
+  'complex-5':"Complex · from 5″",'complex-6':"Complex · from 6″",'complex-7':'Complex from Seven',
 };
 export function flashBreakdown(design:FlashDesign,size:number,region:string,side:BodySide){
   if(design.price_usd===null||design.size_inches===null)return null;
@@ -32,10 +32,10 @@ export function flashBreakdown(design:FlashDesign,size:number,region:string,side
 export const flashQuote=(...args:Parameters<typeof flashBreakdown>)=>flashBreakdown(...args)?.total??null;
 export const flashDeposit=(total:number)=>total>800?150:100;
 export const flashStatus={
-  proof_retry:'Нужен новый скриншот депозита',priced:'Цена предложена',submitted:'Новый запрос',offered:'Цена и даты предложены',review:'Проверка депозита',
-  expired:'Срок предложения истёк',ready:'Нужны новые даты',booked:'Сеанс забронирован',
-  completed:'Сеанс завершён',frozen:'Проект заморожен',closed:'Проект закрыт',
-  quote:'Нужна оценка',deposit:'Ожидается депозит',dates:'Подбор даты',
+  proof_retry:"New payment screenshot needed",priced:"Offer sent",submitted:"New request",offered:"Choose a date",review:"Payment under review",
+  expired:"Offer expired",ready:"Finding a date",booked:"Appointment booked",
+  completed:"Appointment completed",frozen:"Project paused",closed:"Project closed",
+  quote:"Quote needed",deposit:"Awaiting payment",dates:"Finding a date",
 } as const;
 export type FlashBooking={
   id:string; orderNumber?:string; designId:string; name:string; email:string; city:string; size:number;

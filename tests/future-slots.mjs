@@ -8,7 +8,7 @@ class FixedDate extends Date{constructor(...args){super(...(args.length?args:[cl
 let state=[],cursor=0;
 const fakeReact={...React,useState:init=>{const i=cursor++;if(!(i in state))state[i]=typeof init==='function'?init():init;return [state[i],value=>{state[i]=typeof value==='function'?value(state[i]):value;}];},useEffect:()=>{}};
 function compile(file,imports,extra=''){
-  const exports={};vm.runInNewContext(ts.transpileModule(readFileSync(file,'utf8')+extra,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText,{exports,require:imports,Date:FixedDate,Intl,Map,Set});return exports;
+  const exports={};vm.runInNewContext(ts.transpileModule(readFileSync(file,'utf8')+extra,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText,{exports,require:n=>n==='./legacy-english'?compile('app/legacy-english.ts',require):imports(n),Date:FixedDate,Intl,Map,Set});return exports;
 }
 const model=compile('app/model.ts',require);
 const validation=compile('app/slot-validation.ts',n=>n==='./model'?model:require(n));
@@ -32,14 +32,14 @@ assert.equal(dateInput().props.min,'2026-11-29');
 dateInput().props.onChange({target:{value:'2026-11-21'}});assert.equal(changes,0);assert.equal(value,'2026-12-24T11:00');
 assert.ok(picker().some(n=>n.props?.role==='alert'&&n.props.children===pastSlotError),'Reject keyboard/paste bypass with visible feedback');
 dateInput().props.onChange({target:{value:'2026-11-29'}});assert.equal(value,'2026-11-29T:','Clear the old 11 am when changing to today at 12:25 pm');
-let hours=walk(select('Часы')).filter(n=>n.type==='option');
+let hours=walk(select("Hours")).filter(n=>n.type==='option');
 assert.equal(hours.find(n=>n.props.value==='11').props.disabled,true);assert.equal(hours.find(n=>n.props.value==='12').props.disabled,false);
-select('Часы').props.onChange({target:{value:'11'}});assert.equal(value,'2026-11-29T:');
-select('Часы').props.onChange({target:{value:'12'}});assert.equal(value,'2026-11-29T12:30','Choose the first future ten-minute step in the current hour');
-let minutes=walk(select('Минуты')).filter(n=>n.type==='option');
+select("Hours").props.onChange({target:{value:'11'}});assert.equal(value,'2026-11-29T:');
+select("Hours").props.onChange({target:{value:'12'}});assert.equal(value,'2026-11-29T12:30','Choose the first future ten-minute step in the current hour');
+let minutes=walk(select("Minutes")).filter(n=>n.type==='option');
 assert.equal(minutes.find(n=>n.props.value==='20').props.disabled,true);assert.equal(minutes.find(n=>n.props.value==='30').props.disabled,false);
-select('Минуты').props.onChange({target:{value:'20'}});assert.equal(value,'2026-11-29T12:30');
-select('Минуты').props.onChange({target:{value:'40'}});assert.equal(value,'2026-11-29T12:40');
+select("Minutes").props.onChange({target:{value:'20'}});assert.equal(value,'2026-11-29T12:30');
+select("Minutes").props.onChange({target:{value:'40'}});assert.equal(value,'2026-11-29T12:40');
 clock=Date.parse('2026-11-29T02:00:00Z');state=[];city='Seattle';value='2026-11-28T19:00';
 assert.equal(dateInput().props.min,'2026-11-28','Use the studio day, not the UTC or execution-host day');
 assert.equal(validSlotTime('2026-11-28T18:10',60,'Seattle'),true);assert.equal(validSlotTime('2026-11-28T17:50',60,'Seattle'),false);
@@ -64,20 +64,20 @@ function imports(n){
   return require(n);
 }
 const {OfferForm}=compile('app/flash-client.tsx',imports,'\nexport {OfferForm};');
-clock=Date.parse('2026-11-29T17:25:00Z');state=[];let sent=0,cleared=0,error='Вариант 1: старая ошибка';
+clock=Date.parse('2026-11-29T17:25:00Z');state=[];let sent=0,cleared=0,error="Option 1: старая ошибка";
 const local=v=>model.localSessionTime(v,'Boston');
 const booking={id:'qa',city:'Boston',slots:[local('2026-11-21T14:00'),local('2026-12-24T11:00')],duration:120,address:'QA Studio'};
 const calendar=[{id:'other',status:'booked',appointment:{city:'Boston',start:local('2026-11-21T13:00'),end:local('2026-11-21T17:00')}}];
 const form=()=>{cursor=0;return OfferForm({booking,calendar:[],busy:false,error,onClearError:()=>{cleared++;error='';},onSend:()=>sent++});};
 const formNodes=()=>walk(form());
 assert.ok(formNodes().some(n=>n.props?.role==='alert'&&n.props.children===pastSlotError),'Past-date feedback takes precedence over a real old appointment overlap');
-assert.equal(formNodes().filter(n=>n.props?.['aria-label']?.startsWith('Удалить вариант')).length,2);
-formNodes().find(n=>n.props?.['aria-label']==='Удалить вариант 1').props.onClick();
+assert.equal(formNodes().filter(n=>n.props?.['aria-label']?.startsWith("Remove option")).length,2);
+formNodes().find(n=>n.props?.['aria-label']==="Remove option 1").props.onClick();
 assert.equal(cleared,1);assert.equal(error,'');assert.equal(formNodes().filter(n=>n.type===SlotTime).length,1);
 assert.equal(formNodes().find(n=>n.type===SlotTime).props.value,'2026-12-24T11:00');
 assert.equal(formNodes().find(n=>n.type==='button'&&n.props.className==='btn full').props.disabled,false);
 form().props.onSubmit({preventDefault(){}});assert.equal(sent,1);
-formNodes().find(n=>n.props?.['aria-label']==='Удалить вариант 1').props.onClick();
+formNodes().find(n=>n.props?.['aria-label']==="Remove option 1").props.onClick();
 assert.equal(formNodes().find(n=>n.type===SlotTime).props.value,'');assert.equal(formNodes().find(n=>n.type==='button'&&n.props.className==='btn full').props.disabled,true);
 formNodes().find(n=>n.type===SlotTime).props.onChange('2026-11-29T12:30');
 const staleForm=form();clock=Date.parse('2026-11-29T17:35:00Z');staleForm.props.onSubmit({preventDefault(){}});assert.equal(sent,1,'Recheck current time at submit, even without an intervening render');

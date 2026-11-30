@@ -1,42 +1,42 @@
 type StageProps={kind:'flash'|'custom';status:string;paid?:boolean;hasProof?:boolean;hasSelected?:boolean;hasSlots?:boolean;moving?:boolean};
 export function clientStage({kind,status,paid,hasProof,hasSelected,hasSlots,moving}:StageProps):[string,string]|undefined{
-  if(moving)return ['Согласовываем перенос',hasSlots?'Алекс предложил новое время. Выбери подходящий вариант ниже и подтверди перенос. Условия текущей записи указаны рядом с датами.':'Запрос на перенос отправлен Алексу. Он проверит условия переноса и предложит новое время здесь.'];
+  if(moving)return ["Arranging a new time",hasSlots?"Alex has offered new times. Choose an option below and confirm the reschedule. The terms of your current booking are shown next to the dates.":"Your rescheduling request has been sent to Alex. He will check the terms and offer new times here."];
   if(kind==='flash'){
-    if(status==='offered')return ['Алекс предложил время сеанса',paid?'Алекс готов выполнить татуировку и отправил варианты времени. Выбери подходящий слот ниже и подтверди запись. Подтверждённая оплата сохраняется.':'Алекс готов выполнить татуировку и отправил стоимость и варианты времени. Выбери подходящий слот ниже, ознакомься с условиями и прикрепи скриншот депозита. После проверки оплаты Алекс подтвердит запись.'];
-    if(status==='review')return ['Проверяем депозит',hasSelected?'Ты выбрал время и отправил скриншот оплаты. Алекс проверит депозит и подтвердит запись. Сейчас повторно отправлять скриншот не нужно.':'Скриншот отправлен Алексу. После проверки депозита он предложит время сеанса. Результат появится здесь и в переписке.'];
+    if(status==='offered')return ["Alex has offered appointment times",paid?"Alex is ready to do your tattoo and has offered times. Choose an option below and confirm your booking. Your confirmed payment carries over.":"Alex is ready to do your tattoo and has sent the price and times. Choose an option below, review the terms and attach a deposit screenshot. Alex will confirm your booking after checking the payment."];
+    if(status==='review')return ["Payment under review",hasSelected?"You chose a time and submitted a payment screenshot. Alex will check your deposit and confirm the booking. You do not need to send the screenshot again.":"Your screenshot was sent to Alex. After checking the deposit, he will offer appointment times. The result will appear here and in your conversation."];
     const stages:Record<string,[string,string]>={
-      submitted:['Заявка у Алекса','Алекс рассмотрит выбранный дизайн, размер и расположение, оценит длительность сеанса и пришлёт стоимость и варианты времени. Сейчас ничего оплачивать не нужно.'],
-      priced:['Алекс предложил стоимость','Алекс рассмотрел заявку и готов выполнить татуировку. Проверь стоимость и условия ниже. После отправки и проверки скриншота депозита Алекс предложит даты сеанса.'],
-      proof_retry:['Нужно уточнить подтверждение оплаты','Алекс не смог подтвердить депозит по предыдущему скриншоту. Прочитай его сообщение ниже и прикрепи новое подтверждение уже сделанного перевода.'],
-      ready:['Подбираем даты сеанса','Депозит подтверждён. Алекс подберёт время и отправит варианты сюда. Если хочешь уточнить удобные дни, напиши ему в переписке ниже.'],
-      dates:['Подбираем дату сеанса','Алекс получил заявку и подбирает время. Новые варианты появятся здесь; после этого ты сможешь выбрать подходящий слот.'],
-      expired:['Срок предложения истёк','Предыдущие варианты уже нельзя подтвердить. Запроси новые даты ниже — Алекс проверит доступность и пришлёт новое предложение.'],
-      booked:['Сеанс забронирован','Алекс подтвердил запись. Дата, время и адрес студии указаны ниже. Ознакомься с подготовкой к сеансу; если планы изменятся, напиши Алексу.'],
-      completed:['Сеанс завершён','Спасибо за доверие. Если появились вопросы после сеанса, напиши Алексу в переписке этого проекта.'],
-      frozen:['Проект приостановлен','Сейчас работа по проекту приостановлена. Прочитай последнее сообщение Алекса и запроси возобновление, когда будешь готов продолжить.'],
-      closed:['Проект закрыт','Эта заявка больше не находится в работе. История проекта сохранена ниже. Для новой татуировки можно отправить новую заявку.'],
+      submitted:["Alex has your request","Alex will review your chosen design, size and placement, estimate the appointment duration and send the price and available times. No payment is needed yet."],
+      priced:["Alex has sent a price offer","Alex reviewed your request and is ready to do the tattoo. Check the price and terms below. After you submit a deposit screenshot and Alex checks it, he will offer appointment dates."],
+      proof_retry:["A new payment screenshot is needed","Alex could not confirm the deposit from the previous screenshot. Read his message below and attach updated proof of the payment you already sent."],
+      ready:["Finding appointment dates","Your deposit is confirmed. Alex will find available times and send options here. Message him below if you would like to clarify your availability."],
+      dates:["Finding an appointment date","Alex has your request and is finding available times. Options will appear here so you can choose one."],
+      expired:["Offer expired","The previous options can no longer be confirmed. Request new dates below. Alex will check availability and send a new offer."],
+      booked:["Appointment booked","Alex confirmed your booking. Your date, time and studio address are below. Read the preparation instructions and message Alex if your plans change."],
+      completed:["Appointment completed","Thank you for your trust. If you have any questions after your appointment, message Alex in this project."],
+      frozen:["Project paused","Work on this project is paused. Read Alex's latest message and request to resume when you are ready."],
+      closed:["Project closed","This request is no longer active. Your project history is saved below. You can submit a new request for another tattoo."],
     };
     return stages[status];
   }
-  if(status==='offered')return hasProof?['Проверяем оплату эскиза','Ты принял предложение и отправил скриншот. Алекс проверит оплату и начнёт разработку. Результат проверки появится здесь.']:['Алекс готов разработать эскиз','Алекс рассмотрел идею и предложил стоимость и срок разработки. Проверь условия ниже и, если они подходят, прими предложение и прикрепи скриншот оплаты.'];
-  if(status==='ready')return ['Эскиз утверждён — выбираем время',hasSlots?'Ты утвердил эскиз, и Алекс отправил варианты времени сеанса. Выбери подходящую дату ниже и подтверди запись. Если ни один вариант не подходит, запроси другие даты.':'Ты утвердил эскиз. Следующий шаг — согласовать время сеанса. Алекс пришлёт варианты в этот проект.'];
+  if(status==='offered')return hasProof?["Design payment under review","You accepted the offer and submitted a screenshot. Alex will check the payment and begin designing. The result will appear here."]:["Alex is ready to develop your design","Alex reviewed your idea and offered a design fee and deadline. Review the terms below. If they work for you, accept the offer and attach a payment screenshot."];
+  if(status==='ready')return ["Design approved — choose a time",hasSlots?"You approved the design, and Alex sent appointment options. Choose a date below and confirm your booking. If none work, request other dates.":"You approved the design. Next, arrange your appointment time. Alex will send options to this project."];
   const stages:Record<string,[string,string]>={
-    submitted:['Заявка у Алекса','Алекс рассмотрит идею и ответит в течение 14 дней. Если возьмётся за проект, пришлёт стоимость и сроки разработки. Пока ничего оплачивать не нужно.'],
-    questions:['Алекс уточняет детали','Прочитай вопрос Алекса и ответь в переписке ниже. Это поможет ему оценить идею и предложить следующий шаг.'],
-    queued:['Алекс готовит первый эскиз','Оплата разработки подтверждена. Алекс создаст эскиз к согласованному сроку и покажет его здесь. Затем ты сможешь утвердить дизайн или запросить изменения.'],
-    revision:['Алекс вносит изменения','Пожелания получены. Алекс подготовит обновлённый эскиз к согласованному сроку; новый вариант появится здесь для просмотра и утверждения.'],
-    review:['Новый эскиз готов к просмотру','Алекс отправил вариант дизайна. Посмотри его ниже и сравни с предыдущими версиями. Затем утверди последнюю версию или запроси изменения, если правки доступны. Доступные действия — под эскизом.'],
-    extra_requested:['Обсуждаем дополнительные правки','Запрос на дополнительный раунд отправлен Алексу. Он рассмотрит пожелания и сообщит условия и срок перед продолжением работы.'],
-    booked:['Сеанс забронирован','Время сеанса подтверждено. Дата, время и адрес студии указаны ниже. Ознакомься с подготовкой к сеансу; если планы изменятся, напиши Алексу.'],
-    offer_expired:['Срок предложения истёк','Предложение уже нельзя принять. Напиши Алексу в переписке ниже, чтобы согласовать новые условия и сроки.'],
-    frozen:['Проект приостановлен','Работа по проекту приостановлена. Прочитай последнее сообщение Алекса и напиши ему, когда будешь готов продолжить.'],
-    completed:['Сеанс завершён','Спасибо за доверие. Если появились вопросы после сеанса, напиши Алексу в переписке этого проекта.'],
-    closed:['Проект закрыт','Эта заявка больше не находится в работе. История проекта сохранена ниже.'],
-    declined:['Алекс ответил на заявку','Алекс не сможет взяться за этот проект. Его ответ и пояснение сохранены в переписке ниже.'],
+    submitted:["Alex has your request","Alex will review your idea and reply within 14 days. If he takes on the project, he will send a design fee and timeline. No payment is needed yet."],
+    questions:["Alex needs a few details","Read Alex's question and reply in the conversation below. This will help him assess your idea and suggest the next step."],
+    queued:["Alex is working on your first design","Your design payment is confirmed. Alex will create your design by the agreed deadline and show it here. You can then approve it or request changes."],
+    revision:["Alex is revising your design","Your revision requests have been received. Alex will prepare an updated design by the agreed deadline. The new version will appear here for review and approval."],
+    review:["Your new design is ready to view","Alex sent a design version. View it below and compare it with earlier versions. Approve the latest version or request changes if revisions are available. The available actions are below the design."],
+    extra_requested:["Discussing additional revisions","Your additional round request was sent to Alex. He will review it and confirm the terms and timeline before continuing."],
+    booked:["Appointment booked","Your appointment time is confirmed. The date, time and studio address are below. Read the preparation instructions and message Alex if your plans change."],
+    offer_expired:["Offer expired","This offer can no longer be accepted. Message Alex below to arrange new terms and dates."],
+    frozen:["Project paused","Work on this project is paused. Read Alex's latest message and contact him when you are ready to continue."],
+    completed:["Appointment completed","Thank you for your trust. If you have any questions after your appointment, message Alex in this project."],
+    closed:["Project closed","This request is no longer active. Your project history is saved below."],
+    declined:["Alex responded to your request","Alex cannot take on this project. His response and explanation are saved in the conversation below."],
   };
   return stages[status];
 }
 export function ClientStage(props:StageProps){
   const stage=clientStage(props);
-  return stage?<section className="client-stage note" aria-label="Что происходит с проектом"><h2>{stage[0]}</h2><p>{stage[1]}</p></section>:null;
+  return stage?<section className="client-stage note" aria-label={"What's happening with your project"}><h2>{stage[0]}</h2><p>{stage[1]}</p></section>:null;
 }

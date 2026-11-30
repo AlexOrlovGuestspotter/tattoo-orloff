@@ -15,10 +15,10 @@ let currentUser=null;
 function load(path){if(path.endsWith('.json'))return {default:JSON.parse(readFileSync(path,'utf8'))};const exports={};const code=ts.transpileModule(readFileSync(path,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;const sandbox={exports,require(name){if(name==='cloudflare:workers')return{env:{DB,BUCKET}};if(name.startsWith('.')&&!name.includes('chatgpt-auth'))return load(pathUtil.join(pathUtil.dirname(path),name+(name.endsWith('.json')?'':'.ts')));if(name.includes('chatgpt-auth'))return{getChatGPTUser:async()=>currentUser,isStudioOwner:user=>user.email==='artist@example.invalid'};throw Error(name)},Response,Request,File,FormData,Blob,URL,URLSearchParams,TextEncoder,crypto,console,fetch:()=>{throw Error('External calls must not occur in QA')}};vm.runInNewContext(code,sandbox,{filename:path});return exports;}
 const route=load('app/api/workspace/route.ts'),assetRoute=load('app/api/assets/route.ts');
 const {studioZoneLabel,bookingChatText,sketchPaymentReceipt,sketchPaymentChatText,localSessionTime:localTime}=load('app/model.ts');
-const receiptExample='Мастер подтвердил оплату разработки. Следующий шаг: мастер подготовит и отправит эскиз до 28 ноября 2026 г.';
+const receiptExample="The artist confirmed your design payment. Next step: the artist will prepare and send your design by November 28, 2026.";
 assert.equal(sketchPaymentReceipt('2026-11-28').replace(/\s/g,' '),receiptExample);
-assert.equal(sketchPaymentChatText(receiptExample.replace('подготовит и ','')+'.','2026-12-15'),receiptExample);
-assert.equal(sketchPaymentChatText('Мастер подтвердил оплату разработки.','2026-11-28').replace(/\s/g,' '),receiptExample);
+assert.equal(sketchPaymentChatText(receiptExample.replace('prepare and ','')+'.','2026-12-15'),receiptExample);
+assert.equal(sketchPaymentChatText("The artist confirmed your design payment.",'2026-11-28').replace(/\s/g,' '),receiptExample);
 const {afterSessionDay}=load('app/model.ts');
 const novemberBooking={status:'booked',appointment:{city:'Boston',start:'2026-11-14T15:00:00Z',end:'2026-11-14T18:00:00Z'}};
 assert.equal(afterSessionDay(novemberBooking,new Date('2026-11-15T04:59:59Z')),false);
@@ -29,7 +29,7 @@ for(const [city,zone] of [['Boston','E'],['Detroit','E'],['Indianapolis','E'],['
  assert.equal(studioZoneLabel(city,'2027-07-15T20:00:00Z'),zone+'DT');
 }
 assert.equal(localTime('2027-07-15T13:00','Salt Lake City'),localTime('2027-07-15T15:00','Boston'));
-assert.equal(bookingChatText('Время: с 10 am до 12 pm (Eastern Standard Time)'),'Время: с 10 am до 12 pm (EST)');
+assert.equal(bookingChatText("Time: from 10 am to 12 pm (Eastern Standard Time)"),"Time: from 10 am to 12 pm (EST)");
 const owner={userId:'qa-artist',email:'artist@example.invalid'},client={userId:'qa-client',email:'client@example.invalid'},stranger={userId:'qa-other',email:'other@example.invalid'};
 async function request(who,body){currentUser=who;const r=body?await route.POST(new Request('http://local/api/workspace',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})):await route.GET(new Request('http://local/api/workspace'));return{r,d:await r.json()};}
 async function act(who,id,action,data={},status=200){const{r,d}=await request(who,{id,action,...data});assert.equal(r.status,status,JSON.stringify(d));return d.project||d;}
@@ -39,7 +39,7 @@ const invalid=await request(client,{action:'create',data:{...form,name:' ',email
 const reversedRange=await request(client,{action:'create',data:{...form,dateEnd:new Date(Date.parse(form.dateStart)-86400000).toISOString().slice(0,10)}});assert.equal(reversedRange.r.status,400);assert.ok(reversedRange.d.fieldErrors.dates);
 const blocked=await request(client,{action:'create',data:{...form,bodyRegion:'hand-r'}});assert.equal(blocked.r.status,400);assert.ok(blocked.d.fieldErrors.placement);
 const small=await request(client,{action:'create',data:{...form,sizeInches:0.5}});assert.equal(small.r.status,400);assert.ok(small.d.fieldErrors.size);
-let p=await act(client,null,'create',{data:{...form,budget:undefined,dateStart:'',dateEnd:'',email:'  client@example.invalid  '}});assert.equal(p.instagram,'qa_client');assert.equal(p.email,'client@example.invalid');assert.equal(p.dateStart,'');assert.equal(p.bodyRegion,'arm-r');assert.ok(p.placementDetail.includes('Правое'));assert.ok(p.size.includes('10,2'));
+let p=await act(client,null,'create',{data:{...form,budget:undefined,dateStart:'',dateEnd:'',email:'  client@example.invalid  '}});assert.equal(p.instagram,'qa_client');assert.equal(p.email,'client@example.invalid');assert.equal(p.dateStart,'');assert.equal(p.bodyRegion,'arm-r');assert.ok(p.placementDetail.includes("Right"));assert.ok(p.size.includes('10.2'));
 assert.equal(p.status,'submitted');assert.equal(p.mail[0].status,'draft');assert.match(p.orderNumber,/^\d{6}01$/);assert.ok(p.mail[0].text.includes(p.orderNumber));
 const trackRequest=new Request('http://local/api/workspace?track='+p.orderNumber);
 await act(client,p.id,'save_idea_translation',{text:'Чужое изменение'},403);
@@ -82,20 +82,20 @@ for(const city of ['Boston','Chicago','Denver','Seattle']){
  assert.match(studioClock(at('13:00'),city,true),/^1\s+pm [ECMP]ST$/);
 }
 assert.equal(uniqueAttachments([{id:'a',name:'pravki-eskiza.png',size:123},{id:'b',name:'pravki-eskiza.png',size:123}]).length,1);
-assert.equal(projectStatus({...p,status:'offered',venmoAccepted:undefined}),'Предложение отправлено');
+assert.equal(projectStatus({...p,status:'offered',venmoAccepted:undefined}),"Offer sent");
 const proof=await (await assetRoute.POST(new Request('http://local/api/assets',{method:'POST',body:proofForm}))).json();
-p=await act(client,p.id,'accept_venmo',{assetId:proof.id});assert.equal(p.venmoProof.id,proof.id);assert.equal(projectStatus(p),'Проверка оплаты');assert.equal(p.paid,false);assert.equal(p.status,'offered');assert.ok(p.venmoAccepted);assert.equal(load('app/project-inactivity.ts').applyOfferExpiry(p,Date.parse(p.offerExpires)),false);
+p=await act(client,p.id,'accept_venmo',{assetId:proof.id});assert.equal(p.venmoProof.id,proof.id);assert.equal(projectStatus(p),"Payment under review");assert.equal(p.paid,false);assert.equal(p.status,'offered');assert.ok(p.venmoAccepted);assert.equal(load('app/project-inactivity.ts').applyOfferExpiry(p,Date.parse(p.offerExpires)),false);
 await act(client,p.id,'confirm_payment',{phase:'design',reference:'not authorized'},403);
 currentUser=owner;assert.equal((await assetRoute.GET(new Request('http://local/api/assets?id='+proof.id))).status,200);
 const start=new Date(Date.now()+30*86400000).toISOString().slice(0,10)+'T12:00', proposal={starts:[start],address:'QA studio',message:'Choose a time',prep:'QA prep'};
-p=await act(owner,p.id,'confirm_payment',{phase:'design'});assert.equal(p.status,'queued');assert.equal(projectStatus(p),'Оплата эскиза подтверждена');
+p=await act(owner,p.id,'confirm_payment',{phase:'design'});assert.equal(p.status,'queued');assert.equal(projectStatus(p),"Design payment confirmed");
 assert.equal(p.history[0].text,sketchPaymentReceipt(due));
 assert.ok(p.mail[0].text.includes(sketchPaymentReceipt(due)));
 assert.equal(p.sessionOffer,undefined);await act(owner,p.id,'offer_sessions',{sessionOffer:proposal},400);
 const fd=new FormData();fd.append('file',new Blob([new Uint8Array([1,2,3])],{type:'image/png'}),'qa-design.png');currentUser=owner;const ur=await assetRoute.POST(new Request('http://local/api/assets',{method:'POST',body:fd}));assert.equal(ur.status,200);const asset=await ur.json();
 p=await act(owner,p.id,'version',{asset,text:'First direction',sessionOffer:proposal});assert.equal(p.status,'review');assert.equal(p.versions.at(-1).asset.id,asset.id);currentUser=client;assert.equal((await assetRoute.GET(new Request('http://local/api/assets?id='+asset.id))).status,200);currentUser=stranger;assert.equal((await assetRoute.GET(new Request('http://local/api/assets?id='+asset.id))).status,403);
 const firstSlot=p.sessionOffer.slots[0].id;assert.equal((await request(client)).d.projects.find(x=>x.id===p.id).sessionOffer,undefined);await act(client,p.id,'book',{slotId:firstSlot},400);
-for(let round=1;round<=2;round++){p=await act(client,p.id,'revision',{text:'Collected changes '+round});assert.equal(p.rounds,round);if(round===1){const invalidFee=await act(owner,p.id,'propose_revision',{due,fee:12.5},400);assert.match(invalidFee.error,/целое число долларов/);p=await act(owner,p.id,'propose_revision',{due,fee:25});p=await act(client,p.id,'answer_revision_proposal',{accept:false});p=await act(client,p.id,'revision',{text:'Clarified scope, same round'});assert.equal(p.rounds,1);assert.equal(p.versions.length,1);p=await act(owner,p.id,'propose_revision',{due,fee:25,text:'Updated scope'});assert.equal(p.revisionProposal.fee,25);await act(owner,p.id,'version',{asset,sessionOffer:proposal},400);p=await act(client,p.id,'answer_revision_proposal',{accept:true});assert.equal(p.revisionProposal,undefined);assert.equal(p.due,due);assert.doesNotMatch(p.history[0].text,/г\.\.$/);}p=await act(owner,p.id,'version',{asset,text:'Revision '+round,sessionOffer:proposal});assert.equal(p.status,'review');}
+for(let round=1;round<=2;round++){p=await act(client,p.id,'revision',{text:'Collected changes '+round});assert.equal(p.rounds,round);if(round===1){const invalidFee=await act(owner,p.id,'propose_revision',{due,fee:12.5},400);assert.match(invalidFee.error,/whole dollar amount/);p=await act(owner,p.id,'propose_revision',{due,fee:25});p=await act(client,p.id,'answer_revision_proposal',{accept:false});p=await act(client,p.id,'revision',{text:'Clarified scope, same round'});assert.equal(p.rounds,1);assert.equal(p.versions.length,1);p=await act(owner,p.id,'propose_revision',{due,fee:25,text:'Updated scope'});assert.equal(p.revisionProposal.fee,25);await act(owner,p.id,'version',{asset,sessionOffer:proposal},400);p=await act(client,p.id,'answer_revision_proposal',{accept:true});assert.equal(p.revisionProposal,undefined);assert.equal(p.due,due);assert.doesNotMatch(p.history[0].text,/г\.\.$/);}p=await act(owner,p.id,'version',{asset,text:'Revision '+round,sessionOffer:proposal});assert.equal(p.status,'review');}
 p=await act(client,p.id,'revision',{text:'Could we make another change?'});assert.equal(p.status,'extra_requested');p=await act(owner,p.id,'extra',{accept:false,text:'I prefer the current version. You can still approve it.'});assert.equal(p.status,'review');assert.equal(p.rounds,2);await act(client,p.id,'revision',{text:'Trying another 3rd-round request'},400);p=await act(client,p.id,'approve');assert.equal(p.status,'ready');assert.ok(p.approvedVersion);
 assert.ok(p.sessionOffer?.slots[0]);assert.notEqual(p.sessionOffer.slots[0].id,firstSlot);
 await act(client,p.id,'session_duration',{duration:120},403);
@@ -112,8 +112,8 @@ await act(owner,p.id,'offer_sessions',{sessionOffer:{...proposal,starts:[start,s
 p=await act(owner,p.id,'offer_sessions',{sessionOffer:proposal});
 p=await act(client,p.id,'slots_unavailable',{text:'Будни после обеда'});assert.equal(p.sessionOffer,undefined);p=await act(owner,p.id,'offer_sessions',{sessionOffer:proposal});
 let fit=p.sessionOffer.slots[0].id;
-await act(owner,p.id,'confirm_payment',{phase:'session',reference:'QA ONLY session'},400);await act(client,p.id,'book',{slotId:'short'},400);p=await act(client,p.id,'book',{slotId:fit});assert.equal(p.status,'booked');assert.equal(projectStatus(p),'Сеанс забронирован');assert.equal(p.appointment.address,'QA studio');assert.equal(p.appointment.prep,'QA prep');assert.doesNotMatch(p.history[0].text,/QA prep/);await act(owner,p.id,'session_duration',{duration:120},400);assert.equal(Date.parse(p.appointment.end)-Date.parse(p.appointment.start),180*60000);await act(client,p.id,'book',{slotId:fit},400);await act(client,p.id,'close',{},400);
-assert.match(p.history[0].text,/^Вы подтвердили сеанс: [^\n]+\nВремя: с [^\n]+\nАдрес: QA studio\nС нетерпением ждём встречи!$/);
+await act(owner,p.id,'confirm_payment',{phase:'session',reference:'QA ONLY session'},400);await act(client,p.id,'book',{slotId:'short'},400);p=await act(client,p.id,'book',{slotId:fit});assert.equal(p.status,'booked');assert.equal(projectStatus(p),"Appointment booked");assert.equal(p.appointment.address,'QA studio');assert.equal(p.appointment.prep,'QA prep');assert.doesNotMatch(p.history[0].text,/QA prep/);await act(owner,p.id,'session_duration',{duration:120},400);assert.equal(Date.parse(p.appointment.end)-Date.parse(p.appointment.start),180*60000);await act(client,p.id,'book',{slotId:fit},400);await act(client,p.id,'close',{},400);
+assert.match(p.history[0].text,/^You confirmed your appointment: [^\n]+\nTime: from [^\n]+\nAddress: QA studio\nWe look forward to seeing you!$/);
 assert.doesNotMatch(p.history[0].text,/Если планы изменятся/);
 let second=await act(client,null,'create',{data:{...form,title:'Second QA'}});assert.equal(second.orderNumber,p.orderNumber.slice(0,6)+'02');second={...second,status:'ready',approvedVersion:'qa',paid:true,duration:180,sessionOffer:{...proposal,slots:[{id:'other-fit',start:localSessionTime(start,'Boston')}]}};sql('UPDATE projects SET data=? WHERE id=?',[JSON.stringify(second),second.id]);await act(client,second.id,'book',{slotId:fit},400);await act(client,second.id,'book',{slotId:'other-fit'},409);
 p=await act(owner,p.id,'reschedule_cancel',{reason:'early_cancel'});assert.equal(p.rebookingRequired,false);
@@ -129,7 +129,7 @@ const conflictingStart=localSessionTime(moveStart,'Boston');
 const mountainStart=localSessionTime(moveStart.slice(0,10)+'T17:00','Salt Lake City');
 sql("INSERT INTO reservations(id,project_id,start,end,city,status) VALUES(?,?,?,?,?,'confirmed')",['other-city-test',second.id,mountainStart,new Date(Date.parse(mountainStart)+3600000).toISOString(),'Salt Lake City']);
 const wrongCity=await act(owner,p.id,'offer_reschedule',{sessionOffer:{...proposal,starts:[moveStart]}},409);
-assert.match(wrongCity.error,/Солт-Лейк-Сити/);
+assert.match(wrongCity.error,/Salt Lake City/);
 sql("UPDATE reservations SET status='cancelled' WHERE id=?",['other-city-test']);
 sql("INSERT INTO reservations(id,project_id,start,end,city,status) VALUES(?,?,?,?,?,'confirmed')",['existing-start-test',second.id,conflictingStart,new Date(Date.parse(conflictingStart)+3600000).toISOString(),p.city]);
 await act(owner,p.id,'offer_reschedule',{sessionOffer:{...proposal,starts:[moveStart]}},409);
@@ -162,11 +162,11 @@ sql("UPDATE reservations SET status='cancelled' WHERE id='urgent-conflict'");
 p=await act(client,p.id,'book_reschedule',{slotId:legacySlot.id});
 assert.equal(sql("SELECT status FROM reservations WHERE id='legacy-urgent'").results[0].status,'cancelled');
 assert.equal(sql("SELECT start FROM reservations WHERE project_id=? AND status='confirmed'",[p.id]).results[0].start,legacySlot.start);
-assert.equal(p.mail[0].subject,'Сеанс перенесён');
-assert.equal(projectStatus(p),'Сеанс забронирован');
-assert.equal(projectStatus({...p,appointment:{...p.appointment,rescheduled:undefined}}),'Сеанс забронирован');
-assert.equal(projectStatus({...p,status:'review'}),'Эскиз готов');
-assert.equal(projectStatus({...p,status:'completed'}),'Сеанс завершён');
+assert.equal(p.mail[0].subject,"Appointment rescheduled");
+assert.equal(projectStatus(p),"Appointment booked");
+assert.equal(projectStatus({...p,appointment:{...p.appointment,rescheduled:undefined}}),"Appointment booked");
+assert.equal(projectStatus({...p,status:'review'}),"Design ready");
+assert.equal(projectStatus({...p,status:'completed'}),"Appointment completed");
 assert.equal(p.city,'Seattle');
 assert.equal(p.appointment.city,'Seattle');
 p.appointment.start=new Date(Date.now()+86400000).toISOString();
@@ -208,7 +208,7 @@ assert.equal(new Date(closes).toISOString(),'2027-04-30T18:00:00.000Z');
 assert.equal(applyFrozenExpiry(expiring,closes-21*dayMs,true),null);
 for(const days of [20,10,3]){
  const now=closes-days*dayMs;
- assert.match(applyFrozenExpiry(expiring,now,true).text,/30 апреля 2027/);
+ assert.match(applyFrozenExpiry(expiring,now,true).text,/April 30, 2027/);
  assert.equal(applyFrozenExpiry(expiring,now,true),null);
 }
 assert.equal(applyFrozenExpiry(expiring,closes).event,'closed');
@@ -244,8 +244,8 @@ const emptyFile=new FormData();
 emptyFile.append('file',new Blob([],{type:'image/png'}),'empty.png');
 const emptyResponse=await assetRoute.POST(new Request('http://local/api/assets',{method:'POST',body:emptyFile}));
 assert.equal(emptyResponse.status,400);
-assert.equal((await emptyResponse.json()).error,'Файл пустой, попробуйте другой файл.');
-assert.equal(projectStatus({status:'booked',reschedule:{offer:{slots:[{start:new Date(Date.now()-3600000).toISOString()}]}}}),'Перенос сеанса');
+assert.equal((await emptyResponse.json()).error,"This file is empty. Try another file.");
+assert.equal(projectStatus({status:'booked',reschedule:{offer:{slots:[{start:new Date(Date.now()-3600000).toISOString()}]}}}),"Rescheduling");
 const flashApi=load('app/api/flash/route.ts');
 const catalogForApi=JSON.parse(readFileSync('app/flash-catalog.json','utf8'));
 currentUser=client;
@@ -311,7 +311,7 @@ flashNew=await flashAction(client,flashNew.id,'proof',{start:flashNew.slots[1],e
 assert.equal(flashNew.status,'review');assert.ok(flashNew.selected);assert.ok(!flashNew.appointment);assert.ok(!flashNew.paid);
 await manualAction(owner,{...manualData,start:at('17:00')},409);
 await flashAction(client,flashNew.id,'confirmDeposit',{},409);
-flashNew=await flashAction(owner,flashNew.id,'confirmDeposit');assert.equal(flashNew.status,'booked');assert.equal(flashNew.appointment,localTime(at('16:00'),'Boston'));assert.equal(flashNew.paid,true);assert.match(flashNew.history[0].text,/С нетерпением/);
+flashNew=await flashAction(owner,flashNew.id,'confirmDeposit');assert.equal(flashNew.status,'booked');assert.equal(flashNew.appointment,localTime(at('16:00'),'Boston'));assert.equal(flashNew.paid,true);assert.match(flashNew.history[0].text,/We look forward/);
 await manualAction(owner,{...manualData,start:at('17:00')},409);
 manual=await manualAction(owner,{...manualData,id:manual.id,start:at('08:00')});
 assert.equal(manual.start,localTime(at('08:00'),'Boston'));
@@ -381,7 +381,7 @@ for(const days of [20,10,3]){
  const send=async(booking,subject,text)=>{if(booking.id===warnBooking.id)warningTexts.push(text)};
  await flashStore.advanceFlash(DB,moment,send);const count=warningTexts.length;await flashStore.advanceFlash(DB,moment,send);assert.equal(warningTexts.length,count);
 }
-assert.equal(warningTexts.length,3);for(const text of warningTexts)assert.match(text,/30 апреля 2027/);
+assert.equal(warningTexts.length,3);for(const text of warningTexts)assert.match(text,/April 30, 2027/);
 const newFixed=await (await selectAdventure({selection:selectedAsset.id})).json();
 const beforeOverride=sql('SELECT data FROM settings WHERE id=?',['flash-booking:'+newFixed.booking.id]).results[0].data;
 await flashAction(owner,newFixed.booking.id,'price',{total:1234},409);
@@ -390,7 +390,7 @@ const {sessionTimeLabel}=load('app/session-format.ts');
 for(const [city,winter,summer] of [['Boston','EST','EDT'],['Chicago','CST','CDT'],['Denver','MST','MDT'],['Seattle','PST','PDT']]){
  for(const [day,zone] of [['2027-01-20',winter],['2027-07-20',summer]]){
   const start=localTime(day+'T13:00',city);
-  assert.equal(sessionTimeLabel(start,city,120).replace(/\s/g,' '),'с 1 pm до 3 pm '+zone);
+  assert.equal(sessionTimeLabel(start,city,120).replace(/\s/g,' '),'from 1 pm to 3 pm '+zone);
   assert.equal(sessionTimeLabel(start,city).replace(/\s/g,' '),'1 pm '+zone);
  }
 }

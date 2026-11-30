@@ -61,11 +61,11 @@ const checks=[];
 async function check(name,fn){clear();try{await fn();checks.push({name,result:'PASS'});console.log('PASS '+name);}catch(e){checks.push({name,result:'FAIL',error:e.message});console.log('FAIL '+name+' '+e.message);}}
 reset();
 await check('A offered slot; wait 48 hours; B offered the same slot; notifications; no calendar reservation until acceptance',async()=>{
- let a=await offer(await create(A));assert.equal(Date.parse(a.expires)-clock,72*3600000);assert.ok(emails.some(e=>e.subject==='Алекс предложил даты для Flash'&&e.to.includes(A.email)));
+ let a=await offer(await create(A));assert.equal(Date.parse(a.expires)-clock,72*3600000);assert.ok(emails.some(e=>e.subject==="Alex has offered Flash appointment times"&&e.to.includes(A.email)));
  assert.equal(count().length,0);assert.equal(picking.calendarBooking(store.calendarProject(a)),false);
  clock+=48*3600000;const b=await offer(await create(B));assert.equal(a.slots[0],b.slots[0]);assert.equal((await available(a,A)).data.slots[0].available,true);assert.equal((await available(b,B)).data.slots[0].available,true);
  a=ok(await proof(a,A));assert.equal(a.status,'review');assert.equal(count()[0].status,'flash_hold');assert.equal(picking.calendarBooking(store.calendarProject(a)),true);
- const bOpen=await available(b,B);assert.equal(bOpen.data.slots[0].available,false);assert.match(bOpen.data.slots[0].reason,/заняли/);
+ const bOpen=await available(b,B);assert.equal(bOpen.data.slots[0].available,false);assert.match(bOpen.data.slots[0].reason,/taken/);
  clock+=1000;assert.equal((await proof(b,B)).status,409);assert.equal(count().length,1);
  const denied=await call(flash,alex,{action:'offer',id:b.id,slots:[local('12:00')],duration:120,address:'QA Studio'});assert.equal(denied.status,409);
  a=ok(await call(flash,alex,{action:'confirmDeposit',id:a.id}));assert.equal(a.status,'booked');assert.equal(count()[0].status,'confirmed');assert.equal(count().length,1);
