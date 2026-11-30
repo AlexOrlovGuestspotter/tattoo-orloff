@@ -1,3 +1,4 @@
+import { hasProjectAccess, newOrderReference, allowGuestSubmission } from '../../guest-access';
 import {nextOrderNumber} from '../../order-number';
 import {notify} from '../../flash-notifications';
 import {env} from 'cloudflare:workers';
@@ -23,10 +24,10 @@ export async function GET(req:Request){
   const id=new URL(req.url).searchParams.get('booking');
   if(id){
     const row=await db.prepare('SELECT data FROM settings WHERE id=?').bind(prefix+id).first<RecordRow>();
-    if(!row||readFlash(row.data).owner!==user.userId&&!studio)return reject("Request not found.",404);
+    if(!row||!studio&&!await hasProjectAccess(db,user,id,readFlash(row.data).owner))return reject("Request not found.",404);
     return respond({bookings:row?[await numberedFlash(db,prefix+id,row.data)]:[],admin});
   }
-  return respond({bookings:await listFlash(db,studio?undefined:user.userId),admin});
+  return respond({bookings:await listFlash(db,studio?undefined:user.userId,!!env.ORLOFF_DEPLOYMENT),admin});
 }
 
 export async function POST(req:Request){
@@ -42,7 +43,6 @@ export async function POST(req:Request){
       const side=b.side==='back'?'back':'front';
       const region=params(b.region,60),zone=findBodyZone(region,side);
       const size=Number(b.size),city=params(b.city,100),name=params(b.name,100),email=params(b.email,254);
-      if(user.role==='client'&&email.toLowerCase()!==user.email)return reject("Use the email address you verified when signing in.");
       const motif=params(b.motif,300);
       if(!design||!zone||zone.policy==='unavailable'||!cities.includes(city)||!name||!/^\S+@[^\s@]+\.\S+$/.test(email)||!Number.isFinite(size)||Math.round(size*2)!==size*2)return reject("Check the size, placement, city and contact details.");
       const {min,max}=flashSizeBounds(design);
@@ -64,9 +64,10 @@ export async function POST(req:Request){
         const saved=readFlash(existing.data);
         return saved.owner===user.userId?respond({booking:saved.booking}):reject("This request already exists.",409);
       }
-      booking.orderNumber=await nextOrderNumber(db,new Date());
+      if(env.ORLOFF_DEPLOYMENT&&!admin&&!await allowGuestSubmission(db,email,req.headers.get('cf-connecting-ip')||'unknown',env.AUTH_CODE_SECRET||'guest-submit'))return reject("Please wait before sending another request.",429);
+      booking.orderNumber=env.ORLOFF_DEPLOYMENT?newOrderReference():await nextOrderNumber(db,new Date());
       const inserted=await db.prepare('INSERT INTO settings(id,data) VALUES (?,?) ON CONFLICT(id) DO NOTHING').bind(storageKey,JSON.stringify({owner:user.userId,booking})).run();
-      if(inserted.meta.changes){await notify(booking,"New Flash request","New request for "+design.title+".","a.bolotskih@gmail.com",true);return respond({booking});}
+      if(inserted.meta.changes){await notify(booking,"Your Flash request has been received","Alex will review your request. You can return using your order number and email.");await notify(booking,"New Flash request","New request for "+design.title+".","a.bolotskih@gmail.com",true);return respond({booking});}
       const prior=await db.prepare('SELECT data FROM settings WHERE id=?').bind(storageKey).first<RecordRow>();
       const stored=prior&&JSON.parse(prior.data) as FlashRecord;
       return stored&&stored.owner===user.userId?respond({booking:stored.booking}):reject("This request already exists.",409);
@@ -74,7 +75,7 @@ export async function POST(req:Request){
     const key=prefix+params(b.id,80);
     const row=await db.prepare('SELECT data FROM settings WHERE id=?').bind(key).first<RecordRow>();
     if(!row)return reject("Request not found.",404);
-    const stored=readFlash(row.data),p=stored.booking,client=stored.owner===user.userId;
+    const stored=readFlash(row.data),p=stored.booking,client=await hasProjectAccess(db,user,p.id,stored.owner);
     if(!client&&!admin)return reject("Request not found.",404);
     const now=new Date().toISOString();
     p.updated=now;

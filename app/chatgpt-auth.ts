@@ -28,7 +28,7 @@ export async function getChatGPTUser(): Promise<ChatGPTUser | null> {
     const cookie = requestHeaders.get("cookie");
     const token = readSessionToken(cookie, false) ??
       (env.ORLOFF_DEPLOYMENT === "local" ? readSessionToken(cookie, true) : null);
-    return env.DB && email && token ? readIdentity(env.DB, token, email) : null;
+    return env.DB && token ? readIdentity(env.DB, token, email) : null;
   }
   const userId = requestHeaders.get(USER_ID_HEADER);
   const email = requestHeaders.get(USER_EMAIL_HEADER);

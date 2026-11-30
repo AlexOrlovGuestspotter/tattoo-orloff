@@ -86,6 +86,7 @@ export function GET(request: Request) {
   const url = new URL(request.url);
   const requested = url.searchParams.get("mode") ?? "";
   const mode = ["artist", "recover", "signout"].includes(requested) ? requested : "client";
+  if(mode==='client')return Response.redirect(new URL('/?track=',url.origin),303);
   return screen(mode, safeReturn(url.searchParams.get("return_to")));
 }
 
@@ -104,6 +105,7 @@ export async function POST(request: Request) {
   const form = await readForm(request);
   if (!form) return new Response("Invalid form", { status: 400, headers: noCache });
   const mode = form.get("mode");
+  if(mode==='client'||mode==='verify')return new Response('Use your order number and email to open your project.',{status:400,headers:noCache});
   const next = safeReturn(form.get("return_to"));
   const redirect = (token: string) => new Response(null, {
     status: 303,

@@ -11,7 +11,7 @@ Use the `cloudflare-migration` branch for the independent Worker. The existing S
 - Build with `pnpm build:cloudflare:staging`. Apply the committed SQL migrations with `pnpm exec wrangler d1 migrations apply tattoo-orloff-staging --env staging --remote`. Deploy the built Worker with `pnpm exec wrangler deploy --config dist/server/wrangler.json`. Confirm that Wrangler targets the staging Worker and database before using either remote command.
 - Use synthetic projects and files in staging. Check the email recipient before sending from the staging app.
 
-The artist can set the initial password through **Set or reset your password** on `/signin?mode=artist&return_to=%2F%3Fstudio%3D1`. Only the address configured as `ARTIST_EMAIL` receives an artist recovery code. Clients verify their own address before submitted requests can use it for notifications.
+The artist can set the initial password through **Set or reset your password** on `/signin?mode=artist&return_to=%2F%3Fstudio%3D1`. Only the address configured as `ARTIST_EMAIL` receives an artist recovery code. Clients submit requests without registration. A random browser session owns draft files and new requests. Returning clients enter the order number and request email. The server grants that browser access only to the matching project. New order numbers contain 16 random hexadecimal characters. Older eight-digit order numbers remain supported with lookup throttling. Client email-code sign-in is disabled. Artist email/password and password recovery remain separate. The artist link is visible in the homepage footer.
 
 ## Validation
 
@@ -24,3 +24,5 @@ Keep future work on separate branches. Review and test changes in staging before
 Before cutover, take and verify a backup of the Sites database and private file store. Preserve stable ownership or create an explicitly verified mapping from old account IDs to new accounts. A contact email entered on a past project is insufficient proof for assigning it to a different account. Reconcile the database and file manifests after import. Store backups outside Git.
 
 Export the full current DNS zone before editing the website records. Preserve the Fourthwall and mail records. Test rollback by confirming the old Sites service is still available. After cutover, stop new writes and reconcile requests, uploads and bookings created on the new host before rolling back the website DNS records.
+
+The `project_access` table is created by migration `0002_guest_project_access.sql`. The runtime also initializes this additive table idempotently for existing deployments that have not applied the migration. Preview notifications link back to the preview host.
