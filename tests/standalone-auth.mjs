@@ -97,10 +97,13 @@ assert.notEqual(identity.email,artistEmail);
 assert.equal(mail.length,0);
 await guest.ensureGuestSchema(db);
 sqlite.exec("CREATE TABLE projects(id TEXT PRIMARY KEY, user_id TEXT, data TEXT); CREATE TABLE settings(id TEXT PRIMARY KEY, data TEXT);");
-const reference = guest.newOrderReference();
-assert.match(reference,/^[A-F0-9]{16}$/);
+const allocation=load("app/order-number.ts");
+const day=new Date("2030-02-01T15:00:00Z");
+const reference=await allocation.nextOrderNumber(db,day);
+assert.equal(reference.slice(0,6),"020130");
+assert.equal(reference.slice(6),"01");
 sqlite.prepare('INSERT INTO projects VALUES (?,?,?)').run('project-a','original-owner',JSON.stringify({orderNumber:reference,email:clientEmail}));
-sqlite.prepare('INSERT INTO projects VALUES (?,?,?)').run('project-b','original-owner',JSON.stringify({orderNumber:guest.newOrderReference(),email:clientEmail}));
+sqlite.prepare('INSERT INTO projects VALUES (?,?,?)').run('project-b','original-owner',JSON.stringify({orderNumber:await allocation.nextOrderNumber(db,day),email:clientEmail}));
 assert.equal(await guest.hasProjectAccess(db,identity,'project-a','original-owner'),false);
 assert.equal(await guest.findGuestOrder(db,identity,reference,'wrong@example.invalid','192.0.2.1',secret),null);
 assert.equal((await guest.findGuestOrder(db,identity,reference,clientEmail,'192.0.2.1',secret)).id,'project-a');
@@ -111,7 +114,8 @@ assert.equal(await guest.hasProjectAccess(db,other,'project-a','original-owner')
 for(let i=0;i<10;i++)await guest.findGuestOrder(db,other,reference,'wrong@example.invalid','192.0.2.2',secret);
 assert.equal(await guest.findGuestOrder(db,other,reference,'wrong@example.invalid','192.0.2.2',secret),null);
 assert.equal(await guest.findGuestOrder(db,other,reference,'wrong@example.invalid','192.0.2.2',secret),null);
-const flashReference=guest.newOrderReference();
+const flashReference=await allocation.nextOrderNumber(db,day);
+assert.equal(flashReference.slice(6),"03");
 sqlite.prepare('INSERT INTO settings VALUES (?,?)').run('flash-booking:project-b',JSON.stringify({owner:'other-owner',booking:{id:'project-b',orderNumber:flashReference,email:clientEmail}}));
 assert.equal((await guest.findGuestOrder(db,identity,flashReference,clientEmail,'192.0.2.3',secret)).flash,true);
 assert.equal(await guest.hasProjectAccess(db,identity,'project-b','other-owner','flash'),true);
@@ -120,8 +124,13 @@ const messagesBefore=mail.length;
 await challenge("recover",clientEmail);
 assert.equal(mail.length,messagesBefore);
 
-const oldPassword = "passphrase for test account #1";
+const oldPassword = "Sample01";
 const firstRecovery = await challenge("recover", artistEmail);
+for(const invalid of ["toolong123456","lower123","SHORT123","Abb123!4","Ab123456","ABcd1234"]){
+  const result=await post("recover-verify",{challenge:firstRecovery,code:lastCode(),password:invalid});
+  assert.equal(result.status,200);
+  assert.match(await result.text(),/Use exactly 8 characters/);
+}
 const oldSession = session(await post("recover-verify", { challenge: firstRecovery, code: lastCode(), password: oldPassword }));
 const owner = await auth.readIdentity(db, oldSession, artistEmail);
 assert.equal(owner.role, "artist");
@@ -133,12 +142,17 @@ assert.equal((await auth.readIdentity(db, session(passwordResponse), artistEmail
 
 const secondRecovery = await challenge("recover", artistEmail);
 const currentSession = session(await post("recover-verify", {
-  challenge: secondRecovery, code: lastCode(), password: "passphrase for test account #2", return_to: "/\\other.example.invalid",
+  challenge: secondRecovery, code: lastCode(), password: "Sample02", return_to: "/\\other.example.invalid",
 }));
 assert.equal(await auth.readIdentity(db, oldSession, artistEmail), null);
 assert.equal((await auth.readIdentity(db, currentSession, artistEmail)).userId, owner.userId);
 assert.equal((await post("artist", { email: artistEmail, password: oldPassword })).status, 200);
 
+assert.match(signIn.headers.get("cache-control"), /no-transform/);
+delete env.AUTH_CODE_SECRET;
+const cleared=await post("signout",{}, {cookie:"__Host-orloff_session="+client});
+env.AUTH_CODE_SECRET=secret;
+assert.equal(cleared.status,303);
 const signedOut = await post("signout", {}, { cookie: "__Host-orloff_session=" + currentSession });
 assert.match(signedOut.headers.get("set-cookie"), /Max-Age=0/);
 assert.equal(await auth.readIdentity(db, currentSession, artistEmail), null);

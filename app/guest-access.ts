@@ -1,4 +1,3 @@
-import { randomBytes } from 'node:crypto';
 import { issueSession, allowAttempt, normalizeEmail, validEmail } from './orloff-auth';
 import type { ChatGPTUser } from './chatgpt-auth';
 
@@ -25,10 +24,6 @@ export async function hasProjectAccess(db: D1Database, user: ChatGPTUser, projec
   if (user.role !== 'client') return false;
   await ensureGuestSchema(db);
   return !!await db.prepare('SELECT 1 FROM project_access WHERE user_id=? AND project_id=?').bind(user.userId, kind+':'+project).first();
-}
-
-export function newOrderReference() {
-  return randomBytes(8).toString('hex').toUpperCase();
 }
 
 export async function findGuestOrder(db: D1Database, user: ChatGPTUser, reference: string, address: string, ip: string, secret: string) {

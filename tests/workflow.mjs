@@ -163,7 +163,7 @@ sql("UPDATE reservations SET status='cancelled' WHERE id='urgent-conflict'");
 p=await act(client,p.id,'book_reschedule',{slotId:legacySlot.id});
 assert.equal(sql("SELECT status FROM reservations WHERE id='legacy-urgent'").results[0].status,'cancelled');
 assert.equal(sql("SELECT start FROM reservations WHERE project_id=? AND status='confirmed'",[p.id]).results[0].start,legacySlot.start);
-assert.equal(p.mail[0].subject,"Appointment rescheduled");
+assert.equal(p.mail[0].subject,`Appointment rescheduled (Order #${p.orderNumber})`);
 assert.equal(projectStatus(p),"Appointment booked");
 assert.equal(projectStatus({...p,appointment:{...p.appointment,rescheduled:undefined}}),"Appointment booked");
 assert.equal(projectStatus({...p,status:'review'}),"Design ready");
@@ -407,7 +407,8 @@ const browserC={userId:'guest-browser-c',email:'guest-c@tattoo-orloff.invalid',r
 const guestCreated=await request(browserA,{action:'create',data:{...form,email:'returning-client@example.invalid'}});
 assert.equal(guestCreated.r.status,200,JSON.stringify(guestCreated.d));
 const guestProject=guestCreated.d.project;
-assert.match(guestProject.orderNumber,/^[A-F0-9]{16}$/);
+assert.match(guestProject.orderNumber,/^[0-9]{8}$/);
+assert.ok(guestProject.mail[0].subject.endsWith(`(Order #${guestProject.orderNumber})`));
 const otherCreated=await request(browserA,{action:'create',data:{...form,email:'returning-client@example.invalid'}});
 assert.equal(otherCreated.r.status,200);
 assert.equal((await request(browserB,{action:'track',track:guestProject.orderNumber,email:'wrong@example.invalid'})).r.status,404);

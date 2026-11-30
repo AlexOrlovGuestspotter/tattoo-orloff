@@ -8,12 +8,14 @@ import {
 export const dynamic = "force-dynamic";
 
 const noCache = {
-  "Cache-Control": "private, no-store",
+  "Cache-Control": "private, no-store, no-transform",
   "Content-Security-Policy": "default-src 'none'; style-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
   // Chrome must retain Origin for the same-site HTML form POST.
   "Referrer-Policy": "same-origin",
   "X-Content-Type-Options": "nosniff",
 };
+const passwordPattern = "(?=[^A-Z]*[A-Z][^A-Z]*$)(?=(?:[^a-z]*[a-z]){2})(?=.*[0-9])[A-Za-z0-9]{8}";
+const passwordHint = "Use exactly 8 characters, with one uppercase letter, at least two lowercase letters and a number. Use only letters and numbers.";
 const minute = 60_000;
 const error = "That code or password could not be verified. Try again or request a new code.";
 
@@ -27,7 +29,7 @@ function screen(mode: string, next: string, message = "", challenge = "") {
   const email = '<label>Email <input type="email" name="email" autocomplete="username" maxlength="254" required></label>';
   const code = '<label>Email code <input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{8}" maxlength="8" required></label>';
   const password = '<label>Password <input type="password" name="password" autocomplete="current-password" maxlength="128" required></label>';
-  const newPassword = '<label>New password <input type="password" name="password" autocomplete="new-password" minlength="15" maxlength="128" required></label>';
+  const newPassword = `<label>New password <input type="password" name="password" autocomplete="new-password" minlength="8" maxlength="8" pattern="${passwordPattern}" aria-describedby="password-hint" required></label><p id="password-hint">${passwordHint}</p>`;
   const fields = mode === "artist" ? email + password : mode === "verify" ? code :
     mode === "recover-verify" ? code + newPassword : mode === "signout" ? "" : email;
   const label = mode === "signout" ? "Sign out" : mode === "artist" ? "Sign in" :
@@ -99,7 +101,7 @@ export async function POST(request: Request) {
   const db = env.DB;
   const secret = env.AUTH_CODE_SECRET;
   const artist = normalizeEmail(env.ARTIST_EMAIL ?? "");
-  if (!env.ORLOFF_DEPLOYMENT || !db || !secret || secret.length < 32 || !validEmail(artist)) {
+  if (!env.ORLOFF_DEPLOYMENT || !db) {
     return new Response("Sign-in is unavailable.", { status: 503, headers: noCache });
   }
   const form = await readForm(request);
@@ -115,6 +117,9 @@ export async function POST(request: Request) {
     const token = readSessionToken(request.headers.get("cookie"), local);
     if (token) await revokeSession(db, token);
     return redirect("");
+  }
+  if (!secret || secret.length < 32 || !validEmail(artist)) {
+    return new Response("Sign-in is unavailable.", { status: 503, headers: noCache });
   }
   try {
     const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
@@ -144,7 +149,7 @@ export async function POST(request: Request) {
     if (mode === "verify" || mode === "recover-verify") {
       const recovery = mode === "recover-verify";
       const id = form.get("challenge") ?? "";
-      if (recovery && (password.length < 15 || password.length > 128)) return screen(mode, next, "Use 15 to 128 characters for your password.", id);
+      if (recovery && (password.length !== 8 || !new RegExp("^" + passwordPattern + "$").test(password))) return screen(mode, next, passwordHint, id);
       if (!await allowAttempt(db, secret, "verify:ip:" + ip, 25, 15 * minute)) return screen(mode, next, error, id);
       const email = await consumeChallenge(db, secret, id, form.get("code") ?? "", recovery ? "recovery" : "client");
       if (!email || recovery !== (email === artist)) return screen(mode, next, error, id);

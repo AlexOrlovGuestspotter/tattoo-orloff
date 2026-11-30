@@ -1,4 +1,4 @@
-import { hasProjectAccess, newOrderReference, allowGuestSubmission } from '../../guest-access';
+import { hasProjectAccess, allowGuestSubmission } from '../../guest-access';
 import {nextOrderNumber} from '../../order-number';
 import {notify} from '../../flash-notifications';
 import {env} from 'cloudflare:workers';
@@ -65,7 +65,7 @@ export async function POST(req:Request){
         return saved.owner===user.userId?respond({booking:saved.booking}):reject("This request already exists.",409);
       }
       if(env.ORLOFF_DEPLOYMENT&&!admin&&!await allowGuestSubmission(db,email,req.headers.get('cf-connecting-ip')||'unknown',env.AUTH_CODE_SECRET||'guest-submit'))return reject("Please wait before sending another request.",429);
-      booking.orderNumber=env.ORLOFF_DEPLOYMENT?newOrderReference():await nextOrderNumber(db,new Date());
+      booking.orderNumber=await nextOrderNumber(db,new Date());
       const inserted=await db.prepare('INSERT INTO settings(id,data) VALUES (?,?) ON CONFLICT(id) DO NOTHING').bind(storageKey,JSON.stringify({owner:user.userId,booking})).run();
       if(inserted.meta.changes){await notify(booking,"Your Flash request has been received","Alex will review your request. You can return using your order number and email.");await notify(booking,"New Flash request","New request for "+design.title+".","a.bolotskih@gmail.com",true);return respond({booking});}
       const prior=await db.prepare('SELECT data FROM settings WHERE id=?').bind(storageKey).first<RecordRow>();

@@ -7,7 +7,7 @@ export async function notify(booking:FlashBooking,subject:string,body:string,to=
   if(!e.RESEND_API_KEY||!e.EMAIL_FROM)return;
   try{
     const result=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+e.RESEND_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({
-      from:e.EMAIL_FROM,to:[to],subject,text:body+(booking.orderNumber?"\n\nOrder number: "+booking.orderNumber:'')+(studio?"\n\nArtist Workspace: "+origin+"/flash/studio?booking="+encodeURIComponent(booking.id):"\n\nCheck status: "+origin+"/?track="+encodeURIComponent(booking.orderNumber||'')),
+      from:e.EMAIL_FROM,to:[to],subject:booking.orderNumber?`${subject} (Order #${booking.orderNumber})`:subject,text:body+(booking.orderNumber?"\n\nOrder number: "+booking.orderNumber:'')+(studio?"\n\nArtist Workspace: "+origin+"/flash/studio?booking="+encodeURIComponent(booking.id):"\n\nCheck status: "+origin+"/?track="+encodeURIComponent(booking.orderNumber||'')),
     })});
     if(!result.ok)console.warn('Flash email could not be sent',result.status);
   }catch{console.warn('Flash email could not be sent');}

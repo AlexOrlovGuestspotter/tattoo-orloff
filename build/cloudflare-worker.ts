@@ -1,5 +1,5 @@
 import { createGuest } from '../app/guest-access';
-import { readIdentity, readSessionToken, makeSessionCookie, isLocalAuthRequest, allowAttempt } from '../app/orloff-auth';
+import { readIdentity, readSessionToken, makeSessionCookie, normalizeEmail, isLocalAuthRequest, allowAttempt } from '../app/orloff-auth';
 import handler from "vinext/server/fetch-handler";
 
 export default {
@@ -14,6 +14,16 @@ export default {
     const headers = new Headers(request.headers);
     for (const name of [...headers.keys()]) {
       if (name.startsWith("oai-authenticated-user-")) headers.delete(name);
+    }
+
+    if (request.method === "GET" && url.pathname === "/" && url.searchParams.has("studio")) {
+      const email = normalizeEmail(env.ARTIST_EMAIL ?? "");
+      const token = readSessionToken(headers.get("cookie"), isLocalAuthRequest(url, env.ORLOFF_DEPLOYMENT));
+      const identity = env.DB && token ? await readIdentity(env.DB, token, email) : null;
+      if (identity?.role !== "artist") {
+        const location = "/signin?mode=artist&return_to=" + encodeURIComponent(url.pathname + url.search);
+        return new Response(null, { status: 303, headers: { Location: location, "Cache-Control": "private, no-store" } });
+      }
     }
 
     let guestToken: string | undefined;

@@ -9,7 +9,7 @@ export const readDay=(s:string)=>new Date(s+'T12:00:00');
 export const niceDay=(s:string)=>s?readDay(s).toLocaleDateString('en-US',{day:'numeric',month:'long',year:'numeric'}):'';
 export const rangeLabel=(start:string,end:string)=>start&&end?`${niceDay(start)} — ${niceDay(end)}`:'';
 export const sizeLabel=(n:number)=>`${n.toLocaleString('en-US')}″ / ${(n*2.54).toLocaleString('en-US',{maximumFractionDigits:1})} cm`;
-export const tattooPriceHint=(inches:number)=>inches>=6?"Individually priced":`from ${inches>=5?600:inches>=4?450:350}`;
+export const tattooPriceHint=(inches:number)=>inches>=6?"Individually priced":`from $${inches>=5?600:inches>=4?450:350}`;
 export function normalizeInstagram(input:string){return input.trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i,'').replace(/^@/,'').replace(/\/$/,'');}
 export function validateIntake(d:any,today=todayForCity(d?.city)):FieldErrors{
  const errors:FieldErrors={};d=d||{};

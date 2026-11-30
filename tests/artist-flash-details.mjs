@@ -19,7 +19,7 @@ const imports=n=>{
  if(n==='./client-stage')return stage;
  if(n==='./session-format')return compile('app/session-format.ts',name=>name==='./model'?model:require(name));
  if(n==='./project-ui')return {...ui,ProjectChat:noop};
- if(n==='./flash-data')return {flashCatalog:[{id:'qa-design',title:'QA Flash',png:'/qa-design.png'}],flashQuote:()=>350,requiresFlashSelection:()=>false,flashStatus:{booked:"Appointment booked",completed:"Appointment completed",review:"Payment under review",submitted:"New request"}};
+ if(n==='./flash-data')return {flashDesignLabel:design=>design.title+' №29',flashCatalog:[{id:'qa-design',title:'QA Flash',png:'/qa-design.png'}],flashQuote:()=>350,requiresFlashSelection:()=>false,flashStatus:{booked:"Appointment booked",completed:"Appointment completed",review:"Payment under review",submitted:"New request"}};
  if(n==='./calendar-client')return {useSlotAvailability:()=>({slots:[],refresh:async()=>[]})};
  if(n==='./live-refresh')return {useLiveRefresh:()=>{}};
  if(n.startsWith('./'))return new Proxy({},{get:()=>noop});
@@ -30,6 +30,7 @@ const booking={id:'qa',designId:'qa-design',name:'QA',email:'qa@example.invalid'
 const card=(studio,extra={})=>renderToStaticMarkup(React.createElement(BookingCard,{booking:{...booking,...extra},studio,calendar:[],onChange(){}}));
 for(const status of ['booked','completed']){
  const artist=card(true,{status});
+ assert.match(artist,/<h1>QA Flash №29<\/h1>/);
  assert.match(artist,/artist-booking-details/);assert.match(artist,/Confirmed appointment/);
  assert.match(artist,/Feb 1, 2030/);assert.match(artist,/1\s*pm/);assert.match(artist,/QA Studio, 314 W 2nd St/);
  assert.ok(!artist.includes('class="booked-info"'),'No green client confirmation panel in the artist card');
