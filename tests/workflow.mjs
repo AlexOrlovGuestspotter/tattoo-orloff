@@ -163,7 +163,7 @@ sql("UPDATE reservations SET status='cancelled' WHERE id='urgent-conflict'");
 p=await act(client,p.id,'book_reschedule',{slotId:legacySlot.id});
 assert.equal(sql("SELECT status FROM reservations WHERE id='legacy-urgent'").results[0].status,'cancelled');
 assert.equal(sql("SELECT start FROM reservations WHERE project_id=? AND status='confirmed'",[p.id]).results[0].start,legacySlot.start);
-assert.equal(p.mail[0].subject,"Appointment rescheduled");
+assert.equal(p.mail[0].subject,`Appointment rescheduled (Order #${p.orderNumber})`);
 assert.equal(projectStatus(p),"Appointment booked");
 assert.equal(projectStatus({...p,appointment:{...p.appointment,rescheduled:undefined}}),"Appointment booked");
 assert.equal(projectStatus({...p,status:'review'}),"Design ready");
