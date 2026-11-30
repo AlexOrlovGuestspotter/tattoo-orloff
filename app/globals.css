@@ -44,7 +44,10 @@
 .entry-choice:last-child{border-bottom:1px solid var(--ink)}
 .entry-choice:hover{color:#bb4a28;background:#efede3}
 .entry-choice:focus-visible{outline:3px solid var(--orange);outline-offset:5px}
-.entry-title{position:relative;z-index:1}
+.entry-title{position:relative;z-index:1;min-width:0}
+.entry-title .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.section-lettering{display:block;width:auto;max-width:100%;height:clamp(72px,8.3vw,125px)}
+@media(max-width:700px){.entry-title .section-lettering{width:100%;height:auto;max-height:73px}}
 .entry-title small{display:block;color:inherit;font-size:14px;letter-spacing:.03em;margin-bottom:5px}
 .entry-title strong{display:block;font-size:clamp(45px,5.5vw,83px);font-weight:950;letter-spacing:-.055em;line-height:1}
 .entry-bird{width:235px;height:150px;object-fit:contain;justify-self:center;transform:rotate(-11deg);transition:transform .25s}
