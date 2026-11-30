@@ -6,7 +6,12 @@
 .flash-catalog{max-width:820px;margin:auto;padding:40px 16px 80px}
 .flash-catalog h1,.flash-work h1{font-size:clamp(2.1rem,6vw,4.25rem);line-height:1.05;margin:0 0 24px}
 .flash-filters{justify-content:space-between;margin-bottom:20px}
-.flash-filters select{margin-left:8px;color:#1b1915;background:#faf6ee;padding:8px;border-radius:7px}
+.flash-category{display:flex;align-items:center;gap:8px}
+.flash-filters select{color:#1b1915;background:#faf6ee;padding:8px;border-radius:7px}
+@media(max-width:600px){
+ .flash-filters{align-items:flex-end}
+ .flash-category{align-items:flex-start;flex-direction:column;gap:4px}
+}
 .flash-search{width:100%;max-width:420px;margin:0 0 20px;min-width:0}
 .flash-search>label{display:block;font-weight:600;margin-bottom:9px}
 .flash-search-field{display:flex;align-items:center;gap:12px;border:1px solid #ffffff50;border-radius:8px;background:#ffffff08;padding:0 14px;min-width:0}

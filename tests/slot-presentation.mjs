@@ -44,7 +44,7 @@ assert.ok(!flashHeader.includes('/flash/studio'));assert.ok(!flashHeader.include
 const customHeader=custom.slice(custom.indexOf('return <><header'),custom.indexOf('</header>'));
 assert.match(customHeader,/\{artistView&&<div className="artist-header-actions"><strong className="artist-header-title">Artist workspace<\/strong>/,'The workspace name is an artist-only label, not another public entry button');
 const footer=custom.slice(custom.indexOf('<footer>'),custom.indexOf('</footer>'));
-assert.match(footer,/admin&&view==='home'&&<button/);assert.match(footer,/Artist workspace/);assert.equal((custom.match(/>Artist workspace<\/button>/g)||[]).length,1);
+assert.match(footer,/href="\/signin\?mode=artist[^"]*">Artist Workspace<\/a>/);assert.equal((custom.match(/>Artist Workspace<\/a>/g)||[]).length,1);
 const css=readFileSync('app/globals.css','utf8');
 assert.match(css,/\.slot-options>button\.offered-slot\{[^}]*background:var\(--orange\)/);
 assert.match(css,/\.slot-options>button\.offered-slot:not\(:disabled\):hover\{/);assert.match(css,/\.slot-options>button\.offered-slot:focus-visible\{/);

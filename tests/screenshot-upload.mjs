@@ -40,7 +40,7 @@ function imports(n){
   if(n==='./model')return model;
   if(n==='./upload-feedback')return feedback;
   if(n==='./offered-slot')return {OfferedSlot};
-  if(n==='./flash-data')return {flashCatalog:[{id:'qa-design',title:'QA Flash'}],flashQuote:()=>450,flashStatus:{offered:"Choose a date",review:"Payment under review",priced:"Offer sent",proof_retry:"New payment screenshot needed"},requiresFlashSelection:()=>false};
+  if(n==='./flash-data')return {flashDesignLabel:design=>design.title+' №29',flashCatalog:[{id:'qa-design',title:'QA Flash'}],flashQuote:()=>450,flashStatus:{offered:"Choose a date",review:"Payment under review",priced:"Offer sent",proof_retry:"New payment screenshot needed"},requiresFlashSelection:()=>false};
   if(n==='./body-zones')return {findBodyZone:()=>({label:'Shoulder'})};
   if(n==='./calendar-client')return {useSlotAvailability:()=>availability};
   if(n==='./live-refresh')return {useLiveRefresh:callback=>{backgroundRefresh=callback;}};

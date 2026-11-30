@@ -86,12 +86,14 @@ export default function Flash({studio=false,initialDesign}:{studio?:boolean;init
   return <main className="flash-page">
     <header className="flash-head"><a href="/" className="wordmark">tattoo <span>orloff<span className="brand-mark" aria-hidden="true"/></span></a><nav aria-label="Flash">
       <a href={studio?'/flash':'/'}><ArrowLeft size={17}/> {studio?"Back to website":"All sections"}</a>
-      {!studio&&<button onClick={()=>{setOwn(!own);setApply(undefined)}}>{own?"Catalog":"My bookings"}</button>}
+      {!studio&&<a href="/?track=">Check order status</a>}
+      {!studio&&own&&<button onClick={()=>{setOwn(false);setApply(undefined)}}>Catalog</button>}
+      {!studio&&!own&&bookings.length>0&&<button onClick={()=>{setOwn(true);setApply(undefined)}}>Orders on this device</button>}
     </nav></header>
     {error&&<p role="alert">{error}</p>}
     {apply&&!studio?<FlashForm key={apply.id} design={apply} auth={auth} onCancel={()=>{if(initialDesign)window.location.assign('/flash');else setApply(undefined);}} onDone={keep}/>
     :own?<section className="flash-work">
-      <h1>{studio?"Flash requests":"My Flash bookings"}</h1>{!studio&&<a href="/?track=">Find your order by number and email</a>}
+      <h1>{studio?"Flash requests":"My Flash bookings"}</h1>
       {focused&&<button className="text-link" onClick={()=>setFocused('')}>All Flash requests</button>}
       {auth===false?<a href={studio?'/signin?mode=artist':'/?track='}>{studio?'Artist Workspace':'Find your order'}</a>
         :auth===undefined?<p>Loading bookings…</p>:studio&&!admin?<p>This section is only available to Alex.</p>:bookings.length===0?<p>Flash requests will appear here. To open a request from another device, use your order number and email.</p>
@@ -105,7 +107,7 @@ export default function Flash({studio=false,initialDesign}:{studio?:boolean;init
           {search&&<button type="button" aria-label="Clear search" onClick={()=>{setSearch('');document.getElementById('flash-search-input')?.focus();}}><X size={20}/></button>}
         </div>
       </div>
-      <div className="flash-filters"><label>Category <select value={tier} onChange={e=>setTier(e.target.value)}><option value="">All designs</option>{Object.entries(flashTiers).map(([key,name])=><option value={key} key={key}>{name}</option>)}</select></label>
+      <div className="flash-filters"><label className="flash-category"><span>Category</span><select value={tier} onChange={e=>setTier(e.target.value)}><option value="">All designs</option>{Object.entries(flashTiers).map(([key,name])=><option value={key} key={key}>{name}</option>)}</select></label>
         <button aria-pressed={favOnly} onClick={()=>setFavOnly(!favOnly)}><Heart size={18} fill={favOnly?'currentColor':'none'}/> Favorites</button></div>
       {search.trim()&&<p className="flash-search-count" role="status" aria-live="polite">{display.length} {display.length===1?'design':'designs'} found</p>}
       <div className="flash-sheet">{display.map(d=><button key={d.id} onClick={()=>{if(requiresFlashSelection(d))window.location.assign('/flash/adventure-time');else setSelected(d);}} aria-label={number(d)} className={'flash-tile'+(requiresFlashSelection(d)?' adventure-sheet':'')}><img src={d.png} alt="" loading="lazy" decoding="async"/><span>{number(d)}</span></button>)}</div>
@@ -222,8 +224,8 @@ function FlashForm({design,auth,onCancel,onDone}:{design:FlashDesign;auth?:boole
         <div><dt>City and timing</dt><dd>{city?cityName(city):"Choose a city"}{dateStart&&dateEnd&&<p>{date(dateStart)} — {date(dateEnd)}</p>}</dd></div>
         <div><dt>Placement and size</dt><dd>{findBodyZone(region,side)?.label||"Choose a body area"} · {size.toLocaleString('en-US')}″</dd></div>
       </dl></div>
-      <label className="field">Your name <b>*</b><input required maxLength={100} autoComplete="name" value={draft.name} onChange={e=>set('name',e.target.value)}/></label>
-      <label className="field">Your email <b>*</b><input type="email" required maxLength={254} autoComplete="email" value={draft.email} onChange={e=>set('email',e.target.value)}/></label>
+      <label className="field"><span>Your name <b aria-hidden="true">*</b></span><input required maxLength={100} autoComplete="name" value={draft.name} onChange={e=>set('name',e.target.value)}/></label>
+      <label className="field"><span>Your email <b aria-hidden="true">*</b></span><input type="email" required maxLength={254} autoComplete="email" value={draft.email} onChange={e=>set('email',e.target.value)}/></label>
       {error&&<p role="alert" className="field-error">{error}</p>}
       <div className="form-actions">{auth===false?<p>Please reload the page to reconnect.</p>:<button className="btn orange" disabled={busy||auth!==true||!city||!region||special&&!selectionSaved}>Submit request <ArrowRight size={17}/></button>}</div>
     </form>
@@ -321,7 +323,7 @@ function BookingCard({booking:p,studio,calendar,onChange}:{booking:FlashBooking;
   }
   return <article className={studio?'flash-project':'flash-booking'}>
     {screenshotSent&&<ScreenshotSuccess onClose={()=>setScreenshotSent(false)}>Your screenshot was sent to Alex. He will check the payment and confirm the next step. The result will appear in your conversation and order status.</ScreenshotSuccess>}
-    <div className="workspace-heading"><div><p className="flash-status">Flash · {statusLabel(p.move?"Rescheduling":flashStatus[phase])}</p><h1>{d?.title||"Flash"}</h1>{p.orderNumber&&<p>Order # {p.orderNumber}</p>}<p>{p.name} · {cityName(p.city)} · {p.size}″ · {findBodyZone(p.region,p.side)?.label} · {p.side==='front'?"front":"back"}</p></div></div>
+    <div className="workspace-heading"><div><p className="flash-status">Flash · {statusLabel(p.move?"Rescheduling":flashStatus[phase])}</p><h1>{d?flashDesignLabel(d):"Flash"}</h1>{p.orderNumber&&<p>Order # {p.orderNumber}</p>}<p>{p.name} · {cityName(p.city)} · {p.size}″ · {findBodyZone(p.region,p.side)?.label} · {p.side==='front'?"front":"back"}</p></div></div>
     {!studio&&<ClientStage kind="flash" status={phase} paid={p.paid} hasSelected={!!p.selected} hasSlots={!!p.move?.slots?.length} moving={!!p.move}/>}
     {studio&&<section className="flash-placement-overview" aria-label={"Tattoo design and placement"}>
       <h2>Design and placement</h2>
