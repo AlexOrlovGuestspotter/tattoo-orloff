@@ -22,8 +22,8 @@ assert.deepEqual(JSON.parse(calls.at(-1).body).to,[owner.email]);assert.equal(ca
 await route.POST(request());assert.equal(calls.at(-1).headers['Idempotency-Key'],calls.at(-2).headers['Idempotency-Key']);
 for(const failure of ['reject','network','bad-body']){mode=failure;assert.equal((await route.POST(request())).status,502);}mode='ok';
 const flash=load('app/flash-notifications.ts'),booking={id:'booking-test',email:'client@example.invalid',orderNumber:'11290001'};
-await flash.notify(booking,'Test','Body');assert.match(JSON.parse(calls.at(-1).body).text,/https:\/\/tattoo-orloff\.com\/flash\?booking=booking-test/);
+await flash.notify(booking,'Test','Body');assert.ok(JSON.parse(calls.at(-1).body).text.includes('https://tattoo-orloff.com/?track='+booking.orderNumber));assert.equal(JSON.parse(calls.at(-1).body).subject,'Test (Order #'+booking.orderNumber+')');
 await flash.notify(booking,'Test','Body',owner.email,true);assert.match(JSON.parse(calls.at(-1).body).text,/\/flash\/studio\?booking=booking-test/);
 const before=calls.length;delete env.RESEND_API_KEY;await flash.notify(booking,'Test','Body');assert.equal(calls.length,before);
-for(const file of ['app/api/workspace/route.ts','app/mcp/route.ts','app/flash-notifications.ts']){const s=readFileSync(file,'utf8');assert.ok(!s.includes('tattoo-orloff.alexorlove27.chatgpt.site'));assert.ok(s.includes('https://tattoo-orloff.com/'));}
+for(const file of ['app/api/workspace/route.ts','app/mcp/route.ts','app/flash-notifications.ts']){const s=readFileSync(file,'utf8');assert.ok(!s.includes('tattoo-orloff.alexorlove27.chatgpt.site'));assert.ok(s.includes('https://tattoo-orloff.com'));}
 console.log('PASS email diagnostics: owner-only, CSRF, fixed recipient, missing config, provider failure, network failure, malformed response, stable retry idempotency; Flash links and all notification domains. All delivery requests intercepted; no real emails.');
