@@ -28,7 +28,7 @@ async function advance(){
  for(const row of rows.results){
   const p=JSON.parse(row.data) as Project,expired=applyOfferExpiry(p,now),event=applyFrozenExpiry(p,now,true)||applyInactivity(p,now);
   if(!event&&!expired)continue;
-  const m:Mail|undefined=(event&&(event.event==='reminder'||event.event==='closing'))?{id:event.id,subject:event.event==='closing'?"Your project's pause period is ending":subject,text:event.text+"\n\nOpen project: https://tattoo-orloff.alexorlove27.chatgpt.site/?project="+encodeURIComponent(p.id),created:new Date(now).toISOString(),status:'draft'}:undefined;
+  const m:Mail|undefined=(event&&(event.event==='reminder'||event.event==='closing'))?{id:event.id,subject:event.event==='closing'?"Your project's pause period is ending":subject,text:event.text+"\n\nOpen project: https://tattoo-orloff.com/?project="+encodeURIComponent(p.id),created:new Date(now).toISOString(),status:'draft'}:undefined;
   if(m)p.mail.unshift(m);
   const updated=JSON.stringify(p);
   const changed=await DB.prepare('UPDATE projects SET data=? WHERE id=? AND data=?').bind(updated,row.id,row.data).run();
