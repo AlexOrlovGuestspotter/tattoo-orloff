@@ -16,7 +16,7 @@ export async function GET(req:Request){
     const row=await db.prepare('SELECT data FROM settings WHERE id=?').bind(id).first<{data:string}>();
     if(!row)return reply({error:"Request not found."},404);
     const record=readFlash(row.data),p=record.booking;
-    if(!admin&&!await hasProjectAccess(db,user,p.id,record.owner))return reply({error:"Request not found."},404);
+    if(!admin&&!await hasProjectAccess(db,user,p.id,record.owner,'flash'))return reply({error:"Request not found."},404);
     city=move?p.move?.city||p.city:p.city;duration=p.duration||0;
     starts=move?p.move?.slots||[]:p.status==='offered'?p.slots:[];
     if(move&&p.move?.slots?.length&&sessionOfferExpired({expires:p.move.expires,slots:[],address:'',message:'',prep:''},JSON.parse(row.data).booking.updated))return reply({slots:starts.map(start=>({start,available:false,reason:"This offer has expired (72 hours). Request new dates."}))});

@@ -11,7 +11,7 @@ export async function GET(req:Request){const user=await getChatGPTUser();if(!use
  if(!allowed&&env.ORLOFF_DEPLOYMENT){
   await ensureGuestSchema(env.DB!);
   const flash=await env.DB!.prepare(`SELECT 1 FROM settings WHERE id GLOB 'flash-booking:*'
-    AND (json_extract(data,'$.owner')=? OR json_extract(data,'$.booking.id') IN (SELECT project_id FROM project_access WHERE user_id=?))
+    AND (json_extract(data,'$.owner')=? OR 'flash:'||json_extract(data,'$.booking.id') IN (SELECT project_id FROM project_access WHERE user_id=?))
     AND ? IN (json_extract(data,'$.booking.mark'),json_extract(data,'$.booking.photo'),json_extract(data,'$.booking.selection'),json_extract(data,'$.booking.proof'),json_extract(data,'$.booking.move.proof')) LIMIT 1`).bind(user.userId,user.userId,id).first();
   allowed=!!flash;
  }

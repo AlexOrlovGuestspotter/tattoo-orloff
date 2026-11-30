@@ -67,7 +67,7 @@ export async function numberedFlash(db:D1Database,key:string,data:string){
 export async function listFlash(db:D1Database,owner?:string,grants=false){
   const base="SELECT id,data FROM settings WHERE id GLOB 'flash-booking:*'";
   if(grants)await ensureGuestSchema(db);
-  const query=owner?db.prepare(base+(grants?" AND (json_extract(data,'$.owner')=? OR json_extract(data,'$.booking.id') IN (SELECT project_id FROM project_access WHERE user_id=?))":" AND json_extract(data,'$.owner')=?")).bind(...(grants?[owner,owner]:[owner])):db.prepare(base);
+  const query=owner?db.prepare(base+(grants?" AND (json_extract(data,'$.owner')=? OR 'flash:'||json_extract(data,'$.booking.id') IN (SELECT project_id FROM project_access WHERE user_id=?))":" AND json_extract(data,'$.owner')=?")).bind(...(grants?[owner,owner]:[owner])):db.prepare(base);
   const rows=await query.all<{id:string;data:string}>();
   const bookings:FlashBooking[]=[];
   for(const row of rows.results)bookings.push(await numberedFlash(db,row.id,row.data));
