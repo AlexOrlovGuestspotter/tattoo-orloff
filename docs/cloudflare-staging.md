@@ -1,15 +1,17 @@
 # Tattoo Orloff on Cloudflare
 
-Use the `cloudflare-migration` branch for the independent Worker. The existing Sites publication stays on its current deployment while staging is being tested.
+The live domain `https://tattoo-orloff.com` uses the independent Worker `tattoo-orloff-staging`, its D1 database and private R2 bucket of the same name. The historical staging name now identifies the live service. Its automatic build branch is `cloudflare-migration`. Keep releases on that branch deliberate. The original Sites publication remains available at its original platform URL.
 
-## Staging
+The separate `cloudflare-preview` branch targets `tattoo-orloff-preview`, with its own D1 database and private R2 bucket. Build it with `pnpm build:cloudflare:preview`. Its generated configuration must name only the preview resources. Secrets and artist credentials must be provisioned separately before authentication can be tested. The live `workers.dev` URL shares the production database and is unsuitable for isolated testing.
+
+## Live service (historical staging name)
 
 - Worker: `tattoo-orloff-staging`
 - D1: `tattoo-orloff-staging`, bound as `DB`
 - R2: `tattoo-orloff-staging`, bound as `BUCKET`. Use a private bucket with public access disabled.
 - Configure `ARTIST_EMAIL` and `EMAIL_FROM` as Worker variables. Store `AUTH_CODE_SECRET` (at least 32 randomly generated characters) and `RESEND_API_KEY` as Worker secrets. The Resend key needs sending access for the verified sender domain. Use separate secrets for staging and production.
 - Build with `pnpm build:cloudflare:staging`. Apply the committed SQL migrations with `pnpm exec wrangler d1 migrations apply tattoo-orloff-staging --env staging --remote`. Deploy the built Worker with `pnpm exec wrangler deploy --config dist/server/wrangler.json`. Confirm that Wrangler targets the staging Worker and database before using either remote command.
-- Use synthetic projects and files in staging. Check the email recipient before sending from the staging app.
+- Use synthetic projects and files only in the separate preview environment. Check email recipients before sending.
 
 The artist can set the initial password through **Set or reset your password** on `/signin?mode=artist&return_to=%2F%3Fstudio%3D1`. Only the address configured as `ARTIST_EMAIL` receives an artist recovery code. Clients verify their own address before submitted requests can use it for notifications.
 
