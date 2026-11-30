@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
+import vm from 'node:vm';
+const require=createRequire(import.meta.url),ts=require('typescript');
+const exports={};
+vm.runInNewContext(ts.transpileModule(readFileSync('app/merch/route.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,{exports,Response});
+const r=exports.GET();assert.equal(r.status,307);assert.equal(r.headers.get('Location'),'https://shop.tattoo-orloff.com/');
+assert.match(readFileSync('app/custom/page.tsx','utf8'),/<Studio initialView="apply"/);
+const studio=readFileSync('app/studio.tsx','utf8');
+assert.match(studio,/useState<string>\(initialView\)/);
+assert.match(studio,/v==='merch'\)\{window.location.assign\('\/merch'\)/);
+assert.match(studio,/v==='custom'&&window.location.pathname!=='\/custom'/);
+assert.match(studio,/v==='home'&&window.location.pathname!=='\/'/);
+console.log('PASS direct Custom form route, 307 Merch redirect to HTTPS Fourthwall shop, section navigation');
